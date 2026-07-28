@@ -32,7 +32,8 @@ const courses = [
 ];
 
 function buildCourseCards(){
-  const phonics = document.getElementById('phonicsCard');
+  const track = document.getElementById('coursesTrack');
+  if(!track) return;
   let html = '';
   courses.forEach((c, i) => {
     html += `
@@ -48,9 +49,7 @@ function buildCourseCards(){
       </div>
     </div>`;
   });
-  if (phonics) {
-    phonics.insertAdjacentHTML('beforebegin', html);
-  }
+  track.innerHTML = html;
 }
 buildCourseCards();
 

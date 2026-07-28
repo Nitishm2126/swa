@@ -251,6 +251,15 @@ body{
    ===================================================== */
 .courses-section{ background:linear-gradient(180deg, var(--bg), #F1ECFB); position:relative; }
 
+.scroll-helper {
+  text-align: center;
+  font-size: 11.5px;
+  color: #9CA3AF;
+  font-weight: 500;
+  margin-bottom: 12px;
+  letter-spacing: 0.05em;
+}
+
 .courses-scroll-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -287,6 +296,12 @@ body{
   transition:transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s ease;
   overflow:hidden;
 }
+@media (max-width: 640px) {
+  .course-card {
+    width: 65vw;
+    padding: 26px 20px;
+  }
+}
 .course-card::before{
   content:''; position:absolute; inset:0; border-radius:26px; padding:1.5px;
   background:linear-gradient(135deg,var(--primary),var(--accent),var(--gold));
@@ -318,11 +333,7 @@ body{
 
 /* ===== SWA PHONICS STUDIO ===== */
 .phonics-card{
-  scroll-snap-align: start;
-  flex-shrink: 0;
-  width: 720px;
-  max-width: 85vw;
-  position:relative; margin-top:0; border-radius:32px; overflow:hidden;
+  position:relative; margin-top:56px; border-radius:32px; overflow:hidden;
   display:grid; grid-template-columns:1fr;
   background:rgba(255,255,255,.55); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   border:1px solid rgba(255,255,255,.65);
