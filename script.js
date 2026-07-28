@@ -9,42 +9,36 @@ function waLink(message){
 
 /* ---------- COURSE DATA ---------- */
 const courses = [
-  { std:"6th",  icon:"fa-seedling",      boards:[
-      {label:"Matric", msg:"Hi,\nI am interested in 6th Standard Matric Coaching Class.\nCan you please share the course details?"},
-      {label:"CBSE",   msg:"Hi,\nI am interested in 6th Standard CBSE Coaching Class.\nCan you please share the course details?"}
+  { std:"7th",  icon:"fa-leaf",          subtitle:"Mathematics Only", boards:[
+      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 7th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
   ]},
-  { std:"7th",  icon:"fa-leaf",          boards:[
-      {label:"Matric", msg:"Hi,\nI am interested in 7th Standard Matric Coaching Class.\nCan you please share the course details?"},
-      {label:"CBSE",   msg:"Hi,\nI am interested in 7th Standard CBSE Coaching Class.\nCan you please share the course details?"}
-  ]},
-  { std:"8th",  icon:"fa-book-open",     boards:[
-      {label:"Matric", msg:"Hi,\nI am interested in 8th Standard Matric Coaching Class.\nCan you please share the course details?"},
-      {label:"CBSE",   msg:"Hi,\nI am interested in 8th Standard CBSE Coaching Class.\nCan you please share the course details?"}
+  { std:"8th",  icon:"fa-book-open",     subtitle:"Mathematics Only", boards:[
+      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 8th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
   ]},
   { std:"9th",  icon:"fa-flask",         boards:[
-      {label:"Matric", msg:"Hi,\nI am interested in 9th Standard Matric Coaching Class.\nCan you please share the course details?"},
+      {label:"MATRIC", msg:"Hi,\nI am interested in 9th Standard Matric Coaching Class.\nCan you please share the course details?"},
       {label:"CBSE",   msg:"Hi,\nI am interested in 9th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
   { std:"10th", icon:"fa-square-root-variable", boards:[
-      {label:"Matric", msg:"Hi,\nI am interested in 10th Standard Matric Coaching Class.\nCan you please share the course details?"},
+      {label:"MATRIC", msg:"Hi,\nI am interested in 10th Standard Matric Coaching Class.\nCan you please share the course details?"},
       {label:"CBSE",   msg:"Hi,\nI am interested in 10th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
   { std:"11th", icon:"fa-atom",          boards:[
-      {label:"State Board", msg:"Hi,\nI am interested in 11th Standard State Board Coaching Class.\nCan you please share the course details."}
+      {label:"MATRIC", msg:"Hi,\nI am interested in 11th Standard Matric Coaching Class.\nCan you please share the course details."}
   ]},
   { std:"12th", icon:"fa-graduation-cap", boards:[
-      {label:"State Board", msg:"Hi,\nI am interested in 12th Standard State Board Coaching Class.\nCan you please share the course details."}
+      {label:"MATRIC", msg:"Hi,\nI am interested in 12th Standard Matric Coaching Class.\nCan you please share the course details."}
   ]},
 ];
 
 function buildCourseCards(){
-  const grid = document.getElementById('coursesGrid');
+  const phonics = document.getElementById('phonicsCard');
   let html = '';
   courses.forEach((c, i) => {
     html += `
     <div class="course-card" data-aos="fade-up" data-aos-delay="${(i%4)*80}">
       <div class="course-number">${c.std.replace(/\D/g,'')}</div>
-      <h3 class="course-title">${c.std} Standard</h3>
+      <h3 class="course-title">${c.std} Standard${c.subtitle ? `<br><span style="font-size:14px; color:var(--ink-soft); font-weight:500; opacity:0.8;">${c.subtitle}</span>` : ''}</h3>
       <div class="course-buttons">
         ${c.boards.map(b => `
           <a href="${waLink(b.msg)}" target="_blank" class="course-btn">
@@ -54,9 +48,25 @@ function buildCourseCards(){
       </div>
     </div>`;
   });
-  grid.innerHTML = html;
+  if (phonics) {
+    phonics.insertAdjacentHTML('beforebegin', html);
+  }
 }
 buildCourseCards();
+
+/* ---------- HORIZONTAL SCROLL MOUSE WHEEL ---------- */
+const scrollWrapper = document.querySelector('.courses-scroll-wrapper');
+if (scrollWrapper) {
+  scrollWrapper.addEventListener('wheel', (evt) => {
+    if (evt.deltaX !== 0) return;
+    const atLeft = scrollWrapper.scrollLeft <= 0;
+    const atRight = Math.ceil(scrollWrapper.scrollLeft + scrollWrapper.clientWidth) >= scrollWrapper.scrollWidth;
+    if ((evt.deltaY > 0 && !atRight) || (evt.deltaY < 0 && !atLeft)) {
+      evt.preventDefault();
+      scrollWrapper.scrollBy({ left: Math.sign(evt.deltaY) * 320, behavior: 'smooth' });
+    }
+  });
+}
 
 /* ---------- LOADER ---------- */
 window.addEventListener('load', () => {

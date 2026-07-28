@@ -251,7 +251,35 @@ body{
    ===================================================== */
 .courses-section{ background:linear-gradient(180deg, var(--bg), #F1ECFB); position:relative; }
 
+.courses-scroll-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 0 40px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.courses-scroll-wrapper::-webkit-scrollbar {
+  display: none;
+}
+
+.courses-scroll-track {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  width: max-content;
+  padding: 0 10px;
+}
+
 .course-card{
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
   position:relative; border-radius:26px; padding:34px 26px; text-align:center;
   background:rgba(255,255,255,.55); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
   border:1px solid rgba(255,255,255,.6);
@@ -279,7 +307,7 @@ body{
 }
 .course-icon{ font-size:26px; color:var(--accent); margin-bottom:10px; }
 .course-title{ font-weight:700; font-size:18px; color:var(--ink); margin-bottom:18px; }
-.course-buttons{ display:flex; flex-direction:column; gap:10px; }
+.course-buttons{ display:flex; flex-direction:column; gap:10px; margin-top:auto; }
 .course-btn{
   position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:8px;
   padding:11px 14px; border-radius:13px; font-weight:600; font-size:13.5px; color:#fff;
@@ -290,7 +318,11 @@ body{
 
 /* ===== SWA PHONICS STUDIO ===== */
 .phonics-card{
-  position:relative; margin-top:56px; border-radius:32px; overflow:hidden;
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  width: 720px;
+  max-width: 85vw;
+  position:relative; margin-top:0; border-radius:32px; overflow:hidden;
   display:grid; grid-template-columns:1fr;
   background:rgba(255,255,255,.55); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   border:1px solid rgba(255,255,255,.65);
