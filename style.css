@@ -1,6 +1,7 @@
 /* =====================================================
    SKILL WINGS ACADEMY — PREMIUM STYLESHEET
    ===================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap');
 
 :root{
   --primary:#5B21B6;
@@ -41,30 +42,61 @@ body{
    ===================================================== */
 #loader{
   position:fixed; inset:0; z-index:9999;
-  background:linear-gradient(135deg,#3B1370 0%, var(--primary) 45%, var(--accent) 100%);
+  background:linear-gradient(135deg, #1f0c38 0%, #3B1370 50%, #2A0D54 100%);
   display:flex; align-items:center; justify-content:center;
   transition:opacity .7s ease, visibility .7s ease;
+  overflow:hidden;
 }
 #loader.loader-hide{opacity:0; visibility:hidden; pointer-events:none;}
-.loader-inner{text-align:center;}
-.loader-logo{
-  width:90px; height:90px; border-radius:50%; object-fit:cover;
-  margin:0 auto 22px; box-shadow:0 0 0 6px rgba(255,255,255,.18), 0 20px 60px rgba(0,0,0,.35);
-  animation:loaderPulse 1.6s ease-in-out infinite;
+
+.loader-bg { position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
+.loader-blob { position:absolute; border-radius:50%; filter:blur(80px); opacity:0.6; }
+.lb-1 { width:40vw; height:40vw; background:radial-gradient(circle, var(--accent), transparent 70%); top:-10%; left:-10%; animation:blobFloat 12s infinite alternate ease-in-out; }
+.lb-2 { width:50vw; height:50vw; background:radial-gradient(circle, var(--primary), transparent 70%); bottom:-20%; right:-10%; animation:blobFloat 15s infinite alternate-reverse ease-in-out; }
+.lb-3 { width:30vw; height:30vw; background:radial-gradient(circle, var(--gold), transparent 70%); top:40%; left:50%; transform:translate(-50%, -50%); opacity:0.2; animation:blobFloat 10s infinite alternate ease-in-out; }
+@keyframes blobFloat { 0%{transform:translate(0,0) scale(1);} 100%{transform:translate(5vw, 5vh) scale(1.1);} }
+
+.loader-rays {
+  position:absolute; inset:-50%; background:conic-gradient(from 0deg at 50% 50%, transparent 0deg, rgba(255,255,255,0.03) 30deg, transparent 60deg);
+  animation:rayRotate 20s linear infinite;
 }
-@keyframes loaderPulse{ 0%,100%{transform:scale(1);} 50%{transform:scale(1.08);} }
-.loader-text{
-  color:#fff; letter-spacing:.35em; font-size:13px; font-weight:600;
-  margin-bottom:22px; opacity:.9;
-}
-.loader-bar-track{
-  width:220px; height:4px; background:rgba(255,255,255,.2); border-radius:10px;
-  overflow:hidden; margin:0 auto;
-}
-.loader-bar-fill{
-  width:0%; height:100%; background:linear-gradient(90deg,#fff,var(--gold));
-  border-radius:10px; transition:width .25s ease;
-}
+@keyframes rayRotate { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+
+.loader-vignette { position:absolute; inset:0; background:radial-gradient(circle, transparent 50%, rgba(0,0,0,0.6) 150%); }
+
+.loader-particles { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.l-particle { position:absolute; width:4px; height:4px; border-radius:50%; background:#fff; opacity:0; box-shadow:0 0 10px #fff; }
+
+.loader-inner { position:relative; z-index:3; text-align:center; width:100%; max-width:400px; padding:0 20px; display:flex; flex-direction:column; align-items:center; }
+
+.loader-logo-wrap { position:relative; width:110px; height:110px; margin:0 auto 24px; display:flex; align-items:center; justify-content:center; }
+.loader-ring { position:absolute; border-radius:50%; border:2px solid transparent; }
+.lr-1 { width:100%; height:100%; border-top-color:var(--gold); border-bottom-color:var(--gold); animation:ringSpin 4s linear infinite; opacity:0.6; box-shadow:0 0 15px rgba(212,175,55,0.4), inset 0 0 15px rgba(212,175,55,0.4); }
+.lr-2 { width:120%; height:120%; border-left-color:var(--accent); border-right-color:var(--accent); animation:ringSpin 6s linear infinite reverse; opacity:0.4; box-shadow:0 0 20px rgba(147,51,234,0.4), inset 0 0 20px rgba(147,51,234,0.4); }
+@keyframes ringSpin { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+
+.loader-logo { width:86px; height:86px; border-radius:50%; object-fit:cover; box-shadow:0 0 20px rgba(255,255,255,0.3); position:relative; z-index:5; }
+.loader-sparkles { position:absolute; inset:-20%; z-index:4; pointer-events:none; }
+.sparkle { position:absolute; width:5px; height:5px; background:var(--gold); border-radius:50%; box-shadow:0 0 10px var(--gold); }
+
+.loader-academy { font-family:var(--font-display); color:#fff; font-size:22px; font-weight:700; letter-spacing:0.15em; margin-bottom:24px; opacity:0; }
+
+.loader-quote { font-family:var(--font-body); font-size:16px; font-weight:600; line-height:1.6; color:#fff; margin-bottom:28px; }
+.quote-word { display:inline-block; opacity:0; transform:translateY(10px); margin:0 3px; }
+.highlight-gold { background:linear-gradient(135deg, #F9D423, #FF4E50); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800; font-size:18px; text-shadow:0 2px 10px rgba(249,212,35,0.3); }
+
+.loader-features { display:flex; justify-content:center; gap:16px; margin-bottom:34px; opacity:0; }
+.loader-feature { font-size:14px; font-weight:600; color:#fff; background:rgba(255,255,255,0.1); padding:8px 16px; border-radius:999px; backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.2); box-shadow:0 4px 15px rgba(0,0,0,0.2); }
+
+.loader-text { color:#E2E8F0; font-size:14px; font-weight:500; margin-bottom:16px; min-height:21px; letter-spacing:0.05em; opacity:0; }
+.loader-bar-track { width:240px; height:6px; background:rgba(255,255,255,0.15); border-radius:10px; overflow:hidden; margin:0 auto 30px; box-shadow:inset 0 1px 3px rgba(0,0,0,0.3); position:relative; }
+.loader-bar-fill { width:0%; height:100%; background:linear-gradient(90deg, #F9D423, var(--gold)); border-radius:10px; position:relative; box-shadow:0 0 10px var(--gold); }
+.loader-bar-shine { position:absolute; top:0; left:0; bottom:0; width:100px; background:linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent); animation:barShine 2s infinite linear; }
+@keyframes barShine { 0%{transform:translateX(-100px) skewX(-20deg);} 100%{transform:translateX(300px) skewX(-20deg);} }
+
+.loader-bottom { font-family:'Dancing Script', cursive, 'Fraunces', serif; color:var(--gold); font-size:26px; font-weight:700; opacity:0; text-shadow:0 2px 8px rgba(0,0,0,0.3); }
+
+@keyframes loaderBlink { 50% { border-color: transparent; } }
 
 /* =====================================================
    CURSOR GLOW

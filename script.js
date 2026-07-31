@@ -9,25 +9,25 @@ function waLink(message){
 
 /* ---------- COURSE DATA ---------- */
 const courses = [
-  { std:"7th",  icon:"fa-leaf",          subtitle:"Mathematics Only", boards:[
-      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 7th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
+  { std:"12th", icon:"fa-graduation-cap", boards:[
+      {label:"MATRIC", msg:"Hi,\nI am interested in 12th Standard Matric Coaching Class.\nCan you please share the course details."}
   ]},
-  { std:"8th",  icon:"fa-book-open",     subtitle:"Mathematics Only", boards:[
-      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 8th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
-  ]},
-  { std:"9th",  icon:"fa-flask",         boards:[
-      {label:"MATRIC", msg:"Hi,\nI am interested in 9th Standard Matric Coaching Class.\nCan you please share the course details?"},
-      {label:"CBSE",   msg:"Hi,\nI am interested in 9th Standard CBSE Coaching Class.\nCan you please share the course details?"}
+  { std:"11th", icon:"fa-atom",          boards:[
+      {label:"MATRIC", msg:"Hi,\nI am interested in 11th Standard Matric Coaching Class.\nCan you please share the course details."}
   ]},
   { std:"10th", icon:"fa-square-root-variable", boards:[
       {label:"MATRIC", msg:"Hi,\nI am interested in 10th Standard Matric Coaching Class.\nCan you please share the course details?"},
       {label:"CBSE",   msg:"Hi,\nI am interested in 10th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
-  { std:"11th", icon:"fa-atom",          boards:[
-      {label:"MATRIC", msg:"Hi,\nI am interested in 11th Standard Matric Coaching Class.\nCan you please share the course details."}
+  { std:"9th",  icon:"fa-flask",         boards:[
+      {label:"MATRIC", msg:"Hi,\nI am interested in 9th Standard Matric Coaching Class.\nCan you please share the course details?"},
+      {label:"CBSE",   msg:"Hi,\nI am interested in 9th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
-  { std:"12th", icon:"fa-graduation-cap", boards:[
-      {label:"MATRIC", msg:"Hi,\nI am interested in 12th Standard Matric Coaching Class.\nCan you please share the course details."}
+  { std:"8th",  icon:"fa-book-open",     subtitle:"Mathematics Only", boards:[
+      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 8th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
+  ]},
+  { std:"7th",  icon:"fa-leaf",          subtitle:"Mathematics Only", boards:[
+      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 7th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
   ]},
 ];
 
@@ -68,25 +68,125 @@ if (scrollWrapper) {
 }
 
 /* ---------- LOADER ---------- */
+document.body.style.overflow = 'hidden';
+
+// Add background particles
+const loaderParticles = document.getElementById('loaderParticles');
+if(loaderParticles){
+  for(let i=0; i<30; i++){
+    let p = document.createElement('div');
+    p.classList.add('l-particle');
+    p.style.left = Math.random() * 100 + '%';
+    p.style.top = Math.random() * 100 + '%';
+    let size = Math.random() * 3 + 1;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    loaderParticles.appendChild(p);
+    
+    gsap.to(p, {
+      y: `-=${Math.random() * 100 + 50}`,
+      x: `+=${(Math.random() - 0.5) * 50}`,
+      opacity: Math.random() * 0.6 + 0.2,
+      duration: Math.random() * 3 + 2,
+      repeat: -1,
+      yoyo: true,
+      ease: "sine.inOut",
+      delay: Math.random() * 2
+    });
+  }
+}
+
+// Add orbiting sparkles
+const loaderSparkles = document.getElementById('loaderSparkles');
+if(loaderSparkles){
+  for(let i=0; i<5; i++){
+    let s = document.createElement('div');
+    s.classList.add('sparkle');
+    loaderSparkles.appendChild(s);
+    gsap.set(s, { transformOrigin: "50px 50px", x: 50, y: 50 });
+    gsap.to(s, {
+      rotation: 360,
+      duration: 3 + i,
+      repeat: -1,
+      ease: "linear"
+    });
+  }
+}
+
 window.addEventListener('load', () => {
+  const tl = gsap.timeline();
+  
+  // Logo animation
+  tl.to('#loaderLogo', { y: -10, duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" }, 0);
+  tl.to('#loaderLogo', { boxShadow: "0 0 30px rgba(255,255,255,0.6)", duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" }, 0);
+  
+  // Reveal elements
+  tl.to('#loaderAcademy', { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.2);
+  tl.to('.quote-word', { opacity: 1, y: 0, stagger: 0.15, duration: 0.6, ease: "back.out(1.5)" }, 0.6);
+  
+  // Features bounce
+  tl.to('.loader-feature', { opacity: 1, scale: 1, stagger: 0.2, duration: 0.5, ease: "back.out(2)" }, 1.5);
+  tl.to('.loader-feature', { y: -5, duration: 1, repeat: -1, yoyo: true, ease: "sine.inOut", stagger: 0.2 }, 2);
+  
+  // Bottom text
+  tl.to('#loaderBottom', { opacity: 1, duration: 1, ease: "power2.inOut" }, 1.5);
+
+  // Typing effect texts
+  const texts = ["Preparing Your Learning Journey...", "Building Bright Futures...", "Success Begins Here..."];
+  let textIndex = 0;
+  const loaderText = document.getElementById('loaderText');
+  
+  function typeText(text, i, cb) {
+    if (i < text.length) {
+      loaderText.innerHTML = text.substring(0, i + 1) + '<span style="border-right: 2px solid #F9D423; margin-left: 2px; animation: loaderBlink 0.7s infinite step-end;"></span>';
+      setTimeout(() => typeText(text, i + 1, cb), 40);
+    } else {
+      setTimeout(cb, 2000);
+    }
+  }
+  
+  function runTyping() {
+    if(!document.getElementById('loader').classList.contains('loader-hide')){
+      typeText(texts[textIndex], 0, () => {
+        textIndex = (textIndex + 1) % texts.length;
+        gsap.to(loaderText, {opacity: 0, duration: 0.3, onComplete: () => {
+          gsap.to(loaderText, {opacity: 1, duration: 0.3});
+          runTyping();
+        }});
+      });
+    }
+  }
+  
+  gsap.to(loaderText, {opacity: 1, duration: 0.5, onComplete: runTyping}, 1);
+
+  // Progress Bar
   const fill = document.getElementById('loaderFill');
   let progress = 0;
   const interval = setInterval(() => {
-    progress += Math.random() * 18 + 8;
+    progress += Math.random() * 5 + 1; // Slower fill to allow reading texts
     if(progress >= 100){
       progress = 100;
       clearInterval(interval);
       setTimeout(() => {
-        document.getElementById('loader').classList.add('loader-hide');
-        document.body.style.overflow = 'auto';
-        initHeroAnimation();
-      }, 350);
+        gsap.to('#loader', {opacity: 0, duration: 0.8, ease: "power2.inOut", onComplete: () => {
+          document.getElementById('loader').classList.add('loader-hide');
+          document.body.style.overflow = 'auto';
+          initHeroAnimation();
+        }});
+      }, 1000);
     }
     fill.style.width = progress + '%';
-  }, 140);
+  }, 300);
 });
-document.body.style.overflow = 'hidden';
-setTimeout(()=>{ document.body.style.overflow = 'auto'; }, 3500); // failsafe
+
+// Failsafe
+setTimeout(()=>{ 
+  if(document.getElementById('loader') && !document.getElementById('loader').classList.contains('loader-hide')){ 
+    document.getElementById('loader').classList.add('loader-hide');
+    document.body.style.overflow = 'auto'; 
+    initHeroAnimation();
+  } 
+}, 12000);
 
 /* ---------- AOS ---------- */
 AOS.init({ duration:800, once:true, easing:'ease-out-cubic', offset:60 });
