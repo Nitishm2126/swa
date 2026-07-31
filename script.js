@@ -73,7 +73,8 @@ document.body.style.overflow = 'hidden';
 // Add background particles
 const loaderParticles = document.getElementById('loaderParticles');
 if(loaderParticles){
-  for(let i=0; i<30; i++){
+  const pCount = window.innerWidth < 768 ? 10 : 20; // Optimized particle count
+  for(let i=0; i<pCount; i++){
     let p = document.createElement('div');
     p.classList.add('l-particle');
     p.style.left = Math.random() * 100 + '%';
@@ -99,7 +100,7 @@ if(loaderParticles){
 // Add orbiting sparkles
 const loaderSparkles = document.getElementById('loaderSparkles');
 if(loaderSparkles){
-  for(let i=0; i<5; i++){
+  for(let i=0; i<4; i++){ // Optimized to 4
     let s = document.createElement('div');
     s.classList.add('sparkle');
     loaderSparkles.appendChild(s);
@@ -121,72 +122,69 @@ window.addEventListener('load', () => {
   tl.to('#loaderLogo', { boxShadow: "0 0 30px rgba(255,255,255,0.6)", duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" }, 0);
   
   // Reveal elements
-  tl.to('#loaderAcademy', { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.2);
-  tl.to('.quote-word', { opacity: 1, y: 0, stagger: 0.15, duration: 0.6, ease: "back.out(1.5)" }, 0.6);
-  
-  // Features bounce
-  tl.to('.loader-feature', { opacity: 1, scale: 1, stagger: 0.2, duration: 0.5, ease: "back.out(2)" }, 1.5);
-  tl.to('.loader-feature', { y: -5, duration: 1, repeat: -1, yoyo: true, ease: "sine.inOut", stagger: 0.2 }, 2);
-  
-  // Bottom text
-  tl.to('#loaderBottom', { opacity: 1, duration: 1, ease: "power2.inOut" }, 1.5);
+  tl.to('#loaderAcademy', { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.1);
+  tl.to('.quote-word', { opacity: 1, y: 0, stagger: 0.05, duration: 0.4, ease: "back.out(1.5)" }, 0.2);
+  tl.to('.loader-feature', { opacity: 1, scale: 1, stagger: 0.1, duration: 0.4, ease: "back.out(2)" }, 0.4);
+  tl.to('.loader-feature', { y: -5, duration: 1, repeat: -1, yoyo: true, ease: "sine.inOut", stagger: 0.2 }, 0.8);
+  tl.to('#loaderBottom', { opacity: 1, duration: 0.5, ease: "power2.inOut" }, 0.5);
 
   // Typing effect texts
-  const texts = ["Preparing Your Learning Journey...", "Building Bright Futures...", "Success Begins Here..."];
+  const texts = ["Preparing Your Learning Journey...", "Building Bright Futures..."];
   let textIndex = 0;
   const loaderText = document.getElementById('loaderText');
   
   function typeText(text, i, cb) {
+    if(!document.getElementById('loader') || document.getElementById('loader').classList.contains('loader-hide')) return;
     if (i < text.length) {
       loaderText.innerHTML = text.substring(0, i + 1) + '<span style="border-right: 2px solid #F9D423; margin-left: 2px; animation: loaderBlink 0.7s infinite step-end;"></span>';
-      setTimeout(() => typeText(text, i + 1, cb), 40);
+      setTimeout(() => typeText(text, i + 1, cb), 20); // Faster typing
     } else {
-      setTimeout(cb, 2000);
+      setTimeout(cb, 600);
     }
   }
   
   function runTyping() {
-    if(!document.getElementById('loader').classList.contains('loader-hide')){
+    if(document.getElementById('loader') && !document.getElementById('loader').classList.contains('loader-hide')){
       typeText(texts[textIndex], 0, () => {
         textIndex = (textIndex + 1) % texts.length;
-        gsap.to(loaderText, {opacity: 0, duration: 0.3, onComplete: () => {
-          gsap.to(loaderText, {opacity: 1, duration: 0.3});
+        gsap.to(loaderText, {opacity: 0, duration: 0.2, onComplete: () => {
+          gsap.to(loaderText, {opacity: 1, duration: 0.2});
           runTyping();
         }});
       });
     }
   }
-  
-  gsap.to(loaderText, {opacity: 1, duration: 0.5, onComplete: runTyping}, 1);
+  gsap.to(loaderText, {opacity: 1, duration: 0.3, onComplete: runTyping}, 0.3);
 
-  // Progress Bar
+  // Optimized Progress Bar using requestAnimationFrame (Max 1.2s)
   const fill = document.getElementById('loaderFill');
-  let progress = 0;
-  const interval = setInterval(() => {
-    progress += Math.random() * 5 + 1; // Slower fill to allow reading texts
-    if(progress >= 100){
-      progress = 100;
-      clearInterval(interval);
-      setTimeout(() => {
-        gsap.to('#loader', {opacity: 0, duration: 0.8, ease: "power2.inOut", onComplete: () => {
-          document.getElementById('loader').classList.add('loader-hide');
-          document.body.style.overflow = 'auto';
-          initHeroAnimation();
-        }});
-      }, 1000);
+  let startTime = Date.now();
+  let maxDuration = 1200; 
+  
+  function updateProgress() {
+    let elapsed = Date.now() - startTime;
+    let progress = Math.min((elapsed / maxDuration) * 100, 100);
+    
+    if(document.readyState === 'complete' && progress < 100) {
+       progress += 5; // Fast forward if assets loaded
+       progress = Math.min(progress, 100);
     }
-    fill.style.width = progress + '%';
-  }, 300);
+    
+    if(fill) fill.style.width = progress + '%';
+    
+    if(progress >= 100) {
+      gsap.to('#loader', {opacity: 0, duration: 0.4, ease: "power2.inOut", onComplete: () => {
+        const loaderElem = document.getElementById('loader');
+        if(loaderElem) loaderElem.classList.add('loader-hide');
+        document.body.style.overflow = 'auto';
+        initHeroAnimation();
+      }});
+    } else {
+      requestAnimationFrame(updateProgress);
+    }
+  }
+  requestAnimationFrame(updateProgress);
 });
-
-// Failsafe
-setTimeout(()=>{ 
-  if(document.getElementById('loader') && !document.getElementById('loader').classList.contains('loader-hide')){ 
-    document.getElementById('loader').classList.add('loader-hide');
-    document.body.style.overflow = 'auto'; 
-    initHeroAnimation();
-  } 
-}, 12000);
 
 /* ---------- AOS ---------- */
 AOS.init({ duration:800, once:true, easing:'ease-out-cubic', offset:60 });
