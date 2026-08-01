@@ -9,26 +9,23 @@ function waLink(message){
 
 /* ---------- COURSE DATA ---------- */
 const courses = [
-  { std:"12th", icon:"fa-graduation-cap", boards:[
+  { std:"12th", num:"12", img:"12th.jpeg", boards:[
       {label:"MATRIC", msg:"Hi,\nI am interested in 12th Standard Matric Coaching Class.\nCan you please share the course details."}
   ]},
-  { std:"11th", icon:"fa-atom",          boards:[
-      {label:"MATRIC", msg:"Hi,\nI am interested in 11th Standard Matric Coaching Class.\nCan you please share the course details."}
-  ]},
-  { std:"10th", icon:"fa-square-root-variable", boards:[
+  { std:"10th", num:"10", img:"10th.jpeg", boards:[
       {label:"MATRIC", msg:"Hi,\nI am interested in 10th Standard Matric Coaching Class.\nCan you please share the course details?"},
       {label:"CBSE",   msg:"Hi,\nI am interested in 10th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
-  { std:"9th",  icon:"fa-flask",         boards:[
+  { std:"11th", num:"11", img:"11th.jpeg", boards:[
+      {label:"MATRIC", msg:"Hi,\nI am interested in 11th Standard Matric Coaching Class.\nCan you please share the course details."}
+  ]},
+  { std:"9th",  num:"9", img:"9th.jpeg", boards:[
       {label:"MATRIC", msg:"Hi,\nI am interested in 9th Standard Matric Coaching Class.\nCan you please share the course details?"},
       {label:"CBSE",   msg:"Hi,\nI am interested in 9th Standard CBSE Coaching Class.\nCan you please share the course details?"}
   ]},
-  { std:"8th",  icon:"fa-book-open",     subtitle:"Mathematics Only", boards:[
-      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 8th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
-  ]},
-  { std:"7th",  icon:"fa-leaf",          subtitle:"Mathematics Only", boards:[
-      {label:"MATHEMATICS", msg:"Hi,\nI am interested in 7th Standard Mathematics Coaching Class.\nCan you please share the course details?"}
-  ]},
+  { std:"7th & 8th", num:"7&8", img:"8th.jpeg", subtitle:"Mathematics Only", boards:[
+      {label:"MATHEMATICS", msg:"Hi,\nI am interested in Mathematics Coaching for 7th & 8th Standard.\nCan you please share the course details?"}
+  ]}
 ];
 
 function buildCourseCards(){
@@ -38,14 +35,19 @@ function buildCourseCards(){
   courses.forEach((c, i) => {
     html += `
     <div class="course-card" data-aos="fade-up" data-aos-delay="${(i%4)*80}">
-      <div class="course-number">${c.std.replace(/\D/g,'')}</div>
-      <h3 class="course-title">${c.std} Standard${c.subtitle ? `<br><span style="font-size:14px; color:var(--ink-soft); font-weight:500; opacity:0.8;">${c.subtitle}</span>` : ''}</h3>
-      <div class="course-buttons">
-        ${c.boards.map(b => `
-          <a href="${waLink(b.msg)}" target="_blank" class="course-btn">
-            <span class="btn-shine"></span>
-            <i class="fa-brands fa-whatsapp"></i> ${b.label}
-          </a>`).join('')}
+      <div class="course-top-img-wrap">
+        <div class="course-img-overlay"></div>
+        <img src="${c.img}" alt="${c.std} Standard" class="course-top-img" loading="lazy">
+      </div>
+      <div class="course-body">
+        <h3 class="course-title">${c.std} Standard${c.subtitle ? `<span class="course-subtitle">${c.subtitle}</span>` : ''}</h3>
+        <div class="course-buttons">
+          ${c.boards.map(b => `
+            <a href="${waLink(b.msg)}" target="_blank" class="course-btn">
+              <span class="btn-shine"></span>
+              <i class="fa-brands fa-whatsapp"></i> ${b.label}
+            </a>`).join('')}
+        </div>
       </div>
     </div>`;
   });
