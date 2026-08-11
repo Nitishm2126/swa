@@ -22,10 +22,10 @@
     padding: 120px 20px 80px;
   }
   .achievements-card {
-    background: rgba(255,255,255,0.65);
+    background: var(--card-bg);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.8);
+    border: 1px solid var(--border-color);
     box-shadow: 0 20px 60px rgba(91,33,182,0.15);
     border-radius: 32px;
     padding: 50px 30px;
@@ -114,15 +114,23 @@
     </div>
 
     <div class="hidden lg:flex items-center gap-3">
+      <button class="theme-toggle-btn" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+        <i class="fa-solid fa-moon"></i>
+      </button>
       <a href="tel:+919976461455" class="btn-call-sm" style="background: var(--primary); color: #fff; border-color: var(--primary);"><i class="fa-solid fa-phone"></i> Call</a>
       <a href="https://wa.me/919976461455?text=Hi%2C%20I%20would%20like%20to%20know%20more%20about%20Skill%20Wings%20Academy." target="_blank" class="btn-whatsapp-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
     </div>
 
-    <button id="hamburger" class="lg:hidden flex flex-col gap-[5px] z-50 p-2" aria-label="Menu">
-      <span class="ham-bar" style="background: var(--primary);"></span>
-      <span class="ham-bar" style="background: var(--primary);"></span>
-      <span class="ham-bar" style="background: var(--primary);"></span>
-    </button>
+    <div class="lg:hidden flex items-center gap-3 z-50">
+      <button class="theme-toggle-btn" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+      <button id="hamburger" class="flex flex-col gap-[5px] p-2" aria-label="Menu">
+        <span class="ham-bar" style="background: var(--primary);"></span>
+        <span class="ham-bar" style="background: var(--primary);"></span>
+        <span class="ham-bar" style="background: var(--primary);"></span>
+      </button>
+    </div>
   </div>
 
   <div id="mobileMenu" class="lg:hidden mobile-menu">
@@ -220,7 +228,7 @@
     </div>
 
     <div class="footer-bottom">
-      <p>© 2026 Skill Wings Academy. All rights reserved.</p>
+      <p>© 2026 Skill Wings Academy. Designed and Developed by Nitish. All rights reserved.</p>
     </div>
   </div>
 </footer>
