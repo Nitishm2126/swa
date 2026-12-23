@@ -4,7 +4,7 @@
 
 | Field | Details |
 |---|---|
-| **Document Version** | 2.1 (All P0/P1/P2 decisions locked) |
+| **Document Version** | 2.2 (Architecture-ready — zero open ambiguities) |
 | **Product Type** | Full-Stack Web Application (AMS + LMS + E-Material Store) |
 | **Client** | Skill Wings Academy, Ambattur, Chennai |
 | **Target Capacity (Phase 1–6)** | < 100 active students (architected cleanly for up to ~1,000 without rewrite) |
@@ -50,7 +50,7 @@ Skill Wings Academy currently runs day-to-day operations across disconnected too
 | **Public Visitor** | Public Website | Discover courses/boards, submit enquiry, browse study materials, read legal policies | No access to internal portals |
 | **Administrator** (1–2 users) | Admin Portal (`/admin`) | Full control of users, batches, schedules, fees, receipts, materials, announcements, audit logs, reports | Break-glass recovery documented |
 | **Staff / Teacher** (2–10 users) | Staff Portal (`/staff`) | Run QR attendance, log daily lesson progress, enter tuition marks, review school marks (if enabled), manage assigned quizzes | Strictly scoped to assigned batches & subjects |
-| **Student** (< 100 initial; minors ages ~12–18) | Student Portal (`/student`) | Scan attendance QR, view timetable/results/analytics, submit school marks, attempt quizzes, download entitled materials & fee receipts | Strictly scoped to own records; parental consent tracked |
+| **Student** (< 100 initial; minors ages ~12–18) | Student Portal (`/student`) | View timetable, attendance history, results & analytics; submit school marks; attempt protected quizzes; view time-limited E-materials (no download) & download fee receipts | Strictly scoped to own records; single active session; parental consent tracked |
 | **External Buyer** *(Staged: v1 manual → Phase 5b auto)* | Public Store (`/materials`) + Viewer | Browse E-materials, inquire via WhatsApp (v1) or pay via Razorpay (Phase 5b), and view purchased material online (no download) | Marketplace-only `BUYER` role — never accesses LMS, batches, or attendance |
 
 ### 2.1 High-Level System Architecture
@@ -114,9 +114,9 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 | ID | Feature | Requirements | Priority |
 |---|---|---|---|
 | **AUTH-01** | **Provisioning** | Initial Admin provisioned via secure CLI seed script (never open signup). Only Admin creates Staff and Student accounts. | P0 |
-| **AUTH-02** | **Student Onboarding** | Fields: full name, unique admission number (`SWA-YYYY-NNN`), grade, board, email/username, student phone (optional), **parent/guardian name & phone**, parental consent flag + timestamp, assigned batch(es), subjects, status (`ACTIVE`, `INACTIVE`, `ALUMNI`). System sends invite link / admin-copyable one-time setup link so students set their own password. | P0 |
-| **AUTH-03** | **Staff Onboarding** | Fields: full name, email, phone, assigned subjects/batches, status (`ACTIVE`, `INACTIVE`). Deactivation immediately revokes active sessions and blocks API/RLS access. | P0 |
-| **AUTH-04** | **Session & Recovery** | HTTP-only secure cookies via Supabase Auth SSR; idle/expiry handling; password reset via email; Admin-triggered password reset link for students without email reliability. | P0 |
+| **AUTH-02** | **Student Onboarding (Custom Username)** | Fields: full name, unique admission number (`SWA-YYYY-NNN`), unique custom **`username`**, grade, board, email *(optional)*, student phone *(optional)*, **parent/guardian name & phone** *(non-unique — supports siblings)*, parental consent flag + timestamp, assigned batch(es), subjects, status (`ACTIVE`, `INACTIVE`, `ALUMNI`). Admin sets a **one-time temporary password (forced change on first login)**. Internally maps `username` to a synthetic Supabase Auth email when no email is provided. | P0 |
+| **AUTH-03** | **Staff Onboarding** | Fields: full name, unique **`username`**, email *(optional)*, phone, assigned subjects/batches, status (`ACTIVE`, `INACTIVE`). Deactivation immediately revokes active sessions and blocks API/RLS access. | P0 |
+| **AUTH-04** | **Session, Single-Device & Recovery** | HTTP-only secure cookies via Supabase Auth SSR; **single active session enforced for `STUDENT` and `BUYER` accounts** (`active_session_id` rotated on each login — old device is logged out immediately to deter credential sharing). Forgotten passwords: **Admin issues a new one-time temporary password (forced change on next login)**; optional email reset if user has a real email. | P0 |
 | **AUTH-05** | **Admin Break-Glass** | Require at least 2 recovery paths (verified admin email + documented offline owner recovery procedure via Supabase dashboard) so a single lockout never bricks the academy. | P1 |
 | **AUTH-06** | **Consent & Account Lifecycle** | Record parental consent version & date for minors. Support soft-deactivation (preserves historical marks/receipts for audit) rather than cascading hard delete. | P0 |
 
@@ -132,7 +132,7 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 | **ADM-04** | **Academic Structure** | Manage `academic_years`, `boards` (Matric/CBSE), `subjects`, and `batches` (unique code, grade, board, academic year, capacity, schedule metadata, archive flag). Never hard-delete a batch with attendance/marks. | P0 |
 | **ADM-05** | **Sessions & Timetable** | Create single or recurring weekly sessions (batch, subject, staff, date, start/end time in IST, room). Support `SCHEDULED`, `COMPLETED`, `CANCELLED`, `RESCHEDULED` statuses with reason note. Detect staff/room time overlaps. | P0 |
 | **ADM-06** | **Daily Progress Review** | View/filter staff daily teaching logs and syllabus completion % by batch/subject/date range. | P1 |
-| **ADM-07** | **E-Material Management** | Upload PDFs/resources to private storage (max file size enforced), optional watermark/preview PDF, organize by category/grade/board/subject/batch, set free/paid pricing, build bundles/packages, publish/unpublish, archive, view sales & download logs. | P1 |
+| **ADM-07** | **E-Material Management** | Upload PDFs/resources to private storage (max file size enforced), optional preview sample, organize by category/grade/board/subject/batch, set free/paid pricing, build bundles/packages, **configure viewing expiry duration (e.g., 30/90/180 days or fixed exam date)**, grant/extend/revoke manual entitlements (`MANUAL_WHATSAPP`), publish/unpublish, archive, view sales & `material_views` logs. | P1 |
 | **ADM-08** | **Fee Management (Manual v1)** | Create **mixed student fee plans** (monthly, term-wise, and one-time course-based) with optional discounts. Record **full or partial** manual payments (Cash, UPI, Bank Transfer, Cheque, reference #), compute outstanding balance automatically, track overdue status (`DUE`, `PARTIAL`, `PAID`, `WAIVED`, `OVERDUE`). | P1 |
 | **ADM-09** | **PDF Receipt Generation (Non-GST)** | Server-side **non-GST** PDF receipts (small tuition academy, no GST registration) with **unique, gap-free sequential number per financial year** (e.g., `SWA/2026-27/0001`). Stores **immutable JSON snapshot** of issued fields so later student edits never alter past receipts. Corrections issue a **void/reversal note** — receipts are never edited or deleted. | P1 |
 | **ADM-10** | **Analytics & Exports** | Student, batch, and financial reports with date-range + batch + subject filters. CSV export for tables and PDF summary export. | P2 |
@@ -145,8 +145,8 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 | ID | Feature | Requirements | Priority |
 |---|---|---|---|
 | **STF-01** | **Overview** | Today's sessions, assigned batches/subjects, quick "Start QR Attendance" CTA, pending mark verifications, recent test averages. | P0 |
-| **STF-02** | **Dynamic QR Attendance** | Start session → server generates HMAC-signed nonce rotating **every 10–15 seconds** (valid window 25–30s to survive camera lag). Live roster updates in real time (polling every 3–5s or Supabase Realtime). Staff closes session → unrecorded enrolled students are explicitly marked `ABSENT`. *(Simple rotating QR + scan flow — no GPS tracking or extra code screen required.)* | P0 |
-| **STF-03** | **Attendance Editing (Audited)** | Staff can **edit attendance freely** for their assigned batches (`PRESENT`, `ABSENT`, `LATE`, `EXCUSED`, `source = 'MANUAL'`) to handle dead phones, camera issues, or corrections. **Every change is recorded in `audit_logs`** with actor, timestamp, and old/new values. | P0 |
+| **STF-02** | **Staff Self-Attendance (QR Check-In)** | **Admin Portal displays a rotating dynamic QR** (HMAC-signed, rotates every 10–15s, TTL 25–30s) at the academy. **Staff scan it from the Staff Portal** to record their own attendance (`staff_attendance_records`, unique per `(staff_id, date)` or session). *(Students do NOT scan QR.)* | P0 |
+| **STF-03** | **Student Attendance (In-App Roster, Audited)** | Staff open an assigned batch session in the Staff Portal and **mark student attendance directly in the app** (`PRESENT`, `ABSENT`, `LATE`, `EXCUSED`) using a fast one-tap mobile roster. Staff can **edit freely** for their assigned batches; **every change is recorded in `audit_logs`** with actor, timestamp, and old/new values. | P0 |
 | **STF-04** | **Daily Progress Logs** | Record date, session/batch, subject, topic covered, syllabus % delta, homework, remarks. Editable by author within 24h; auditable thereafter. | P1 |
 | **STF-05** | **Tuition Test Marks** | Create test (title, batch, subject, date, max marks, pass marks), enter/update marks in a fast keyboard-friendly grid, handle `ABSENT` distinct from `0`. Staff can **edit freely for assigned batches** with every update timestamped & logged in `audit_logs`. Option to keep `DRAFT` before publishing to students. | P0 |
 | **STF-06** | **School Marks Verification** | Review student-submitted school exam marks queue (`PENDING` → `APPROVED` / `REJECTED` with comment). | P1 |
@@ -159,8 +159,8 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 
 | ID | Feature | Requirements | Priority |
 |---|---|---|---|
-| **STU-01** | **Overview** | Greeting, batch/board badge, today's & next class, attendance %, latest tuition test & quiz scores, active quizzes, unread announcements, quick "Scan QR" button. | P0 |
-| **STU-02** | **QR Attendance Scanner** | Mobile-first in-browser camera scanner (WebRTC `getUserMedia`). **Server response is the sole source of truth** — show explicit success/duplicate/expired/wrong-batch/network-error feedback. *(If camera fails or phone is dead, staff marks attendance manually.)* View attendance calendar & subject-wise %. | P0 |
+| **STU-01** | **Overview** | Greeting, batch/board badge, today's & next class, attendance %, latest tuition test & quiz scores, active quizzes, unread announcements, and quick access to owned study materials. | P0 |
+| **STU-02** | **Attendance History (Read-Only)** | Clean calendar & subject-wise attendance percentage marked by staff in class (`PRESENT`, `ABSENT`, `LATE`, `EXCUSED`). *(No QR scanner or camera permission required for students.)* | P0 |
 | **STU-03** | **School Examination Marks** | Enter exam name (Quarterly, Half-Yearly, Annual, Unit Test, etc.), academic year, subject, max marks, obtained marks, exam date, optional report-card photo/PDF upload. Validation: `0 ≤ obtained ≤ max`. Status badge (`PENDING`, `APPROVED`, `REJECTED`). **Verified marks are locked**; changes require submitting a `correction_request`. | P1 |
 | **STU-04** | **Tuition Results & Analytics** | Own tuition marks history, subject-wise averages, school vs. tuition comparison (verified data clearly distinguished from pending), exam-over-exam trend, strongest/weakest subjects, attendance-vs-score correlation. Batch comparisons (if enabled) expose **anonymized batch average/rank only — never other students' names or scores**. | P1 |
 | **STU-05** | **Timetable & Announcements** | Weekly/list schedule showing cancelled or rescheduled sessions clearly. Announcements feed with unread indicator. | P0 |
@@ -178,7 +178,7 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 | **PAY-02b** | **Phase 5b Upgrade (Razorpay Auto)** | Backend computes authoritative price in paise (never trust client amount), creates `payment_orders` row + Razorpay Order (`order_id`), opens Razorpay Checkout, and auto-unlocks access (`source = 'RAZORPAY'`). Supports both `STUDENT` and `BUYER` accounts. | P1 |
 | **PAY-03** | **Dual Verification + Idempotency** | *(Phase 5b)* Grant entitlement via **either** verified callback signature (`HMAC-SHA256(order_id + "\|" + payment_id, secret)`) **or** verified Razorpay webhook (`X-Razorpay-Signature`, raw body). Both paths run inside one idempotent DB transaction keyed on unique `razorpay_order_id` / `razorpay_payment_id` so duplicate callbacks/webhooks **never** create duplicate entitlements or transactions. | P1 |
 | **PAY-04** | **Failure & Refund Handling** | Failed/abandoned orders stay `FAILED`/`EXPIRED` with no entitlement. Refund policy: **non-refundable once account/material access is granted** (refunds only for duplicate payment or technical error). Admin-recorded refunds transition entitlement to `REVOKED` and log reason + gateway refund ID in `audit_logs`. | P1 |
-| **PAY-05** | **View-Only Delivery & Content Protection (E-Materials + Quizzes)** | **Zero downloads allowed** — private Supabase Storage bucket (`public = false`), **never** expose raw PDF URLs or download buttons. Render E-material pages server-side/canvas-only with `Cache-Control: no-store`. Apply **dynamic forensic watermark** (viewer **Name + ID/Email + IST Timestamp**) tiled diagonally across every E-material page and quiz screen. Apply browser deterrents: disable right-click, `user-select: none`, drag/drop, block `Ctrl/Cmd+P`, `Ctrl/Cmd+S`, `Ctrl/Cmd+C`, hide on `@media print`, and blur content on window `blur` / `visibilitychange` / `PrintScreen`. Log view events (`material_views`). *(Important limitation: web browsers **cannot** technically guarantee blocking OS screenshots or a second phone camera — this provides strong deterrence + leak attribution.)* | P0 |
+| **PAY-05** | **View-Only, Time-Limited Delivery & Content Protection** | **Zero downloads allowed** — private Supabase Storage bucket (`public = false`), **never** expose raw PDF URLs or download buttons. **Time-limited access (`expires_at` required on every entitlement; admin can extend/revoke).** Render E-material pages server-side/canvas-only with `Cache-Control: no-store`. Apply **dynamic forensic watermark** (viewer **Name + Username/ID + IST Timestamp**) tiled diagonally across every E-material page and quiz screen. Apply browser deterrents: disable right-click, `user-select: none`, drag/drop, block `Ctrl/Cmd+P`, `Ctrl/Cmd+S`, `Ctrl/Cmd+C`, hide on `@media print`, and blur content on window `blur` / `visibilitychange` / `PrintScreen`. Log view events (`material_views`). *(Honest web limit: browsers **cannot** guarantee blocking OS screenshots or a second phone camera.)* | P0 |
 
 ---
 
@@ -224,9 +224,9 @@ Permissions **must** be enforced both in **Next.js server handlers/actions** and
 | Manage students / staff / academic structure | No | Yes | No | No |
 | View students (incl. student/parent phone) | No | All | Assigned batches only | Self only |
 | Manage sessions / schedules | No | All | View assigned | View own batch |
-| Start/close QR attendance | No | All | Assigned sessions | No |
-| Scan QR / submit own attendance | No | No | No | Yes (own batch only) |
-| Edit attendance | No | Yes (audited) | Assigned batches freely (audited) | No |
+| Display rotating staff attendance QR | No | Yes | No | No |
+| Scan QR to mark own staff attendance | No | Optional | Yes | No |
+| Mark / edit student attendance in app | No | Yes (audited) | Assigned batches freely (audited) | No |
 | Log daily teaching progress | No | View/edit all | Create/edit own (24h) | No |
 | Enter / edit / publish tuition marks | No | All | Assigned batches/subjects freely (audited) | View own published |
 | Submit school marks / correction request | No | Review/edit | Review | Own only |
@@ -244,34 +244,32 @@ Permissions **must** be enforced both in **Next.js server handlers/actions** and
 
 ## 5. Key Sequence Flows
 
-### 5.1 Dynamic QR Attendance (with Anti-Proxy & Fallback)
+### 5.1 Staff QR Check-In & In-App Student Attendance
 
 ```mermaid
 sequenceDiagram
-    participant S as Staff Browser
+    participant A as Admin Screen
     participant API as Next.js API
     participant DB as PostgreSQL
-    participant U as Student Phone
+    participant S as Staff Portal
 
-    S->>API: POST /api/attendance/sessions (batch, subject, session)
-    API->>DB: Verify staff assignment & create OPEN session + rotating secret
-    API-->>S: Session ID + initial QR token (TTL 25–30s)
-    loop Every 10–15s while OPEN
-        S->>API: GET /api/attendance/sessions/:id/token
-        API-->>S: Fresh HMAC token
+    loop Every 10–15s at Academy Desk
+        A->>API: GET /api/admin/staff-qr/token
+        API-->>A: Fresh HMAC token (TTL 25–30s)
     end
-    U->>API: POST /api/attendance/scan (token)
+    S->>API: POST /api/staff/check-in (QR token)
     API->>API: Verify JWT, token HMAC & expiry
-    API->>DB: Check student active in batch + INSERT UNIQUE(session_id, student_id)
-    alt Valid & first scan
-        DB-->>API: Saved (source = QR)
-        API-->>U: 201 Recorded
-    else Expired / Duplicate / Wrong Batch
-        API-->>U: 400 / 409 / 403 Clear error reason
+    API->>DB: INSERT staff_attendance_records UNIQUE(staff_id, check_date)
+    alt Valid & first scan today
+        DB-->>API: Check-in recorded
+        API-->>S: 201 Checked in
+    else Expired / Duplicate
+        API-->>S: 400 / 409 Clear error reason
     end
-    Note over S,API: Dead phone / camera issue → Staff edits roster (MANUAL, audited)
-    S->>API: POST /api/attendance/sessions/:id/close
-    API->>DB: Mark unrecorded enrolled students ABSENT
+    Note over S,DB: Student attendance is marked directly inside Staff Portal
+    S->>API: PUT /api/staff/sessions/:id/attendance (batch roster)
+    API->>DB: Upsert student rows + append audit_logs diff
+    API-->>S: 200 Roster saved
 ```
 
 ### 5.2 Razorpay E-Material Purchase & Idempotent Webhook
@@ -339,8 +337,8 @@ erDiagram
     STAFF ||--o{ STAFF_ASSIGNMENTS : teaches
     SUBJECTS ||--o{ STAFF_ASSIGNMENTS : covers
     BATCHES ||--o{ SESSIONS : schedules
-    SESSIONS ||--o| ATTENDANCE_SESSIONS : runs
-    ATTENDANCE_SESSIONS ||--o{ ATTENDANCE_RECORDS : records
+    SESSIONS ||--o{ ATTENDANCE_RECORDS : records
+    STAFF ||--o{ STAFF_ATTENDANCE_RECORDS : checks_in
     STUDENTS ||--o{ ATTENDANCE_RECORDS : attends
     STUDENTS ||--o{ STUDENT_MARKS : earns
     EXAMINATIONS ||--o{ STUDENT_MARKS : groups
@@ -361,12 +359,12 @@ erDiagram
 
 | Domain | Tables | Critical Constraints & Notes |
 |---|---|---|
-| Identity & Consent | `profiles`, `consent_records`, `students`, `staff` | `profiles.id` FK → `auth.users.id`; `role IN ('ADMIN','STAFF','STUDENT','BUYER')`; `must_change_password` flag for admin-issued temp passwords; `students.admission_no` UNIQUE; `consent_records` tracks minor guardian consent version/timestamp |
+| Identity & Consent | `profiles`, `consent_records`, `students`, `staff` | `profiles.id` FK → `auth.users.id`; `username` UNIQUE; `active_session_id` (enforces single-device login for `STUDENT`/`BUYER`); `role IN ('ADMIN','STAFF','STUDENT','BUYER')`; `must_change_password` flag for admin-issued temp passwords; `students.admission_no` UNIQUE; `parent_phone` non-unique (siblings); `consent_records` tracks minor guardian consent |
 | Academics | `academic_years`, `boards`, `subjects`, `batches`, `batch_enrollments`, `staff_assignments`, `sessions`, `progress_updates` | Effective-dated `batch_enrollments` (`joined_at`, `left_at`) so transfers never corrupt history; pre-seeded Matric/CBSE boards & 7th–12th grades; `batches.code` UNIQUE |
-| Attendance | `attendance_sessions`, `attendance_records` | **`UNIQUE(attendance_session_id, student_id)`** prevents duplicate scans; `status IN ('PRESENT','ABSENT','LATE','EXCUSED')`; `source IN ('QR','MANUAL')`; rotating secret stored server-side only |
+| Attendance | `staff_attendance_qr`, `staff_attendance_records`, `attendance_records` | **Staff QR:** `UNIQUE(staff_id, check_date)` prevents duplicate daily check-in; rotating secret stored server-side only. **Student roster:** `UNIQUE(session_id, student_id)`; `status IN ('PRESENT','ABSENT','LATE','EXCUSED')`; every edit logged in `audit_logs` |
 | Exams & Marks | `examinations`, `student_marks`, `mark_verifications`, `mark_correction_requests` | `CHECK (obtained_marks >= 0 AND obtained_marks <= max_marks)`; `is_absent` flag distinct from `0`; `origin IN ('TUITION','SCHOOL')`; soft lock when `status = 'APPROVED'` |
 | Quizzes | `quizzes`, `quiz_questions`, `quiz_options`, `quiz_assignments`, `quiz_attempts`, `quiz_responses` | **`UNIQUE(quiz_id, student_id, attempt_no)`**; `expires_at` enforced server-side; **default `reveal_policy = 'AFTER_DEADLINE'`**; **never expose `is_correct` to student client before reveal policy allows** |
-| Materials & Commerce | `material_categories`, `materials`, `material_packages`, `package_materials`, `payment_orders`, `payment_transactions`, `refunds`, `material_entitlements`, `material_views` | `material_entitlements.source IN ('MANUAL_WHATSAPP','RAZORPAY','FREE','ADMIN_GRANT')`; **`UNIQUE(razorpay_order_id)`**, **`UNIQUE(razorpay_payment_id)`**; `amount_paise` integer (`> 0` for paid); `material_entitlements` status `ACTIVE`/`REVOKED`; private storage object key only (zero direct downloads) |
+| Materials & Commerce | `material_categories`, `materials`, `material_packages`, `package_materials`, `payment_orders`, `payment_transactions`, `refunds`, `material_entitlements`, `material_views` | `material_entitlements.source IN ('MANUAL_WHATSAPP','RAZORPAY','FREE','ADMIN_GRANT')`; **`expires_at timestamptz NOT NULL`** (time-limited viewing window); `materials.default_access_days`; **`UNIQUE(razorpay_order_id)`**, **`UNIQUE(razorpay_payment_id)`**; `amount_paise` integer (`> 0` for paid); status `ACTIVE`/`EXPIRED`/`REVOKED`; private storage object key only (zero direct downloads) |
 | Fees & Receipts | `fee_records`, `fee_payments`, `receipts` | **`UNIQUE(receipt_number)`** generated atomically per FY (`SWA/YYYY-YY/NNNN`); `receipts.snapshot_json` immutable; voiding sets `voided_at`/`void_reason` (no deletes) |
 | Comms & Audit | `announcements`, `announcement_reads`, `enquiries`, `audit_logs` | `audit_logs` is append-only (no `UPDATE`/`DELETE` policies for any app role) |
 
@@ -407,7 +405,7 @@ Because students are **7th–12th standard (predominantly under 18)**, the platf
 
 | Category | Target / SLA | Validation Method |
 |---|---|---|
-| **Capacity** | 100 active students; burst of **35–40 simultaneous QR scans** in 30 seconds | Load test script (k6 / autocannon) against staging |
+| **Capacity** | 100 active students; burst of **35–40 concurrent quiz submissions / portal loads** + staff QR check-ins | Load test script (k6 / autocannon) against staging |
 | **Performance** | Public pages LCP < 2.5s on 4G mobile; API `p95` < 500 ms; QR scan confirm < 1.5s | Lighthouse CI + staging timing |
 | **Responsiveness** | First-class UX at `360×640` (budget Android), `390×844` (iPhone), `768px` tablet, `1280px+` desktop | Playwright multi-viewport suite |
 | **Availability** | 99.5% monthly uptime target (best-effort on chosen free/low-cost host) | External uptime ping monitor |
@@ -444,9 +442,9 @@ Because students are **7th–12th standard (predominantly under 18)**, the platf
 Grouped by domain (exact OpenAPI/Zod contracts maintained alongside code in `docs/api/`):
 
 - **Public:** `GET /api/health`, `POST /api/enquiries`, `GET /api/courses`, `GET /api/materials`
-- **Admin:** `/api/admin/students`, `/api/admin/students/import`, `/api/admin/staff`, `/api/admin/batches`, `/api/admin/subjects`, `/api/admin/sessions`, `/api/admin/fees`, `/api/admin/payments`, `/api/admin/receipts/:id/pdf`, `/api/admin/receipts/:id/void`, `/api/admin/materials`, `/api/admin/packages`, `/api/admin/refunds`, `/api/admin/enquiries`, `/api/admin/announcements`, `/api/admin/analytics`, `/api/admin/audit-logs`
-- **Staff:** `/api/staff/sessions`, `/api/staff/attendance/sessions` (start/token/manual/close), `/api/staff/progress`, `/api/staff/tests` & `/marks`, `/api/staff/school-marks/verify`, `/api/staff/quizzes` & `/submissions`
-- **Student:** `/api/student/dashboard`, `/api/student/attendance/scan`, `/api/student/attendance`, `/api/student/timetable`, `/api/student/school-marks`, `/api/student/results`, `/api/student/analytics`, `/api/student/quizzes/:id/start|save|submit`, `/api/student/materials`, `/api/student/materials/:id/download`, `/api/student/fees`, `/api/student/receipts/:id/pdf`
+- **Admin:** `/api/admin/staff-qr/token`, `/api/admin/staff-attendance`, `/api/admin/students`, `/api/admin/students/import`, `/api/admin/staff`, `/api/admin/batches`, `/api/admin/subjects`, `/api/admin/sessions`, `/api/admin/fees`, `/api/admin/payments`, `/api/admin/receipts/:id/pdf`, `/api/admin/receipts/:id/void`, `/api/admin/materials`, `/api/admin/packages`, `/api/admin/entitlements`, `/api/admin/refunds`, `/api/admin/enquiries`, `/api/admin/announcements`, `/api/admin/analytics`, `/api/admin/audit-logs`
+- **Staff:** `/api/staff/check-in`, `/api/staff/sessions`, `/api/staff/sessions/:id/attendance`, `/api/staff/progress`, `/api/staff/tests` & `/marks`, `/api/staff/school-marks/verify`, `/api/staff/quizzes` & `/submissions`
+- **Student / Buyer:** `/api/student/dashboard`, `/api/student/attendance`, `/api/student/timetable`, `/api/student/school-marks`, `/api/student/results`, `/api/student/analytics`, `/api/student/quizzes/:id/start|save|submit`, `/api/materials/:id/view-page`, `/api/student/fees`, `/api/student/receipts/:id/pdf`
 - **Commerce & Webhooks:** `POST /api/orders`, `POST /api/orders/verify`, `POST /api/webhooks/razorpay`
 
 All mutating endpoints verify session + role + Zod schema; payment/order/attendance endpoints enforce idempotency.
@@ -470,7 +468,7 @@ flowchart LR
 | **Phase 0 — Repo & Design** | Team workflow, CI/CD, PRD sign-off, wireframes, DB schema ADR | P0 questions answered; CI green; PR protection active |
 | **Phase 1 — Foundation** | Next.js + TS + Tailwind scaffold, Supabase setup & migrations, Auth/RBAC, Admin seed, Public site + legal pages + Enquiry form | Roles route correctly; RLS unit tests pass; Lighthouse mobile ≥ 85 |
 | **Phase 2 — Academy Core** | Admin CRUD for students (with CSV import), staff, years/boards/subjects/batches, effective-dated enrollments, sessions/timetable | Can onboard 100 sample students cleanly; batch overlap check works |
-| **Phase 3 — Classroom Ops** | Staff & Student dashboards, dynamic rotating QR + code/manual fallback, tuition marks, school-mark verification, daily progress | 40-scan burst test passes; duplicate/expired QR rejected; audit log verified |
+| **Phase 3 — Classroom Ops** | Staff & Student dashboards, Admin rotating QR for **staff check-in**, in-app **student attendance roster** (audited), tuition marks, school-mark verification, daily progress | Staff QR check-in rejects expired/duplicate scans; audited roster edits work cleanly |
 | **Phase 4 — LMS & Quizzes** | Quiz builder, server-timed attempts with auto-save/auto-eval, answer-reveal policy, announcements, private material library (free items) | Client cannot read `is_correct`; timer enforced server-side |
 | **Phase 5 — Commerce & Fees** | Paid e-material marketplace & bundles, Razorpay order/verify/webhook, refunds/revocation, manual fee plans & partial payments, immutable FY PDF receipts | Duplicate webhook test creates 1 entitlement; failed pay grants 0; PDF receipt gap-free |
 | **Phase 6 — Analytics & Launch** | Student/batch/financial reports + CSV export, backup + restore drill, security audit, E2E suite, UAT with academy staff, prod deploy | Zero critical/high security issues; all Section 13 gates green |
@@ -479,7 +477,7 @@ flowchart LR
 
 - Track A: Database, RLS, Migrations, Auth, Security & Payments
 - Track B: Admin Portal & Academy Core UI
-- Track C: Staff & Student Portals (QR scanner, Marks, Quizzes)
+- Track C: Staff & Student Portals (Staff QR check-in, Student roster, Marks, Quizzes)
 - Track D (if 4th dev / shared): Public Site, Legal Pages, Design System, Automated Testing & CI/CD
 
 ---
@@ -487,7 +485,7 @@ flowchart LR
 ## 13. Release Acceptance Criteria (Go-Live Gates)
 
 - **Auth & Isolation:** Every role accesses only its portal; RLS integration tests prove Staff cannot read unassigned batches and Students cannot read peers' records, quiz answers, or other receipts.
-- **QR Attendance:** Rotating QR works on Android Chrome & iOS Safari; expired/replayed/wrong-batch/duplicate scans fail with clear messages; manual override logs an audit entry; closing session records absentees.
+- **QR Attendance:** Rotating QR works for **staff check-in** on Android Chrome & iOS Safari; expired/duplicate scans fail clearly; **staff can mark/edit student batch rosters** in-app with audit logs.
 - **Marks & Verification:** Verified school marks cannot be overwritten directly by students; correction request flow works; tuition mark edits are attributed & timestamped.
 - **Quizzes:** Server enforces duration & deadline; duplicate final submissions blocked; `is_correct` never leaked before reveal policy permits.
 - **Payments & Files:** Verified payment unlocks entitlement exactly once; failed payment unlocks nothing; duplicate webhook is idempotent; refund revokes access; direct storage URL access is denied.
@@ -542,7 +540,7 @@ All 15 product decisions were resolved on **2026-12-23** before Phase 1 developm
 | **5** | P0 | **GST / Tax Receipts** | **Non-GST receipts** (small tuition academy, ~100 students, no GST registration). |
 | **6** | P1 | **Staff Edit Permissions** | Staff can **edit freely** for assigned batches (attendance & tuition marks); **every edit is logged in `audit_logs`**. |
 | **7** | P1 | **Staff Privacy Scope** | Staff **can see student & parent phone numbers** for their assigned batches only (zero cross-batch access). |
-| **8** | P1 | **QR Attendance Policy** | **Simple rotating dynamic QR + in-app scan** (no GPS tracking, no extra 4-digit code screen; staff edits roster manually when needed). |
+| **8** | P1 | **QR Attendance Policy** | *(Superseded by #19)* QR is **for staff self-attendance only**; no GPS tracking. Staff mark students manually in-app. |
 | **9** | P1 | **E-Material & Quiz Protection** | **Zero downloads** on E-materials and quizzes; view-only watermarked rendering + browser anti-copy/print/blur deterrents. *(OS screenshots / second-phone photos cannot be guaranteed blocked on web — documented honestly.)* |
 | **10** | P1 | **Quiz Answer Reveal** | **Teacher-configurable per quiz**, default **`AFTER_DEADLINE`**. |
 | **11** | P1 | **Existing Data Migration** | **Both** manual single-add and **bulk CSV import** (with dry-run preview). |
@@ -551,7 +549,14 @@ All 15 product decisions were resolved on **2026-12-23** before Phase 1 developm
 | **14** | P2 | **Notification Channels** | **In-app announcements + transactional email** (login invites, password resets via Resend/Brevo free tier). |
 | **15** | P2 | **Refund Policy** | **Non-refundable once account/material access is granted** (refunds only for duplicate payment or technical error). |
 
-> *Remaining minor client input during Phase 1 UI/content:* exact subject names per class/board, final high-res brand assets, and academy WhatsApp number confirmation. None of these block database schema or scaffolding.
+| **16** | P0 | **Login Identifier & Reset** | **Custom unique `username` + password** (forced temp-password change on first login); siblings allowed (non-unique `parent_phone`). Forgot password → Admin issues one-time temp password (email reset optional if user has email). |
+| **17** | P0 | **Single-Device Session** | **Single active session** enforced for `STUDENT` and `BUYER` accounts (new login logs out old device to prevent credential sharing). |
+| **18** | P0 | **E-Material Access Expiry** | **Time-limited viewing (`expires_at`)** configurable per material by Admin (e.g., 30/90/180 days or fixed exam date), with manual extension support. |
+| **19** | P0 | **QR Attendance Scope** | **QR is for STAFF self-attendance only** (Admin displays rotating QR; Staff scan to check in). **Staff mark student attendance manually in-app** (audited roster); students view read-only history. |
+| **20** | P1 | **Visual Branding** | Reuse legacy **`logo.png`** (restored from local backup into Phase 1 `public/logo.png`) + build a **fresh modern UI system** (light/dark, mobile-first). |
+| **21** | P1 | **Dev Tooling & Envs** | Keep **`npm`** + **2 free Supabase projects** (`swa-dev` & `swa-prod`) + **Cloudflare Pages/Workers free tier**. |
+
+> *Remaining minor content supplied during Phase 1 UI build:* exact subject names per class/board and final academy WhatsApp number confirmation. Zero open product or architecture blockers remain.
 
 ---
 
@@ -579,5 +584,5 @@ All 15 product decisions were resolved on **2026-12-23** before Phase 1 developm
 
 ---
 
-**Document Status:** PRD v2.1 — Approved Baseline (All 15 decisions locked)  
-**Next Step:** Pause legacy Vercel integration → Lock DB schema & migrations → Scaffold Phase 1 (Next.js + TS + Tailwind + Supabase + Cloudflare adapter).
+**Document Status:** PRD v2.2 — Architecture-Ready Baseline (All 21 decisions locked)  
+**Next Step:** Pause legacy Vercel integration → Set up `swa-dev` & `swa-prod` Supabase projects → Scaffold Phase 1 (Next.js + TS + Tailwind + Supabase + Cloudflare adapter + restore `logo.png`).
