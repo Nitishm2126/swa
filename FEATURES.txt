@@ -1,0 +1,299 @@
+====================================================================
+SKILL WINGS ACADEMY — COMPLETE FEATURE LIST (PRD v2.2)
+====================================================================
+Product:  Academy Management System (AMS) + LMS + E-Material Store
+Capacity: < 100 students initially (built cleanly to scale to ~1,000)
+Portals:  Public Website | Admin | Staff | Student | Buyer (E-Materials)
+Currency: INR (₹) | Timezone: IST (Asia/Kolkata) | Receipts: Non-GST
+====================================================================
+
+
+1. PUBLIC WEBSITE
+--------------------------------------------------------------------
+[ ] Homepage (navbar, hero, academy intro, courses, faculty, achievements,
+    featured learning resources, contact CTA, footer)
+[ ] About page (background, vision, mission, methodology, achievements)
+[ ] Courses & programs catalog (filterable by class 7th–12th, board
+    Matric/CBSE, and subject)
+[ ] Contact & enquiry form (saves to admin enquiries tracker with status:
+    New -> Contacted -> Enrolled -> Closed, plus spam/rate protection)
+[ ] Direct WhatsApp & phone call contact links
+[ ] Public E-material catalogue (browse free/paid items & bundles with
+    metadata, sample preview if available, and price)
+[ ] "Buy on WhatsApp" button with pre-filled message (v1 launch flow)
+[ ] Automated Razorpay checkout on website (Phase 5b upgrade)
+[ ] SEO basics (OpenGraph metadata, EducationalOrganization schema,
+    env-driven URL ready for custom domain later)
+[ ] Legal & policy pages (required for DPDP Act & Razorpay KYC):
+    - Terms & Conditions
+    - Privacy Policy (explicitly covering minor student data)
+    - Refund & Cancellation Policy (non-refundable once access granted,
+      except duplicate payment or technical error)
+    - Digital Delivery Policy (view-only in-browser access, no downloads)
+    - Contact Us page
+[ ] Unified login page (routes to Admin, Staff, Student, or Buyer view)
+
+
+2. AUTHENTICATION, ACCOUNTS & SECURITY
+--------------------------------------------------------------------
+[ ] No public self-registration for Admin, Staff, or Student accounts
+[ ] Initial Admin provisioned securely via setup script (never open signup)
+[ ] Custom unique username + password login (no email required for kids)
+[ ] Optional email field on accounts (for transactional email resets)
+[ ] One-time temporary password created by Admin (forced change on
+    first login)
+[ ] Forgotten password recovery: Admin issues new one-time temp password
+    (optional email reset if user has an email)
+[ ] Sibling account support (multiple students can share same parent phone)
+[ ] Single active session per Student and Buyer account (new login logs
+    out previous device to deter password/material sharing)
+[ ] Immediate access revocation when any account is deactivated
+[ ] Soft-deactivation (preserves historical marks, attendance & receipts)
+[ ] Parental/guardian consent tracking (consent flag, version, timestamp)
+    for minor students (India DPDP Act 2023)
+[ ] Two admin break-glass recovery paths (prevent sole-admin lockout)
+[ ] Role-based access control enforced on backend AND PostgreSQL RLS
+[ ] Append-only audit log for sensitive changes (actor, old/new values,
+    timestamp)
+[ ] Rate limiting on login, enquiries, staff check-in, orders, and reader
+[ ] Security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy)
+[ ] Input validation (Zod) and parameterized SQL everywhere
+
+
+3. ADMIN PORTAL (/admin)
+--------------------------------------------------------------------
+3.1 Dashboard Overview
+[ ] Live database-computed KPIs:
+    - Active students, active staff, total batches
+    - Today's scheduled sessions
+    - Attendance summary (today & 30-day)
+    - Pending fees & monthly recorded collections
+    - Recent quiz submissions
+    - Pending school-mark verifications
+    - New public enquiries
+
+3.2 Student Management
+[ ] Create, view, edit, and soft-deactivate student accounts
+[ ] Bulk CSV student import with dry-run validation preview
+[ ] Search and filter by batch, board, grade, and status
+[ ] Consolidated 360-degree student profile (details, enrollments,
+    attendance, tuition marks, school marks, quizzes, fees, receipts,
+    E-material entitlements)
+[ ] Effective-dated batch transfers (preserves full historical records)
+[ ] Student statuses: ACTIVE, INACTIVE, ALUMNI
+
+3.3 Staff Management
+[ ] Create, view, edit, and deactivate staff accounts
+[ ] Assign/unassign staff to batches and subjects (effective-dated)
+[ ] Monitor staff check-in attendance, sessions, and teaching logs
+
+3.4 Academic Structure
+[ ] Manage academic years
+[ ] Manage boards (pre-seeded: Matric, CBSE)
+[ ] Manage subjects (flexible/dynamic in DB)
+[ ] Manage batches (unique code, grade 7th–12th, board, year, capacity,
+    schedule info, archive flag — no hard delete if records exist)
+[ ] Pre-seeded catalog: 7th–8th Maths, 9th–10th Matric & CBSE,
+    11th–12th Matric (all editable by Admin)
+
+3.5 Sessions & Timetable
+[ ] Create single or recurring weekly class sessions
+[ ] Assign batch, subject, staff, IST date/time, and room
+[ ] Session statuses: SCHEDULED, COMPLETED, CANCELLED, RESCHEDULED
+    with reason note
+[ ] Overlap detection for staff and classroom conflicts
+
+3.6 Staff Self-Attendance (Admin QR Display)
+[ ] Live rotating dynamic QR screen in Admin Portal (HMAC-signed,
+    rotates every 10–15 seconds, valid 25–30 seconds)
+[ ] View daily/monthly staff attendance history and reports
+
+3.7 Academic Progress Review
+[ ] Review and filter staff daily teaching progress logs
+[ ] Track syllabus completion percentage by batch, subject, and date range
+
+3.8 E-Material & Entitlement Management
+[ ] Upload PDFs/study materials to private storage (size/type validated)
+[ ] Optional public preview sample per material
+[ ] Organize by category, grade, board, subject, and batch
+[ ] Set free or paid pricing; create packages/bundles
+[ ] Configure viewing expiry duration per material (e.g., 30/90/180 days
+    or fixed exam date)
+[ ] Publish, unpublish, edit, or archive materials
+[ ] Grant manual entitlements for WhatsApp-verified purchases
+    (source: MANUAL_WHATSAPP) with mandatory expiry date
+[ ] Extend or revoke any user's material entitlement
+[ ] View sales history and material viewing logs (material_views)
+
+3.9 Fee Management (Manual v1)
+[ ] Mixed fee plans: monthly, term-wise, and one-time course fees
+[ ] Optional student discounts / fee adjustments
+[ ] Record full or partial manual payments (Cash, UPI, Bank Transfer,
+    Cheque, reference number, payment date, purpose)
+[ ] Automatic outstanding balance calculation
+[ ] Status tracking: DUE, PARTIAL, PAID, WAIVED, OVERDUE
+[ ] Complete student payment history
+
+3.10 Non-GST PDF Receipt Generation
+[ ] Server-side downloadable PDF receipts (no GST fields needed)
+[ ] Unique gap-free sequential numbering per financial year
+    (e.g., SWA/2026-27/0001)
+[ ] Immutable snapshot of issued receipt fields (future edits never
+    change old receipts)
+[ ] Void/reversal note workflow (receipts are never edited or deleted)
+
+3.11 Analytics, Reports & Exports
+[ ] Student analytics (attendance, subject marks, quizzes, trends)
+[ ] Batch analytics (attendance %, averages, progress, distribution)
+[ ] Financial analytics (fee collections, balances, E-material sales)
+[ ] Date-range, batch, and subject filters
+[ ] CSV export for tables and PDF summary export
+
+3.12 Enquiries, Announcements & Audit Logs
+[ ] Enquiry pipeline management (NEW -> CONTACTED -> ENROLLED -> CLOSED)
+[ ] Publish targeted announcements (All, Role, Batch, or Individual)
+[ ] Read-only audit log viewer (filter by user, action, entity, date)
+
+
+4. STAFF PORTAL (/staff)
+--------------------------------------------------------------------
+[ ] Overview dashboard (today's sessions, assigned batches/subjects,
+    quick check-in button, pending mark verifications, recent test stats)
+[ ] Staff QR check-in scanner (scans rotating Admin QR to record own
+    daily attendance; blocks expired/duplicate scans)
+[ ] In-app student attendance roster (one-tap mobile marking: PRESENT,
+    ABSENT, LATE, EXCUSED for assigned batch sessions)
+[ ] Free attendance editing for assigned batches (every change logged
+    in audit_logs)
+[ ] Daily teaching progress updates (date, batch, subject, topic covered,
+    lesson description, syllabus %, homework, remarks)
+[ ] Tuition test marks entry (create test, max/pass marks, fast grid
+    entry, ABSENT distinct from 0, DRAFT/PUBLISHED toggle)
+[ ] Free tuition mark editing for assigned batches (all changes audited)
+[ ] School examination marks verification queue (approve/reject student
+    submissions with optional comment)
+[ ] Quiz management for assigned batches/subjects:
+    - Create MCQ quizzes with instructions, time limit, availability
+      window (opens_at / closes_at), marks per question, optional
+      negative marking, option shuffle, max attempts (default 1)
+    - Teacher-configurable answer reveal (default: AFTER_DEADLINE;
+      options: IMMEDIATE, AFTER_DEADLINE, NEVER)
+    - Draft, publish, archive quizzes
+    - View student submissions, scores, and question-level accuracy
+[ ] Scoped student records (assigned batches ONLY, including student
+    and parent phone numbers; zero access to unassigned batches)
+[ ] Publish announcements to assigned batches
+
+
+5. STUDENT PORTAL (/student)
+--------------------------------------------------------------------
+[ ] Overview dashboard (profile, batch/board, upcoming classes,
+    attendance %, latest test/quiz scores, active quizzes, unread
+    announcements, quick access to owned E-materials)
+[ ] Read-only attendance history (calendar view & subject-wise %;
+    no camera or QR scanner needed for students)
+[ ] School examination marks submission (exam name, academic year,
+    subject, max/obtained marks, date, optional report-card proof upload)
+[ ] School marks verification status tracking (PENDING, APPROVED, REJECTED)
+[ ] Locked verified marks + correction request workflow
+[ ] Tuition examination results & complete history
+[ ] Personal academic analytics (subject-wise scores, averages,
+    school vs. tuition comparison, exam trends, strongest/weakest
+    subjects, attendance vs. performance)
+[ ] Anonymized batch comparisons (batch average/rank ONLY — never peer
+    names or individual scores)
+[ ] Timetable (upcoming, cancelled, and rescheduled sessions)
+[ ] Announcements feed with unread indicator
+[ ] Online quizzes:
+    - Instructions, timer, and server-enforced deadline
+    - Auto-save draft answers during disconnects/refreshes
+    - Prevention of duplicate final submissions
+    - Automatic server-side evaluation
+    - Answer reveal strictly per teacher policy (default AFTER_DEADLINE)
+    - Protected quiz view (watermarked, anti-copy/print/blur deterrents)
+[ ] Time-limited, view-only E-material library (no downloads)
+[ ] Fee ledger & download own non-GST PDF receipts
+
+
+6. EXTERNAL BUYER ACCESS (ROLE: BUYER)
+--------------------------------------------------------------------
+[ ] Separate marketplace-only account (zero access to LMS, attendance,
+    batches, or student data)
+[ ] Access purchased E-materials inside protected view-only reader
+    until entitlement expires_at
+[ ] View active/expired purchases and expiry dates
+
+
+7. E-MATERIAL MARKETPLACE, STAGED PAYMENTS & CONTENT PROTECTION
+--------------------------------------------------------------------
+7.1 Purchase Flows
+[ ] v1 Launch — WhatsApp-assisted purchase:
+    - Pre-filled WhatsApp button with material title & price
+    - Manual payment screenshot verification by academy owner
+    - Admin creates account (temp password, forced change) & grants
+      time-limited entitlement (MANUAL_WHATSAPP)
+[ ] Phase 5b — Automated Razorpay checkout:
+    - Backend creates Razorpay order in paise (never trust client price)
+    - Dual verification: callback HMAC signature + webhook signature
+      (raw body, constant-time compare)
+    - Idempotent single-transaction entitlement grant (no duplicates)
+    - Failed/abandoned payment handling (grants zero access)
+    - Refund workflow (revokes entitlement + logs reason & refund ID)
+    - Complete payment & order history
+
+7.2 View-Only Content Protection (E-Materials & Quizzes)
+[ ] Zero downloads allowed (no raw PDF URL, no download button)
+[ ] Private Supabase Storage bucket (public = false)
+[ ] Server-controlled / canvas-only page rendering (Cache-Control: no-store)
+[ ] Time-limited entitlement enforcement (auto-locks after expires_at)
+[ ] Dynamic tiled forensic watermark on every E-material page & quiz:
+    viewer Name + Username/ID + IST Timestamp
+[ ] Browser deterrents:
+    - Disable right-click context menu
+    - Disable text selection, copy, and drag/drop
+    - Block common shortcuts (Ctrl/Cmd+P, Ctrl/Cmd+S, Ctrl/Cmd+C)
+    - Hide content on @media print
+    - Blur overlay on window blur / tab switch / PrintScreen key
+[ ] View event logging (material_views) and page fetch rate limiting
+[ ] NOTE: Web browsers cannot guarantee blocking OS screenshots or a
+    second phone camera — this gives strong deterrence & leak tracking.
+
+
+8. PLATFORM, UX & OPERATIONS FEATURES
+--------------------------------------------------------------------
+[ ] Fresh modern responsive UI system (light & dark mode) reusing
+    academy's legacy logo.png
+[ ] Mobile-first usability (360px budget Android, iPhone, tablet, desktop)
+[ ] WCAG 2.1 AA accessibility basics (contrast, keyboard nav, labels)
+[ ] In-app announcements + transactional email (Resend/Brevo free tier
+    for optional invites & password resets)
+[ ] UTC storage (timestamptz) with IST (Asia/Kolkata) display everywhere
+[ ] Hosting on Cloudflare Pages/Workers (commercial sales allowed on
+    free tier; start on default subdomain, domain swap via env var)
+[ ] Separate dev/staging (swa-dev) and production (swa-prod) Supabase DBs
+[ ] Versioned SQL migrations (Supabase CLI)
+[ ] Automated daily encrypted pg_dump backups (30-day retention) +
+    keep-alive ping (handles Supabase Free 7-day pause & backup gap)
+[ ] Automated test suite (Vitest unit/API + RLS tests + Playwright E2E)
+[ ] Performance targets: LCP < 2.5s on 4G mobile, API p95 < 500ms,
+    99.5% uptime target
+
+
+9. EXPLICITLY OUT OF SCOPE (v1)
+--------------------------------------------------------------------
+[-] Native Android / iOS apps
+[-] Separate Parent portal/dashboard
+[-] Live video classes / video conferencing
+[-] AI tutoring or AI-generated quizzes
+[-] Automated WhatsApp / SMS gateway notifications
+[-] Online tuition fee payment gateway (fees are manual in v1;
+    only E-materials upgrade to Razorpay in Phase 5b)
+[-] Full double-entry accounting / GST filing
+[-] Biometric attendance
+[-] GPS / classroom location tracking
+[-] Offline-first attendance sync
+[-] Subjective / descriptive auto-grading
+[-] Automated school-board result imports
+[-] Student-side QR attendance scanner (QR is staff-only)
+[-] Downloadable E-materials (view-only by design)
+====================================================================
