@@ -175,7 +175,7 @@ All interfaces share one Next.js backend, one PostgreSQL database, and one desig
 |---|---|---|---|
 | **PAY-01** | **Catalog & Bundles** | Free items, single paid items, and package bundles (purchasing a bundle grants entitlement to all included items; prevent double-charging if user already owns an item or show clear notice). | P1 |
 | **PAY-02** | **Server-Verified Checkout** | Backend computes authoritative price in paise (never trust client amount), creates `payment_orders` row + Razorpay Order (`order_id`), opens Razorpay Checkout. | P1 |
-| **PAY-03** | **Dual Verification + Idempotency** | Grant entitlement via **either** verified callback signature (`HMAC-SHA256(order_id + "|" + payment_id, secret)`) **or** verified Razorpay webhook (`X-Razorpay-Signature`, raw body). Both paths run inside one idempotent DB transaction keyed on unique `razorpay_order_id` / `razorpay_payment_id` so duplicate callbacks/webhooks **never** create duplicate entitlements or transactions. | P1 |
+| **PAY-03** | **Dual Verification + Idempotency** | Grant entitlement via **either** verified callback signature (`HMAC-SHA256(order_id + "\|" + payment_id, secret)`) **or** verified Razorpay webhook (`X-Razorpay-Signature`, raw body). Both paths run inside one idempotent DB transaction keyed on unique `razorpay_order_id` / `razorpay_payment_id` so duplicate callbacks/webhooks **never** create duplicate entitlements or transactions. | P1 |
 | **PAY-04** | **Failure & Refund Handling** | Failed/abandoned orders stay `FAILED`/`EXPIRED` with no entitlement. Admin-recorded refunds transition entitlement to `REVOKED` and log reason + gateway refund ID in `audit_logs`. | P1 |
 | **PAY-05** | **Protected File Delivery** | Private Supabase Storage bucket (`public = false`). Download endpoint verifies active entitlement + logs download event (`material_downloads`) + returns signed URL valid for 60–120 seconds. Optional per-user download quota (e.g., 10/day) and optional PDF watermarking (student name/ID/email) to deter piracy. | P1 |
 
@@ -382,6 +382,7 @@ erDiagram
 ## 8. Security, Privacy & Compliance
 
 ### 8.1 Application Security Checklist
+
 - Strict server-side input validation (Zod) and parameterized SQL only.
 - Security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`).
 - Rate limiting on `/login`, `/api/enquiries`, `/api/attendance/scan`, `/api/orders`, and `/api/materials/:id/download`.
@@ -390,7 +391,9 @@ erDiagram
 - Audit log entries for: login/role changes, account deactivation, manual attendance edits, mark edits/verifications, fee records, receipt voids, material refunds, price changes.
 
 ### 8.2 Minor Data Privacy (India DPDP Act, 2023)
+
 Because students are **7th–12th standard (predominantly under 18)**, the platform must:
+
 - Record **verifiable parent/guardian contact and consent** before activating a minor's account.
 - Practice **data minimization** — do **not** collect GPS location, biometric data, or unnecessary personal details in v1 (prefer rotating QR + optional classroom PIN over location tracking).
 - Publish a plain-language **Privacy Notice** naming a grievance/contact point at Skill Wings Academy.
@@ -416,6 +419,7 @@ Because students are **7th–12th standard (predominantly under 18)**, the platf
 ## 10. Constraints & Free-Tier Reality Check
 
 ### 10.1 Project Constraints
+
 - **Development fee:** ₹0 (volunteer/student team build).
 - **Maintenance simplicity:** Academy staff are non-technical; admin UX must be clear and forgiving.
 - **No unnecessary complexity:** Modular monolith (Next.js + Supabase) — no microservices, no Kubernetes, no separate mobile app in v1.
@@ -471,6 +475,7 @@ flowchart LR
 | **Phase 6 — Analytics & Launch** | Student/batch/financial reports + CSV export, backup + restore drill, security audit, E2E suite, UAT with academy staff, prod deploy | Zero critical/high security issues; all Section 13 gates green |
 
 **Recommended Parallel Tracks (3–4 Devs):**
+
 - Track A: Database, RLS, Migrations, Auth, Security & Payments
 - Track B: Admin Portal & Academy Core UI
 - Track C: Staff & Student Portals (QR scanner, Marks, Quizzes)
@@ -506,6 +511,7 @@ flowchart LR
 ## 15. Out of Scope (v1.0) & Risk Register
 
 ### 15.1 Explicitly Out of Scope for v1
+
 Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manual for now)* · Live video classes / conferencing · AI tutoring or AI quiz generation · Automated WhatsApp / SMS gateways · Full double-entry accounting / GST filing · Biometric attendance · Offline-first attendance sync · Subjective/descriptive auto-grading · Automated school-board mark scraping.
 
 ### 15.2 Risk Register
@@ -525,6 +531,7 @@ Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manu
 ## 16. Open Questions & Decisions Needed
 
 ### P0 — Must Decide Before Database Schema Lock
+
 1. **E-Material Buyers:** Option A (*recommended for MVP*): only enrolled students can purchase; **or** Option B: add separate `BUYER` role with public signup?
 2. **Hosting & Commercial Terms:** Deploy to Cloudflare (commercial allowed on free tier) or budget for Vercel Pro once Razorpay sales start?
 3. **Fee Structure:** Monthly, term-wise, course-based, or mixed (plus discounts/scholarships)?
@@ -532,6 +539,7 @@ Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manu
 5. **Financial Compliance:** Is Skill Wings Academy GST-registered? Confirm legal entity name & address for receipts and Razorpay KYC.
 
 ### P1 — Decide Before Phase 3 / Phase 5
+
 6. **Staff Edit Permissions:** Can staff edit past attendance/marks within 24h without admin approval, or always require admin approval?
 7. **Student Privacy in Staff Portal:** Should staff see student/parent phone numbers, or only academic info?
 8. **QR Attendance Policy:** Confirm rotating QR + manual fallback is sufficient (no GPS/classroom location check recommended due to minor privacy & indoor accuracy issues).
@@ -541,6 +549,7 @@ Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manu
 12. **Domain & Email:** Does the academy own a domain name (e.g., `skillwingsacademy.in`) and official sender email?
 
 ### P2 — Nice to Confirm During Build
+
 13. **Academic Ranking Display:** Should students see anonymized batch average/rank, or strictly personal scores only?
 14. **Notification Channel:** Confirm in-app announcements are enough for v1 (no email/WhatsApp automation).
 15. **Refund Policy Details:** Refund window/rules for digital e-materials (usually non-refundable once downloaded, except duplicate/technical errors) — needed for legal page.
@@ -550,6 +559,7 @@ Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manu
 ## 17. Appendix
 
 ### 17.1 Glossary
+
 - **AMS:** Academy Management System (students, staff, batches, schedules, attendance, fees).
 - **LMS:** Learning Management System (quizzes, materials, academic tracking).
 - **RLS:** PostgreSQL Row-Level Security — database-enforced access control per user/row.
@@ -558,6 +568,7 @@ Native Android/iOS apps · Separate Parent dashboard *(SMS/WhatsApp updates manu
 - **FY:** Indian Financial Year (1 April – 31 March), used for sequential fee receipt numbering.
 
 ### 17.2 Summary of Upgrades from `PRD.txt` v1.0 → `PRD.md` v2.0
+
 - Fixed broken numbering and merged duplicate/scattered context.
 - Added verified academy facts from legacy site (marked for confirmation).
 - Resolved buyer-role contradiction explicitly (P0 #1).

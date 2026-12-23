@@ -1,6 +1,6 @@
 # PRD Analysis: Skill Wings Academy (`PRD.txt` v1.0 → `PRD.md` v2.0)
 
-This report audits the initial draft ([PRD.txt](../PRD.txt), v1.0, 1,153 lines) and documents every gap, contradiction, risk, and real-world engineering constraint addressed in [PRD.md](../PRD.md) (v2.0).
+This report audits the initial draft ([PRD.txt v1.0 (archived at `d24ab35`)](https://github.com/Nitishm2126/swa/blob/d24ab35ae2cd9995d470fa448bd46efae4e9d198/PRD.txt), 1,153 lines) and documents every gap, contradiction, risk, and real-world engineering constraint addressed in [PRD.md](../PRD.md) (v2.0).
 
 ---
 
@@ -26,11 +26,13 @@ However, it is **not yet build-ready** for a 3–4 developer team because of **5
 ## Critical Issues Found in `PRD.txt` v1.0
 
 ### 1. Legal & Minor Privacy Compliance Missing (Severity: **Critical**)
+
 - **Issue**: Students are in **7th–12th standard (roughly ages 12–18 — minors)**. `PRD.txt` does not mention India's **Digital Personal Data Protection (DPDP) Act, 2023**, parental/guardian consent, data minimization, breach handling, or account deletion/retention policies.
 - **Risk**: Collecting personal info, marks, attendance, and potentially **GPS location** (Open Question #6) for minors without verifiable parental consent creates legal and reputational exposure.
 - **Fix in v2.0**: Added Section 8.2 (DPDP Act 2023 compliance), recommended **against** classroom GPS tracking in favor of rotating QR + optional classroom PIN, and added parent/guardian contact + consent timestamp fields.
 
 ### 2. Contradiction: Public E-Material Purchases vs. Closed Registration (Severity: **High**)
+
 - **Issue**:
   - Section 1.3 & 8.1 state **public visitors** can purchase E-materials.
   - Section 4.4 states **student accounts cannot be publicly self-registered**.
@@ -41,6 +43,7 @@ However, it is **not yet build-ready** for a 3–4 developer team because of **5
   - **Option B (Phase 5 extension)**: Introduce a dedicated `BUYER` role with email/OTP signup that grants *only* marketplace access (never LMS/attendance/portal data).
 
 ### 3. Free-Tier Hosting & Cost Contradictions (Severity: **High**)
+
 - **Issue**: `PRD.txt` targets "Zero Development Cost" using Vercel + Supabase free tiers while expecting **paid E-material sales via Razorpay** and **database backups** (Section 10.4).
   - **Vercel Hobby plan** forbids commercial use (selling digital goods qualifies as commercial).
   - **Supabase Free tier** pauses inactive projects after 7 days, caps DB at 500 MB & Storage at 1 GB, and **does not provide automated daily backups**.
@@ -49,6 +52,7 @@ However, it is **not yet build-ready** for a 3–4 developer team because of **5
 - **Fix in v2.0**: Added Section 10.2 (*Free-Tier Reality Check & Cost Forecast*) with explicit mitigations (Cloudflare Workers/Pages or Vercel Pro, scheduled GitHub Actions `pg_dump` backups + keep-alive, Resend/Brevo free SMTP tier, Razorpay policy pages in Module 1).
 
 ### 4. Missing Edge Cases & Operational Fallbacks (Severity: **High**)
+
 - **QR Attendance**: No fallback for dead phone, no camera, or poor mobile data inside class; no rule for *when* absent records are created; no rotating-token cadence to defeat live screen-sharing/photo forwarding.
 - **Mid-year student batch transfer**: Updating `batch_id` in place would corrupt historical attendance and test reports; requires effective-dated enrollment (`joined_at`, `left_at`, `is_active`).
 - **Quiz integrity**: No server-side deadline/timer enforcement, no draft auto-save on network drop, no late-submission or attempt-limit policy.
@@ -57,6 +61,7 @@ However, it is **not yet build-ready** for a 3–4 developer team because of **5
 - **Timezone ambiguity**: Never specifies UTC storage + `Asia/Kolkata` (IST) display.
 
 ### 5. Quantitative Targets, Data Model & Team Execution Gaps (Severity: **Medium**)
+
 - **Missing numbers**: "efficiently", "concurrent logins", "minimal technical assistance" cannot be tested.
 - **Missing schema details**: Lists table names only — no unique constraints (e.g., `UNIQUE(session_id, student_id)` for attendance, `UNIQUE(razorpay_order_id)` for idempotency), missing tables (`boards`, `academic_years`, `refunds`, `material_downloads`, `mark_correction_requests`, `consent_records`, `notifications`).
 - **Missing API & delivery plan**: No endpoint inventory, no migration workflow, no test pyramid (unit + RLS + E2E), no phase exit gates for a 3–4 person team.
