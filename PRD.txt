@@ -1,0 +1,1153 @@
+# PRODUCT REQUIREMENTS DOCUMENT (PRD)
+# Skill Wings Academy – Digital Academy Management Platform
+
+**Document Version:** 1.0 – Initial Draft  
+**Project Type:** Full-Stack Web Application  
+**Product Category:** Academy Management System (AMS) + Learning Management System (LMS)  
+**Client:** Skill Wings Academy  
+**Initial User Capacity:** Below 100 students  
+**Development Model:** Free / Zero Development Cost  
+**Status:** Draft – Pending Requirement Validation
+
+---
+
+# 1. PRODUCT OVERVIEW
+
+## 1.1 Product Vision
+
+Skill Wings Academy requires a unified digital platform to manage its academic operations, students, staff, educational materials, attendance, assessments and payments.
+
+The proposed solution is a centralized web-based platform combining:
+
+1. A public-facing academy website.
+2. An administrative management portal.
+3. A staff portal.
+4. A student learning portal.
+
+The system will eliminate the need for multiple disconnected tools, spreadsheets and manual record-keeping wherever practical.
+
+The platform should allow the academy to manage its daily operations from one centralized system while providing students with a convenient digital learning experience.
+
+## 1.2 Primary Objectives
+
+- Digitize student and staff management.
+- Centralize academic records.
+- Simplify attendance tracking using QR codes.
+- Enable students to monitor academic performance.
+- Provide online educational materials and purchases.
+- Introduce online quizzes and assessments.
+- Automate fee records and receipt generation.
+- Give administrators complete visibility into academy operations.
+- Provide a professional online presence for Skill Wings Academy.
+
+## 1.3 Target Users
+
+| User | Primary Responsibility |
+|---|---|
+| Public visitors | Explore academy information and purchase available materials |
+| Administrator | Manage the entire platform |
+| Staff / Teachers | Manage assigned batches, attendance and academic activities |
+| Students | Access learning resources, attendance, quizzes and academic records |
+
+**Initial deployment target:** Fewer than 100 students.
+
+The architecture should allow future expansion without requiring a complete rewrite.
+
+---
+
+# 2. PRODUCT STRUCTURE
+
+The application will consist of four major interfaces.
+
+### 2.1 Public Website
+Accessible without authentication.
+
+### 2.2 Admin Dashboard
+Full administrative access to all platform modules.
+
+### 2.3 Staff Dashboard
+Restricted access to assigned batches, subjects and students.
+
+### 2.4 Student Dashboard
+Personal academic information, learning resources and student services.
+
+All interfaces will communicate with one shared backend and database.
+
+---
+
+# 3. FUNCTIONAL REQUIREMENTS
+
+## MODULE 1: PUBLIC WEBSITE
+
+### 3.1 Homepage
+
+The homepage should introduce Skill Wings Academy and provide visitors with essential information.
+
+Required sections:
+- Navigation bar.
+- Hero section.
+- Academy introduction.
+- Courses and programs.
+- Faculty information.
+- Achievements.
+- Learning resources.
+- Contact information.
+- Footer.
+
+### 3.2 About Page
+- Academy background.
+- Vision and mission.
+- Teaching methodology.
+- Academy achievements.
+
+### 3.3 Courses and Programs
+- Display available tuition programs.
+- Course descriptions.
+- Subjects covered.
+- Target student groups.
+- Batch information where appropriate.
+
+### 3.4 Contact and Enquiry
+- Contact form.
+- Student/parent enquiry submission.
+- Contact details.
+- Location information.
+- Enquiry records accessible to administrators.
+
+### 3.5 Authentication Entry
+Provide separate login routes for:
+- Admin.
+- Staff.
+- Students.
+
+Public visitors must not be able to access protected dashboards.
+
+---
+
+# MODULE 2: AUTHENTICATION AND USER MANAGEMENT
+
+## 4.1 Authentication
+
+The platform must implement secure authentication with role-based authorization.
+
+Supported roles:
+- ADMIN
+- STAFF
+- STUDENT
+
+Each user must have an individual account.
+
+## 4.2 Admin Account
+
+- Secure administrator login.
+- Password reset.
+- Session management.
+- Full administrative permissions.
+- Ability to deactivate user accounts.
+
+The initial administrator account should be provisioned securely rather than through an unrestricted public registration page.
+
+## 4.3 Staff Account Creation
+
+Only administrators can create staff accounts.
+
+Required information:
+- Full name.
+- Email address.
+- Phone number.
+- Assigned subjects.
+- Assigned batches.
+- Account status.
+
+The administrator should be able to:
+- Create accounts.
+- Edit profiles.
+- Assign subjects and batches.
+- Deactivate accounts.
+- Reset access through a secure process.
+
+## 4.4 Student Account Creation
+
+Student accounts must be created manually by administrators.
+
+Required information:
+- Student name.
+- Student ID / Admission number.
+- Email address or username.
+- Contact number, if required.
+- Class / Grade.
+- Assigned batch.
+- Assigned subjects.
+- Account status.
+
+Student accounts must not be publicly self-registered.
+
+Students should receive secure login instructions and establish their own password.
+
+---
+
+# MODULE 3: ADMIN DASHBOARD
+
+## 5.1 Admin Overview
+
+The dashboard should display a summary of academy operations.
+
+Dashboard metrics:
+- Total students.
+- Active staff.
+- Number of batches.
+- Today's scheduled sessions.
+- Attendance summary.
+- Pending tuition fees.
+- Total recorded collections.
+- Quiz activity.
+- Recent student performance.
+
+Metrics must be calculated from actual database records.
+
+## 5.2 Student Management
+
+Administrators can:
+- Create student accounts.
+- Edit student information.
+- Assign students to batches.
+- Assign subjects.
+- View student profiles.
+- View attendance history.
+- View examination marks.
+- View quiz results.
+- View fee records.
+- View material purchases.
+- Deactivate students.
+
+Each student should have a consolidated academic profile.
+
+## 5.3 Staff Management
+
+Administrators can:
+- Create staff accounts.
+- Update staff information.
+- Assign subjects.
+- Assign batches.
+- View assigned sessions.
+- Monitor teaching progress.
+- View staff activity.
+- Deactivate staff accounts.
+
+## 5.4 Batch Management
+
+Administrators can:
+- Create batches.
+- Edit batches.
+- Delete or archive batches when appropriate.
+- Assign students.
+- Assign staff.
+- Assign subjects.
+- Set batch schedules.
+- View batch performance.
+
+Each batch should have a unique identifier.
+
+## 5.5 Subject Management
+
+- Create subjects.
+- Edit subject details.
+- Assign subjects to batches.
+- Assign staff to subjects.
+- Track subject-wise progress.
+- Maintain subject-specific assessment records.
+
+## 5.6 Session and Schedule Management
+
+Administrators can:
+- Create class sessions.
+- Select batch and subject.
+- Assign staff.
+- Set date and time.
+- Set classroom/location details.
+- Edit or cancel sessions.
+- View upcoming and completed sessions.
+
+Each session should be associated with a unique session ID.
+
+## 5.7 Academic Progress Management
+
+Administrators should be able to monitor:
+- Daily teaching progress.
+- Syllabus completion.
+- Subject-wise progress.
+- Batch-wise progress.
+- Individual student performance.
+
+Staff should be able to submit progress updates, which administrators can review.
+
+## 5.8 E-material Management
+
+Administrators can:
+- Upload PDF documents.
+- Upload educational resources.
+- Create material categories.
+- Organize resources by subject.
+- Organize resources by batch.
+- Set material descriptions.
+- Set individual prices.
+- Create material packages.
+- Mark materials as free or paid.
+- Publish or unpublish materials.
+- Edit or remove materials.
+- View purchase history.
+
+Material access must be restricted based on purchase entitlement and assigned permissions.
+
+## 5.9 Fee Management
+
+The system must support tuition fee record management.
+
+Required functionality:
+- Create student fee records.
+- Set fee amounts.
+- Record payment dates.
+- Record payment methods.
+- Track paid amounts.
+- Track outstanding balances.
+- Maintain payment history.
+- Generate fee receipts.
+
+The first version should support manual fee-payment recording by authorized administrators.
+
+Online tuition fee collection can be introduced as a separate extension.
+
+## 5.10 PDF Receipt Generation
+
+The system must generate downloadable PDF receipts.
+
+Receipt fields:
+- Academy name.
+- Receipt number.
+- Student name.
+- Student ID.
+- Payment date.
+- Payment amount.
+- Payment purpose.
+- Payment method.
+- Outstanding balance, if applicable.
+- Authorized academy details.
+
+Receipt numbers must be unique.
+
+Receipts should not be editable by students.
+
+## 5.11 Analytics and Reporting
+
+Administrators should be able to access:
+
+**Student analytics**
+- Individual attendance.
+- Subject-wise marks.
+- Quiz performance.
+- Academic improvement.
+
+**Batch analytics**
+- Attendance percentage.
+- Average test scores.
+- Subject-wise progress.
+- Student performance distribution.
+
+**Financial analytics**
+- Recorded fee collections.
+- Outstanding balances.
+- E-material sales.
+- Payment history.
+
+Reports should support date filtering and CSV/PDF export where applicable.
+
+---
+
+# MODULE 4: STAFF DASHBOARD
+
+## 6.1 Staff Overview
+
+The staff dashboard should display:
+- Assigned batches.
+- Assigned subjects.
+- Today's sessions.
+- Upcoming sessions.
+- Attendance activity.
+- Recent test results.
+- Pending academic updates.
+
+## 6.2 QR Attendance System
+
+This is one of the core features of the platform.
+
+### Attendance Workflow
+
+1. Staff logs into the dashboard.
+2. Staff selects an assigned batch.
+3. Staff selects the subject and scheduled session.
+4. Staff starts the attendance session.
+5. The system generates a QR code.
+6. Students scan the QR code using their devices.
+7. The student is authenticated.
+8. The backend validates the QR token.
+9. Attendance is recorded.
+10. Staff can view the live attendance list.
+
+### QR Security Requirements
+
+- QR codes should contain a short-lived, securely generated session token.
+- Tokens must expire automatically.
+- Only authenticated students can submit attendance.
+- Students must belong to the relevant batch.
+- Duplicate attendance submissions must be rejected.
+- Expired or invalid tokens must be rejected.
+- Staff must be authorized for the selected batch and subject.
+- Attendance corrections must be recorded in an audit log.
+
+The system should distinguish between PRESENT, ABSENT and any additional approved attendance statuses.
+
+### Attendance Records
+
+Each attendance record should contain:
+- Student ID.
+- Session ID.
+- Batch ID.
+- Subject ID.
+- Attendance status.
+- Timestamp.
+- Recorded source.
+- Correction history, if applicable.
+
+Administrators should have the ability to correct attendance records with an audit trail.
+
+## 6.3 Student Records
+
+Staff can:
+- View students in assigned batches.
+- View student profiles.
+- View subject-specific marks.
+- View attendance history.
+- View quiz performance.
+- View academic progress.
+
+Staff must not access unrelated batches or student records.
+
+## 6.4 Daily Progress Updates
+
+Staff should be able to submit:
+- Date.
+- Batch.
+- Subject.
+- Topic covered.
+- Lesson description.
+- Syllabus progress.
+- Homework details.
+- Additional remarks.
+
+Administrators should be able to review all progress entries.
+
+## 6.5 Tuition Test Marks
+
+Staff can:
+- Create test records.
+- Select batch and subject.
+- Enter maximum marks.
+- Enter individual student marks.
+- Update marks when authorized.
+- View previous test records.
+- View student performance.
+
+All mark updates should be timestamped and attributable to the staff member who made them.
+
+## 6.6 Staff Quiz Management
+
+Staff can:
+- Create quizzes for assigned subjects.
+- Add questions.
+- Add multiple-choice answers.
+- Set correct answers.
+- Assign quizzes to batches.
+- Set availability dates.
+- Set time limits.
+- View submissions.
+- View scores.
+
+Staff should only manage quizzes for their authorized subjects and batches.
+
+---
+
+# MODULE 5: STUDENT DASHBOARD
+
+## 7.1 Student Overview
+
+The student dashboard should provide a personalized academic overview.
+
+Display:
+- Student name and profile.
+- Assigned batch.
+- Upcoming classes.
+- Attendance percentage.
+- Recent examination results.
+- Available quizzes.
+- Purchased materials.
+- Recent announcements.
+
+## 7.2 School Examination Marks
+
+Students should be allowed to enter and update their school examination marks.
+
+Required fields:
+- Examination name.
+- Academic year.
+- Subject.
+- Maximum marks.
+- Obtained marks.
+- Examination date.
+
+### Verification Workflow
+
+1. Student enters marks.
+2. System validates the entered values.
+3. Record is submitted for verification.
+4. Authorized staff/admin reviews it.
+5. Record is approved or rejected.
+6. Approved marks become part of the student's academic analytics.
+
+Students must not be able to directly alter verified marks without submitting a new correction request.
+
+## 7.3 Tuition Examination Results
+
+Students can:
+- View tuition test marks.
+- View examination history.
+- View subject-wise performance.
+- View batch-level comparisons where permitted.
+- View improvement trends.
+
+Students must only access their own academic records.
+
+## 7.4 Academic Analytics
+
+The platform should provide visual performance analysis.
+
+Potential metrics:
+- Subject-wise scores.
+- Average examination marks.
+- School vs tuition performance.
+- Improvement between examinations.
+- Highest and lowest subject scores.
+- Attendance vs academic performance.
+
+Analytics must use verified or appropriately labelled data.
+
+## 7.5 Student QR Attendance
+
+Students can:
+- Open the attendance scanner.
+- Grant camera permission.
+- Scan the staff-generated QR code.
+- Submit attendance.
+- Receive success or failure feedback.
+- View attendance history.
+
+An attendance scan must never be treated as successful until the server confirms it.
+
+## 7.6 Learning Materials
+
+Students can:
+- Browse available E-materials.
+- Filter by subject.
+- Filter by category.
+- View descriptions.
+- View prices.
+- Purchase individual resources.
+- Purchase packages.
+- View purchased materials.
+- Access authorized downloads.
+
+## 7.7 Online Quizzes
+
+Students can:
+- View assigned quizzes.
+- View quiz instructions.
+- Start available quizzes.
+- Answer objective questions.
+- Submit answers.
+- Receive scores.
+- View quiz history.
+
+Quiz requirements:
+- Multiple-choice questions.
+- Configurable marks.
+- Configurable duration.
+- Configurable availability.
+- Automatic evaluation.
+- Submission tracking.
+- Prevention of duplicate final submissions.
+
+The system should allow quiz creators to configure whether students can view correct answers immediately, after the deadline or not at all.
+
+## 7.8 Student Timetable
+
+Students can:
+- View upcoming classes.
+- View subject-wise schedules.
+- View batch schedules.
+- View cancelled or rescheduled sessions.
+
+## 7.9 Announcements
+
+Students should receive announcements published by authorized administrators or staff.
+
+Examples:
+- Examination notifications.
+- Class cancellations.
+- Schedule changes.
+- New study material.
+- Quiz announcements.
+
+---
+
+# MODULE 6: E-MATERIAL MARKETPLACE AND PAYMENT INTEGRATION
+
+## 8.1 Marketplace
+
+The public website should include an E-material catalogue.
+
+Materials can be:
+- Free.
+- Individually purchasable.
+- Available through subject-wise packages.
+- Available through predefined bundles.
+
+## 8.2 Purchase Workflow
+
+1. User browses the catalogue.
+2. User selects a material or package.
+3. User logs in or creates an account through the authorized process.
+4. System creates an order.
+5. User proceeds to payment.
+6. Payment gateway processes the transaction.
+7. Backend verifies payment through a trusted server-side verification process.
+8. Purchase entitlement is created.
+9. Student gains access to the material.
+10. Transaction appears in purchase history.
+
+## 8.3 Payment Integration
+
+Proposed payment provider: Razorpay.
+
+Requirements:
+- Secure checkout.
+- Order creation on the backend.
+- Payment verification.
+- Webhook processing.
+- Transaction history.
+- Failed-payment handling.
+- Duplicate transaction prevention.
+- Purchase entitlement management.
+
+The frontend must never be trusted as the sole source of payment confirmation.
+
+## 8.4 Payment Records
+
+Each transaction should maintain:
+- Transaction ID.
+- Order ID.
+- Student ID, where applicable.
+- Material/package ID.
+- Amount.
+- Payment status.
+- Payment date.
+- Gateway reference.
+
+## 8.5 Material Access Security
+
+- Paid materials must not be accessible without valid entitlement.
+- Storage files must not be exposed through unrestricted public links.
+- Download links should use controlled, time-limited access.
+- Refunds and cancellations must have a defined access-revocation policy.
+
+---
+
+# 4. ROLE-BASED ACCESS CONTROL
+
+The platform must enforce permissions on the backend, not just hide buttons on the frontend.
+
+| Function | Admin | Staff | Student |
+|---|---|---|---|
+| Manage students | Yes | Assigned students only | No |
+| Manage staff | Yes | No | No |
+| Manage batches | Yes | View assigned | View own |
+| Manage subjects | Yes | Assigned subjects | View own |
+| Create sessions | Yes | As authorized | No |
+| Generate attendance QR | Yes | Assigned sessions | No |
+| Scan attendance QR | No | No | Yes |
+| Edit attendance | Yes | Authorized corrections | No |
+| Enter tuition marks | Yes | Assigned students | No |
+| Enter school marks | Review | Review if authorized | Yes |
+| Verify school marks | Yes | If authorized | No |
+| Create quizzes | Yes | Assigned subjects | No |
+| Attempt quizzes | No | No | Yes |
+| Manage materials | Yes | No, unless later authorized | No |
+| Purchase materials | No | No | Yes |
+| Manage fee records | Yes | No | View own |
+| Generate fee receipts | Yes | No | Download own |
+| View analytics | All | Assigned records | Own records |
+
+---
+
+# 5. NON-FUNCTIONAL REQUIREMENTS
+
+## 10.1 Security
+
+- Secure authentication.
+- Role-based authorization.
+- Database-level access policies.
+- Password hashing through the authentication provider.
+- Protected API endpoints.
+- Secure payment verification.
+- Input validation.
+- Protection against common web vulnerabilities.
+- Audit logging for sensitive operations.
+- Secure file storage.
+- Rate limiting for sensitive endpoints.
+
+## 10.2 Performance
+
+Initial target:
+- Support approximately 100 students.
+- Support concurrent student logins.
+- Load common dashboard views efficiently.
+- Avoid unnecessary database queries.
+- Compress and optimize uploaded files and images.
+
+Performance targets should be validated under realistic deployment conditions.
+
+## 10.3 Responsiveness
+
+The application must support:
+- Desktop computers.
+- Laptops.
+- Android phones.
+- iPhones.
+- Tablets.
+
+Mobile usability is particularly important for QR attendance and student learning materials.
+
+## 10.4 Reliability
+
+- Proper error handling.
+- Database backup strategy.
+- Transaction consistency.
+- Recovery from failed payments.
+- Duplicate submission prevention.
+- Graceful handling of network interruptions.
+
+## 10.5 Maintainability
+
+- Modular codebase.
+- Reusable components.
+- Consistent naming conventions.
+- Centralized validation.
+- Documented APIs.
+- Environment-based configuration.
+
+---
+
+# 6. PROPOSED TECHNICAL ARCHITECTURE
+
+## 11.1 Technology Stack
+
+| Layer | Proposed Technology |
+|---|---|
+| Frontend | Next.js |
+| UI | React + Tailwind CSS |
+| Backend | Next.js server-side APIs |
+| Database | PostgreSQL |
+| Authentication | Supabase Auth |
+| Database security | PostgreSQL RLS |
+| File storage | Supabase Storage |
+| Payments | Razorpay |
+| PDF generation | Server-side PDF library |
+| QR generation | QR code library |
+| Hosting | Vercel |
+| Version control | GitHub |
+
+All services should initially be selected with free-tier availability in mind.
+
+Free-tier quotas, storage limits, deployment restrictions and payment gateway eligibility must be checked before production deployment. Zero development cost does not guarantee zero operational cost.
+
+## 11.2 Architecture Overview
+
+Public website, Admin portal, Staff portal and Student portal will communicate with the application backend.
+
+The backend will handle:
+- Authentication.
+- Authorization.
+- Business logic.
+- Database operations.
+- Payment verification.
+- QR validation.
+- PDF generation.
+- File access.
+
+PostgreSQL will act as the central source of truth.
+
+## 11.3 Proposed Database Entities
+
+Core database tables:
+
+**Identity**
+- users
+- user_profiles
+- roles
+
+**Academic**
+- students
+- staff
+- batches
+- subjects
+- batch_students
+- staff_assignments
+- sessions
+- schedules
+- progress_updates
+
+**Attendance**
+- attendance_sessions
+- attendance_records
+
+**Examinations**
+- examinations
+- examination_subjects
+- student_marks
+- mark_verification
+
+**Quizzes**
+- quizzes
+- quiz_questions
+- quiz_options
+- quiz_assignments
+- quiz_attempts
+- quiz_responses
+
+**Learning Materials**
+- materials
+- material_categories
+- material_packages
+- package_materials
+- material_purchases
+- material_entitlements
+
+**Finance**
+- fee_records
+- fee_payments
+- receipts
+- payment_orders
+- payment_transactions
+
+**Communication**
+- announcements
+- enquiries
+
+**Security and Auditing**
+- audit_logs
+
+Database relationships, constraints, indexes and detailed field definitions will be established during the architecture phase.
+
+---
+
+# 7. USER JOURNEYS
+
+## 12.1 New Student Onboarding
+
+1. Admin logs in.
+2. Admin creates a student account.
+3. Admin assigns the student to a batch.
+4. Admin assigns relevant subjects.
+5. Student receives login instructions.
+6. Student logs in.
+7. Student views their dashboard and timetable.
+
+## 12.2 Classroom Attendance
+
+1. Staff logs in.
+2. Staff selects a scheduled session.
+3. Staff starts attendance.
+4. Dynamic QR is displayed.
+5. Students log in and scan.
+6. Backend validates each submission.
+7. Attendance is saved.
+8. Staff sees attendance updates.
+9. Admin can view the consolidated report.
+
+## 12.3 Student Examination Tracking
+
+1. Student enters school marks.
+2. Marks are submitted for verification.
+3. Authorized staff reviews them.
+4. Marks are approved.
+5. Student sees verified academic records.
+6. Dashboard updates performance analytics.
+
+## 12.4 Quiz Workflow
+
+1. Admin or staff creates a quiz.
+2. Questions and answers are configured.
+3. Quiz is assigned to a batch.
+4. Students see the available quiz.
+5. Students attempt and submit.
+6. Backend evaluates objective questions.
+7. Results are recorded.
+8. Authorized users can view analytics.
+
+## 12.5 E-material Purchase
+
+1. Student browses materials.
+2. Student selects a resource.
+3. Student proceeds to checkout.
+4. Payment order is created.
+5. Gateway processes payment.
+6. Server verifies the transaction.
+7. Entitlement is activated.
+8. Student accesses the material.
+
+---
+
+# 8. MVP DEVELOPMENT PRIORITIES
+
+The product should be built in controlled phases.
+
+## Phase 1 – Foundation
+
+- Project setup.
+- UI system.
+- Database schema.
+- Authentication.
+- Role-based authorization.
+- Admin account.
+- Public website.
+
+## Phase 2 – Academy Management
+
+- Student management.
+- Staff management.
+- Batch management.
+- Subject management.
+- Session management.
+- Timetables.
+
+## Phase 3 – Academic Operations
+
+- Staff dashboard.
+- Student dashboard.
+- QR attendance.
+- Tuition marks.
+- School marks verification.
+- Daily progress.
+
+## Phase 4 – Learning Management
+
+- Quiz creation.
+- Quiz assignments.
+- Quiz attempts.
+- Automatic evaluation.
+- Learning materials.
+- Material categories.
+
+## Phase 5 – Commerce and Finance
+
+- E-material marketplace.
+- Razorpay integration.
+- Purchase entitlements.
+- Fee management.
+- PDF receipts.
+
+## Phase 6 – Analytics and Deployment
+
+- Student analytics.
+- Batch analytics.
+- Financial reports.
+- Testing.
+- Security review.
+- Production deployment.
+- Documentation.
+
+---
+
+# 9. ACCEPTANCE CRITERIA
+
+The initial release will be considered ready when the following conditions are met.
+
+### Authentication
+- Each role can log in successfully.
+- Unauthorized users cannot access protected modules.
+- Staff cannot access unrelated batches.
+- Students cannot access other students' records.
+
+### Admin
+- Admin can create and manage student and staff accounts.
+- Admin can create batches and subjects.
+- Admin can assign staff and students.
+- Admin can create schedules.
+- Admin can manage materials and fees.
+
+### Staff
+- Staff can access assigned batches.
+- Staff can generate attendance QR codes.
+- Staff can submit progress.
+- Staff can enter tuition marks.
+- Staff can create authorized quizzes.
+
+### Student
+- Student can scan a valid attendance QR.
+- Student can view personal attendance.
+- Student can enter school marks for verification.
+- Student can access authorized learning materials.
+- Student can attempt assigned quizzes.
+- Student can view personal results.
+
+### Payments
+- A successful verified payment grants access.
+- A failed payment does not grant access.
+- Duplicate payment notifications do not create duplicate entitlements.
+- Transaction history is retained.
+
+### Receipts
+- PDF receipts are generated correctly.
+- Receipt numbers are unique.
+- Students can only access their own receipts.
+
+### Overall
+- Application works on desktop and mobile.
+- No critical authorization vulnerabilities remain.
+- Core workflows pass end-to-end testing.
+- Production deployment is operational.
+
+---
+
+# 10. OUT OF SCOPE – INITIAL RELEASE
+
+The following are not included in the first version:
+
+- Dedicated Android/iOS application.
+- Parent dashboard.
+- Live video classes.
+- Video conferencing.
+- AI-powered tutoring.
+- AI-generated assessments.
+- Automated WhatsApp notifications.
+- SMS gateway integration.
+- Advanced accounting software.
+- Biometric attendance.
+- Offline attendance synchronization.
+- Advanced subjective answer evaluation.
+- Automated school examination result imports.
+
+These can be considered in future versions.
+
+---
+
+# 11. RISKS AND MITIGATION
+
+| Risk | Mitigation |
+|---|---|
+| Students sharing QR screenshots | Short-lived dynamic QR tokens |
+| Unauthorized mark modifications | Verification and audit history |
+| Fake payment confirmation | Server-side gateway verification |
+| Unauthorized file sharing | Protected storage and expiring URLs |
+| Staff accessing unrelated students | Batch-level authorization |
+| Duplicate attendance | Unique session/student constraints |
+| Database exposure | PostgreSQL RLS and server-side validation |
+| Free-tier service limitations | Monitor usage and design for migration |
+| Accidental data loss | Scheduled backups and recovery procedures |
+
+---
+
+# 12. PROJECT CONSTRAINTS
+
+## 12.1 Budget
+
+The project is being developed without charging Skill Wings Academy a development fee.
+
+The implementation should prioritize:
+- Free and open-source tools.
+- Free hosting tiers.
+- Free database tiers.
+- No unnecessary paid APIs.
+- Minimal third-party dependencies.
+
+Third-party transaction charges, domain costs, usage overages and future infrastructure costs may still apply.
+
+## 12.2 Initial Capacity
+
+The first deployment targets fewer than 100 students.
+
+The system should be designed with a scalable architecture but should not introduce unnecessary enterprise-level complexity.
+
+## 12.3 Development Approach
+
+- Iterative development.
+- Modular implementation.
+- Git-based version control.
+- Feature-by-feature testing.
+- Staging environment before production.
+- Academy feedback before major feature finalization.
+
+---
+
+# 13. SUCCESS METRICS
+
+The success of the platform will be evaluated using:
+
+1. All active students can access their accounts.
+2. Staff can manage assigned academic activities.
+3. QR attendance records are accurately maintained.
+4. Admin can manage the academy without relying on separate spreadsheets for core operations.
+5. Students can view their academic progress.
+6. E-material purchases and access work reliably.
+7. Quiz submissions and evaluation are accurate.
+8. Fee records and receipts are accessible.
+9. The platform works reliably on mobile devices.
+10. Academy staff can use the system with minimal technical assistance.
+
+---
+
+# 14. OPEN QUESTIONS – PENDING CLIENT CONFIRMATION
+
+The following details must be finalized before implementation.
+
+1. **Academy branding:** Logo, colors, typography and existing brand guidelines.
+2. **Academic structure:** Which grades, classes and subjects does the academy support?
+3. **School marks:** Which examination formats should students enter?
+4. **Fee structure:** Monthly, term-wise or course-based fees?
+5. **Staff permissions:** Can staff edit attendance and marks independently, or should admin approval be required?
+6. **QR attendance:** Should attendance be restricted to the physical classroom through an additional location check?
+7. **E-materials:** PDF downloads only, or should browser-based viewing also be supported?
+8. **Payment access:** Should E-materials be available to non-enrolled customers, or only registered students?
+9. **Quiz results:** Should students see correct answers immediately after submission?
+10. **Notifications:** Are in-app announcements sufficient for the first release?
+11. **Existing records:** Does the academy currently maintain student information in Excel or another system?
+12. **Deployment:** Does the academy already own a domain name?
+
+These questions are not blockers for initial UI development, but some are essential before final database and business-rule implementation.
+
+---
+
+# 15. FINAL PRODUCT DEFINITION
+
+Skill Wings Academy is a centralized, web-based academy management and learning platform that integrates public information, administration, classroom operations, academic tracking, assessments, digital learning resources and payments.
+
+The product will provide three authenticated user experiences (Admin, Staff and Student) backed by a unified database and a shared business-logic layer.
+
+The initial release will support fewer than 100 students and prioritize reliable day-to-day academy operations, secure access to academic records and a simple mobile-friendly learning experience.
+
+**Core product principle: One academy. One centralized platform. Three role-based portals.**
+
+---
+
+**Document Status:** Initial PRD Draft – Version 1.0  
+**Next Stage:** Requirement validation → UI/UX design → Database architecture → Development → Testing → Deployment.
+
+**This document is the initial product specification. Detailed API contracts, database migrations, screen-level designs and test cases will be maintained as separate technical documents during implementation.
