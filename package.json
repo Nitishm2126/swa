@@ -1,0 +1,26 @@
+{
+  "name": "skill-wings-academy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Skill Wings Academy — Digital Academy Management & Learning Platform",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint": "markdownlint-cli2",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "node scripts/build-check.mjs",
+    "test": "node --test tests/repo-hygiene.test.mjs"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.0",
+    "@commitlint/config-conventional": "^19.8.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.0",
+    "markdownlint-cli2": "^0.17.2",
+    "prettier": "^3.5.3"
+  }
+}

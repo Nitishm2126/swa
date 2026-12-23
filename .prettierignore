@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+package-lock.json
+PRD.md
+docs/PRD-ANALYSIS.md
+1st setup with agent.txt
