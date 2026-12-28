@@ -12,6 +12,8 @@ build/
 .vercel/
 .open-next/
 .wrangler/
+.cloudflare/
+.vinext/
 
 # Environment variables (never commit real secrets)
 .env
