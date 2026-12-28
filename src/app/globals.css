@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+
+/* ============================================================================
+   Skill Wings Academy — Design Tokens (Crest-Derived Editorial System)
+   Light: Warm archival paper + deep ink + Crest Blue + Laurel Gold
+   Dark:  Midnight ledger slate + warm chalk text
+   Zero neon/purple gradients. Crisp 1px rules. Tabular numerals.
+   ============================================================================ */
+
+:root {
+  --bg-canvas: #f8f6f1;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1ede4;
+  --border-rule: #ded8cb;
+  --border-strong: #c8c0af;
+
+  --text-primary: #141a23;
+  --text-secondary: #435061;
+  --text-muted: #606d7d;
+
+  --brand-blue: #1b4d8e;
+  --brand-blue-hover: #143c70;
+  --brand-blue-soft: #eaf0f8;
+
+  --brand-gold: #8c6318;
+  --brand-gold-soft: #f9f1de;
+
+  --brand-crimson: #b42318;
+  --brand-crimson-soft: #fdf0ee;
+
+  --status-ok: #146c43;
+  --status-ok-soft: #e9f5ee;
+
+  --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dark {
+  --bg-canvas: #0d131c;
+  --bg-surface: #141c28;
+  --bg-subtle: #1a2433;
+  --border-rule: #243041;
+  --border-strong: #35455c;
+
+  --text-primary: #f1efe9;
+  --text-secondary: #c2cad6;
+  --text-muted: #93a1b5;
+
+  --brand-blue: #6da3f5;
+  --brand-blue-hover: #8bb6f7;
+  --brand-blue-soft: #172840;
+
+  --brand-gold: #e0b865;
+  --brand-gold-soft: #2a2417;
+
+  --brand-crimson: #f97066;
+  --brand-crimson-soft: #311a1a;
+
+  --status-ok: #4cc38a;
+  --status-ok-soft: #122920;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp focus visibility for keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+/* Protected E-material & quiz view deterrents (PRD v2.2 #9) */
+.protected-surface {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media print {
+  .protected-surface,
+  .no-print {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

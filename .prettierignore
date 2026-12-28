@@ -1,9 +1,16 @@
 node_modules/
-.next/
-out/
 dist/
+.next/
+.wrangler/
+.cloudflare/
+.vinext/
+next-env.d.ts
+out/
 coverage/
 package-lock.json
 PRD.md
 docs/PRD-ANALYSIS.md
+FEATURES.txt
 1st setup with agent.txt
+public/
+supabase/
