@@ -51,9 +51,9 @@ export default function PrivacyPage() {
             3. Access Boundaries
           </h2>
           <p>
-            Database-level Row-Level Security (RLS) restricts students to their own records and
-            staff to their assigned batches only. Batch comparisons show anonymized averages or rank
-            only — never peers&apos; names or individual scores.
+            Strict role-based access restricts students to their own records and teachers to their
+            assigned batches only. Batch comparisons show anonymized averages or rank only — never
+            peers&apos; names or individual scores.
           </p>
         </section>
 
