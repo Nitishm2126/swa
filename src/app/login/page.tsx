@@ -56,22 +56,33 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[0.95fr_1.05fr]">
       {/* Left Brand Panel */}
-      <aside className="hidden flex-col justify-between bg-[var(--bg-navy)] p-12 text-white lg:flex">
-        <Link href="/">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#081529] p-12 text-white lg:flex">
+        <img
+          src="/images/modern-library.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#071324]/90 via-[#0b1f3b]/80 to-[#071324]/95"
+        />
+
+        <Link href="/" className="relative z-10">
           <BrandSeal size="md" tone="inverse" />
         </Link>
 
-        <div className="max-w-md space-y-5">
+        <div className="relative z-10 max-w-md space-y-5">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f3cf7a]">
             Unified Academy Portal
           </p>
           <h2 className="font-display text-4xl font-extrabold leading-tight">
             One login for Admin, Staff, Students &amp; E-Materials.
           </h2>
-          <ul className="space-y-2.5 text-sm text-white/80">
+          <ul className="space-y-2.5 text-sm text-white/85">
             <li className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-[#7fe3af]" aria-hidden="true" />
-              Live Cloudflare D1 database &amp; PBKDF2 security
+              Secure, private academy accounts for every family
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-[#7fe3af]" aria-hidden="true" />
@@ -84,7 +95,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="text-xs text-white/50">
+        <p className="relative z-10 text-xs text-white/60">
           &copy; {new Date().getFullYear()} {ACADEMY.name}, Ambattur, Chennai.
         </p>
       </aside>

@@ -142,7 +142,7 @@ export function AdminMaterialsPanel() {
       setError(data.error || 'PDF upload failed.');
       return;
     }
-    setNotice('Uploaded PDF securely to private Cloudflare R2 storage.');
+    setNotice('Uploaded PDF securely to the protected Skill Wings study library.');
     await loadAll();
   }
 
@@ -297,7 +297,7 @@ export function AdminMaterialsPanel() {
                 <th className="px-5 py-3">Title</th>
                 <th className="px-5 py-3">Grade / Board</th>
                 <th className="px-5 py-3">Price</th>
-                <th className="px-5 py-3">Private PDF (R2)</th>
+                <th className="px-5 py-3">Protected PDF</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-rule)]">

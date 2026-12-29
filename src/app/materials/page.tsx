@@ -11,29 +11,36 @@ export const metadata: Metadata = {
 export default function MaterialsPage() {
   return (
     <PublicShell>
-      <section className="border-b border-[var(--border-rule)] bg-[var(--bg-surface)]">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-crimson)]">
+      <section className="relative overflow-hidden border-b border-[var(--border-rule)] bg-[#081529] text-white">
+        <img
+          src="/images/books-stack.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#071324]/92 via-[#0b1f3b]/82 to-[#0b1f3b]/55"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#f6d586]">
             E-Material Catalogue
           </p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] sm:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
             Notes, Question Banks &amp; Model Papers
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-[var(--text-secondary)]">
+          <p className="mt-3 max-w-2xl text-base text-white/85">
             Every material opens inside a{' '}
-            <strong className="text-[var(--text-primary)]">
-              protected, watermarked view-only reader
-            </strong>{' '}
-            for a fixed access window (no raw PDF downloads). Tap WhatsApp to purchase during
-            launch.
+            <strong className="text-white">protected, watermarked view-only reader</strong> for a
+            fixed access window (no raw PDF downloads). Tap WhatsApp to purchase during launch.
           </p>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="rounded-xl border border-[var(--brand-gold)]/35 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
-          <strong>Launch note:</strong> Catalog items below are starter preview listings until live
-          Cloudflare D1 records are populated. Review our{' '}
+          <strong>Launch note:</strong> Catalog items below are preview listings from Skill Wings
+          Academy. Review our{' '}
           <Link href="/legal/delivery" className="font-semibold underline">
             Digital Delivery Policy
           </Link>{' '}

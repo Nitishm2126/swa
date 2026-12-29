@@ -15,12 +15,22 @@ export default function ContactPage() {
 
   return (
     <PublicShell>
-      <section className="border-b border-[var(--border-rule)] bg-[var(--bg-surface)]">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-crimson)]">
+      <section className="relative overflow-hidden border-b border-[var(--border-rule)] bg-[#081529] text-white">
+        <img
+          src="/images/hero-library.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#071324]/95 via-[#0b1f3b]/85 to-[#0b1f3b]/55"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#f6d586]">
             Admissions &amp; Enquiries
           </p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] sm:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
             Contact {ACADEMY.name}
           </h1>
         </div>

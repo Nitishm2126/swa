@@ -12,7 +12,7 @@ export default async function AdminStaffQrPage() {
       fullName={profile.full_name}
       username={profile.username}
       title="Staff QR Check-In Desk"
-      subtitle="Rotating HMAC-signed QR code for daily staff check-in with automatic late-arrival flagging."
+      subtitle="Live rotating desk QR code for daily staff check-in with automatic late-arrival flagging."
       navItems={ADMIN_NAV}
     >
       <AdminQrDisplay />

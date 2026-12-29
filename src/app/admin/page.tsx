@@ -107,7 +107,7 @@ export default async function AdminDashboardPage() {
       fullName={profile.full_name}
       username={profile.username}
       title="Academy Overview"
-      subtitle="Live Cloudflare D1 KPIs — batches, students, staff QR check-in with late flagging, fees, enquiries, and exports."
+      subtitle="Live Skill Wings Academy overview — batches, students, staff check-in, fees, enquiries, and exports."
       navItems={ADMIN_NAV}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
