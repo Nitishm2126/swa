@@ -268,7 +268,7 @@ export function EnquiryForm() {
         </label>
         <textarea
           id="enquiry-message"
-          rows={4}
+          rows={3}
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -288,7 +288,7 @@ export function EnquiryForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 dark:text-[#0d131c]"
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
         >
           {submitting ? 'Submitting…' : 'Submit Enquiry'}
         </button>
