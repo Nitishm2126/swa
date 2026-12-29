@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { evaluateStaffCheckInLate, getIndianFinancialYearLabel } from '@/lib/attendance/late';
 import { isValidUsername, normalizeUsername, usernameToAuthEmail } from '@/lib/auth/username';
 import { buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
-import { parseCsv } from '@/lib/csv';
+import { escapeCsvCell, parseCsv, toCsv } from '@/lib/csv';
 import {
   constantTimeEqual,
   issueRotatingQrToken,
+  signHmacHex,
   verifyRotatingQrToken,
 } from '@/lib/security/hmac';
+import {
+  verifyRazorpayPaymentSignature,
+  verifyRazorpayWebhookSignature,
+} from '@/lib/security/razorpay';
 import { enquirySchema, loginSchema } from '@/lib/validation';
 
 describe('username auth mapping', () => {
@@ -114,5 +119,44 @@ describe('staff late flag, FY label, and CSV parser', () => {
     expect(parsed.rows).toHaveLength(1);
     expect(parsed.rows[0]?.full_name).toBe('Arjun, K');
     expect(parsed.rows[0]?.school_name).toBe("St. John's, Ambattur");
+  });
+
+  it('neutralizes CSV formula injection and quotes special cells', () => {
+    expect(escapeCsvCell('=SUM(A1:A2)')).toBe("'=SUM(A1:A2)");
+    expect(escapeCsvCell('+919976461455')).toBe("'+919976461455");
+    expect(escapeCsvCell('plain, "quoted"')).toBe('"plain, ""quoted"""');
+    const out = toCsv(['name', 'note'], [{ name: 'Abinaya', note: '@formula' }]);
+    expect(out).toBe("name,note\r\nAbinaya,'@formula\r\n");
+  });
+});
+
+describe('Razorpay HMAC signature verification', () => {
+  const keySecret = 'rzp_test_secret_1234567890';
+  const webhookSecret = 'whsec_test_abcdef123456';
+
+  it('verifies valid payment callback signatures and rejects tampered payloads', async () => {
+    const orderId = 'order_Test123';
+    const paymentId = 'pay_Test456';
+    const sig = await signHmacHex(`${orderId}|${paymentId}`, keySecret);
+
+    expect(await verifyRazorpayPaymentSignature(orderId, paymentId, sig, keySecret)).toBe(true);
+    expect(await verifyRazorpayPaymentSignature(orderId, 'pay_Tampered', sig, keySecret)).toBe(
+      false,
+    );
+    expect(await verifyRazorpayPaymentSignature(orderId, paymentId, sig, 'wrong-secret')).toBe(
+      false,
+    );
+  });
+
+  it('verifies raw webhook body HMAC signatures strictly', async () => {
+    const rawBody = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { id: 'pay_1' } } },
+    });
+    const sig = await signHmacHex(rawBody, webhookSecret);
+
+    expect(await verifyRazorpayWebhookSignature(rawBody, sig, webhookSecret)).toBe(true);
+    expect(await verifyRazorpayWebhookSignature(`${rawBody} `, sig, webhookSecret)).toBe(false);
+    expect(await verifyRazorpayWebhookSignature(rawBody, '', webhookSecret)).toBe(false);
   });
 });
