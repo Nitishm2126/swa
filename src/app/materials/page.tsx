@@ -11,62 +11,65 @@ export const metadata: Metadata = {
 export default function MaterialsPage() {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-gold)]">
-          E-Material Catalogue
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl">
-          Structured Notes, Question Banks &amp; Model Papers
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-[var(--text-secondary)]">
-          All study materials are delivered inside a{' '}
-          <strong className="text-[var(--text-primary)]">
-            protected, watermarked view-only reader
-          </strong>{' '}
-          (no raw PDF downloads) for a fixed access duration. To purchase during our initial launch,
-          tap WhatsApp — after verification we activate your account right away.
-        </p>
+      <section className="border-b border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-crimson)]">
+            E-Material Catalogue
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold text-[var(--text-primary)] sm:text-5xl">
+            Notes, Question Banks &amp; Model Papers
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-[var(--text-secondary)]">
+            Every material opens inside a{' '}
+            <strong className="text-[var(--text-primary)]">
+              protected, watermarked view-only reader
+            </strong>{' '}
+            for a fixed access window (no raw PDF downloads). Tap WhatsApp to purchase during
+            launch.
+          </p>
+        </div>
+      </section>
 
-        <div className="mt-6 rounded-md border border-[var(--brand-gold)]/40 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="rounded-xl border border-[var(--brand-gold)]/35 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
           <strong>Launch note:</strong> Catalog items below are starter preview listings until live
-          Cloudflare D1 records are populated. See our{' '}
-          <Link href="/legal/delivery" className="underline">
+          Cloudflare D1 records are populated. Review our{' '}
+          <Link href="/legal/delivery" className="font-semibold underline">
             Digital Delivery Policy
           </Link>{' '}
           and{' '}
-          <Link href="/legal/refunds" className="underline">
+          <Link href="/legal/refunds" className="font-semibold underline">
             Refund Policy
           </Link>{' '}
           before purchasing.
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {STARTER_MATERIALS.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
+              className="surface-card surface-card-interactive flex flex-col rounded-2xl p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                <span className="font-mono-num uppercase tracking-wide">
+                <span className="font-mono-num font-semibold uppercase tracking-wide">
                   {item.grade ? `${item.grade}th Std` : 'All Grades'} &middot; {item.board} &middot;{' '}
                   {item.subject}
                 </span>
-                <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                <span className="rounded-md bg-[var(--brand-blue-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-blue)]">
                   {item.category}
                 </span>
               </div>
 
-              <h2 className="mt-3 font-display text-xl font-semibold text-[var(--text-primary)]">
+              <h2 className="mt-3 font-display text-xl font-extrabold text-[var(--text-primary)]">
                 {item.title}
               </h2>
-              <p className="mt-2 flex-1 text-sm text-[var(--text-secondary)]">{item.description}</p>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {item.description}
+              </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1">
-                  <LockKeyhole
-                    className="h-3.5 w-3.5 text-[var(--brand-gold)]"
-                    aria-hidden="true"
-                  />
+              <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1 font-medium text-[var(--brand-gold)]">
+                  <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
                   View-only, watermarked
                 </span>
                 <span className="inline-flex items-center gap-1 font-mono-num">
@@ -77,7 +80,7 @@ export default function MaterialsPage() {
               </div>
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-rule)] pt-4">
-                <span className="font-mono-num text-lg font-semibold text-[var(--text-primary)]">
+                <span className="font-mono-num text-xl font-bold text-[var(--text-primary)]">
                   {formatINRFromPaise(item.pricePaise)}
                 </span>
                 <a
@@ -86,7 +89,7 @@ export default function MaterialsPage() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-md bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-blue-hover)] dark:text-[#0d131c]"
+                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--brand-crimson-hover)]"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {item.isFree ? 'Request Free Access' : 'Buy on WhatsApp'}

@@ -1,64 +1,82 @@
 @import 'tailwindcss';
 
 /* ============================================================================
-   Skill Wings Academy — Design Tokens (Crest-Derived Editorial System)
-   Light: Warm archival paper + deep ink + Crest Blue + Laurel Gold
-   Dark:  Midnight ledger slate + warm chalk text
-   Zero neon/purple gradients. Crisp 1px rules. Tabular numerals.
+   Skill Wings Academy — Design Tokens (Elevated EdTech System)
+   Inspired by crisp modern EdTech hierarchy (bold crimson conversion CTAs,
+   pure white modular surfaces, sharp charcoal sans type) paired with the
+   authentic Skill Wings Academy Crest Blue & Laurel Gold identity.
    ============================================================================ */
 
 :root {
-  --bg-canvas: #f8f6f1;
+  --bg-canvas: #f6f7fa;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1ede4;
-  --border-rule: #ded8cb;
-  --border-strong: #c8c0af;
+  --bg-subtle: #eef1f6;
+  --bg-navy: #0e2444;
+  --bg-navy-elevated: #14305a;
 
-  --text-primary: #141a23;
-  --text-secondary: #435061;
-  --text-muted: #606d7d;
+  --border-rule: #e2e6ee;
+  --border-strong: #c9d1df;
 
-  --brand-blue: #1b4d8e;
-  --brand-blue-hover: #143c70;
-  --brand-blue-soft: #eaf0f8;
+  --text-primary: #111827;
+  --text-secondary: #424f63;
+  --text-muted: #5f6c80;
 
-  --brand-gold: #8c6318;
-  --brand-gold-soft: #f9f1de;
+  /* Primary conversion CTA (high-energy EdTech crimson) */
+  --brand-crimson: #df1e3a;
+  --brand-crimson-hover: #be162f;
+  --brand-crimson-soft: #fdecef;
 
-  --brand-crimson: #b42318;
-  --brand-crimson-soft: #fdf0ee;
+  /* Crest authority blue */
+  --brand-blue: #153e75;
+  --brand-blue-hover: #0f2f5b;
+  --brand-blue-soft: #eaf1fb;
 
-  --status-ok: #146c43;
-  --status-ok-soft: #e9f5ee;
+  /* Crest laurel gold */
+  --brand-gold: #946814;
+  --brand-gold-soft: #fbf3e2;
 
-  --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --status-ok: #0f7648;
+  --status-ok-soft: #e6f6ee;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.08);
+  --shadow-card-hover: 0 4px 10px rgba(16, 24, 40, 0.06), 0 18px 34px -14px rgba(16, 24, 40, 0.14);
+
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .dark {
-  --bg-canvas: #0d131c;
-  --bg-surface: #141c28;
-  --bg-subtle: #1a2433;
-  --border-rule: #243041;
-  --border-strong: #35455c;
+  --bg-canvas: #0a1019;
+  --bg-surface: #111a28;
+  --bg-subtle: #182334;
+  --bg-navy: #070d16;
+  --bg-navy-elevated: #0e1827;
 
-  --text-primary: #f1efe9;
-  --text-secondary: #c2cad6;
-  --text-muted: #93a1b5;
+  --border-rule: #212e42;
+  --border-strong: #32445f;
 
-  --brand-blue: #6da3f5;
-  --brand-blue-hover: #8bb6f7;
-  --brand-blue-soft: #172840;
+  --text-primary: #f4f6fa;
+  --text-secondary: #c1cad8;
+  --text-muted: #93a1b7;
 
-  --brand-gold: #e0b865;
-  --brand-gold-soft: #2a2417;
+  --brand-crimson: #f43f5e;
+  --brand-crimson-hover: #fb7185;
+  --brand-crimson-soft: #311722;
 
-  --brand-crimson: #f97066;
-  --brand-crimson-soft: #311a1a;
+  --brand-blue: #6fa8ff;
+  --brand-blue-hover: #91bdff;
+  --brand-blue-soft: #152640;
 
-  --status-ok: #4cc38a;
-  --status-ok-soft: #122920;
+  --brand-gold: #e4ba64;
+  --brand-gold-soft: #2a2315;
+
+  --status-ok: #46c98e;
+  --status-ok-soft: #112a20;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px -12px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.4), 0 18px 36px -12px rgba(0, 0, 0, 0.65);
 }
 
 html {
@@ -82,7 +100,11 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
+}
+
+.font-serif-accent {
+  font-family: var(--font-serif);
 }
 
 .font-mono-num {
@@ -90,13 +112,28 @@ h3,
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp focus visibility for keyboard navigation */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-rule);
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.surface-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
 :focus-visible {
   outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
 }
 
-/* Protected E-material & quiz view deterrents (PRD v2.2 #9) */
+/* Protected E-material & quiz view deterrents */
 .protected-surface {
   user-select: none;
   -webkit-user-select: none;

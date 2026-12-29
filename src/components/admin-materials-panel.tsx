@@ -127,6 +127,25 @@ export function AdminMaterialsPanel() {
     }
   }
 
+  async function handlePdfUpload(materialId: string, file: File | undefined) {
+    if (!file) return;
+    setNotice(null);
+    setError(null);
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`/api/admin/materials/${materialId}/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok) {
+      setError(data.error || 'PDF upload failed.');
+      return;
+    }
+    setNotice('Uploaded PDF securely to private Cloudflare R2 storage.');
+    await loadAll();
+  }
+
   return (
     <div className="space-y-8">
       {notice && (
@@ -264,6 +283,63 @@ export function AdminMaterialsPanel() {
           </button>
         </form>
       </div>
+
+      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <div className="border-b border-[var(--border-rule)] px-6 py-4">
+          <h2 className="font-display text-lg font-semibold">
+            Catalog Materials ({materials.length})
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
+              <tr>
+                <th className="px-5 py-3">Title</th>
+                <th className="px-5 py-3">Grade / Board</th>
+                <th className="px-5 py-3">Price</th>
+                <th className="px-5 py-3">Private PDF (R2)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-rule)]">
+              {materials.map((m) => (
+                <tr key={m.id}>
+                  <td className="px-5 py-3 font-medium">{m.title}</td>
+                  <td className="px-5 py-3 font-mono-num text-xs">
+                    {m.grade ? `${m.grade}th` : 'All'} &middot; {m.boards?.code ?? 'ALL'}
+                  </td>
+                  <td className="px-5 py-3 font-mono-num text-xs">
+                    {formatINRFromPaise(m.price_paise)}
+                  </td>
+                  <td className="px-5 py-3">
+                    <label className="inline-flex cursor-pointer items-center rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]">
+                      Upload PDF
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void handlePdfUpload(m.id, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </td>
+                </tr>
+              ))}
+              {materials.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
+                  >
+                    No materials created yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
