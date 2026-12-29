@@ -1,7 +1,7 @@
 import { createSupabaseAdminClient } from './supabase/admin';
 
 interface AuditEntry {
-  actorId: string;
+  actorId: string | null;
   action: string;
   entityType: string;
   entityId: string;
