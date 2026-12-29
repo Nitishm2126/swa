@@ -1,38 +1,63 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const createFeeSchema = z.object({
-  student_id: z.string().uuid(),
+  student_id: z.string(),
   plan_type: z.enum(['MONTHLY', 'TERM', 'COURSE', 'CUSTOM']),
   label: z.string().trim().min(2).max(120),
-  base_amount: z.coerce.number().min(0).max(500000),
-  discount_amount: z.coerce.number().min(0).max(500000).default(0),
+  base_amount: z.coerce.number().min(0),
+  discount_amount: z.coerce.number().min(0).default(0),
   due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  notes: z.string().trim().max(300).optional(),
+  notes: z.string().trim().max(400).optional(),
 });
 
 export async function GET() {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('fee_records')
-    .select('*, students(admission_no, profiles(full_name, username)), fee_payments(id, amount)')
-    .order('due_date', { ascending: false })
-    .limit(100);
+  const [feesRes, paymentsRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT f.*, s.admission_no, p.full_name AS student_name
+         FROM fee_records f
+         JOIN students s ON s.profile_id = f.student_id
+         JOIN profiles p ON p.id = f.student_id
+         ORDER BY f.due_date DESC
+         LIMIT 200`,
+      )
+      .all<Record<string, unknown>>(),
+    db.prepare('SELECT id, fee_record_id, amount FROM fee_payments').all<{
+      id: string;
+      fee_record_id: string;
+      amount: number;
+    }>(),
+  ]);
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  const payMap = new Map<string, Array<{ id: string; amount: number }>>();
+  for (const pay of paymentsRes.results ?? []) {
+    const arr = payMap.get(pay.fee_record_id) ?? [];
+    arr.push({ id: pay.id, amount: pay.amount });
+    payMap.set(pay.fee_record_id, arr);
   }
-  return NextResponse.json({ ok: true, fees: data ?? [] });
+
+  const fees = (feesRes.results ?? []).map((f) => ({
+    ...f,
+    students: {
+      admission_no: f.admission_no,
+      profiles: { full_name: f.student_name },
+    },
+    fee_payments: payMap.get(String(f.id)) ?? [],
+  }));
+
+  return NextResponse.json({ ok: true, fees });
 }
 
 export async function POST(request: Request) {
@@ -54,51 +79,55 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: year } = await supabase
-    .from('academic_years')
-    .select('id')
-    .eq('is_current', true)
-    .single();
+  const year = await db
+    .prepare('SELECT id FROM academic_years WHERE is_current = 1 LIMIT 1')
+    .first<{ id: string }>();
   if (!year) {
     return NextResponse.json(
-      { ok: false, error: 'No active academic year found.' },
+      { ok: false, error: 'No current academic year found.' },
       { status: 400 },
     );
   }
 
-  const { data, error } = await supabase
-    .from('fee_records')
-    .insert({
-      student_id: parsed.data.student_id,
-      academic_year_id: year.id,
-      plan_type: parsed.data.plan_type,
-      label: parsed.data.label,
-      base_amount: parsed.data.base_amount,
-      discount_amount: parsed.data.discount_amount,
-      due_date: parsed.data.due_date,
-      status: 'DUE',
-      notes: parsed.data.notes ?? null,
-      created_by: guard.session.userId,
-    })
-    .select('*')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  const id = newId();
+  try {
+    await db
+      .prepare(
+        `INSERT INTO fee_records
+          (id, student_id, academic_year_id, plan_type, label, base_amount, discount_amount, due_date, notes, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        parsed.data.student_id,
+        year.id,
+        parsed.data.plan_type,
+        parsed.data.label,
+        parsed.data.base_amount,
+        parsed.data.discount_amount,
+        parsed.data.due_date,
+        parsed.data.notes ?? null,
+        guard.session.userId,
+      )
+      .run();
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
+
+  const created = await db.prepare('SELECT * FROM fee_records WHERE id = ?').bind(id).first();
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'CREATE_FEE_RECORD',
     entityType: 'fee_records',
-    entityId: data.id,
-    newValues: { label: data.label, base_amount: data.base_amount },
+    entityId: id,
+    newValues: parsed.data as Record<string, unknown>,
   });
 
-  return NextResponse.json({ ok: true, fee: data }, { status: 201 });
+  return NextResponse.json({ ok: true, fee: created }, { status: 201 });
 }

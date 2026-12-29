@@ -2,26 +2,22 @@ import { NextResponse } from 'next/server';
 import { getIndianFinancialYearLabel } from '@/lib/attendance/late';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId, nextReceiptNumber, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
-const paymentSchema = z.object({
-  amount: z.coerce.number().positive().max(500000),
+const recordPaymentSchema = z.object({
+  amount: z.coerce.number().positive(),
   method: z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE']),
   reference_no: z.string().trim().max(80).optional(),
   paid_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   notes: z.string().trim().max(300).optional(),
 });
 
-/**
- * Records a full or partial manual tuition payment and atomically issues an
- * immutable non-GST sequential FY receipt (e.g., SWA/2026-27/0001).
- */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const { id: feeRecordId } = await context.params;
+  const { id: feeId } = await context.params;
   let body: unknown;
   try {
     body = await request.json();
@@ -29,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: 'Invalid JSON.' }, { status: 400 });
   }
 
-  const parsed = paymentSchema.safeParse(body);
+  const parsed = recordPaymentSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: parsed.error.issues[0]?.message || 'Invalid payment.' },
@@ -37,111 +33,116 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: fee } = await supabase
-    .from('fee_records')
-    .select('*, students(admission_no, profiles(full_name, username)), fee_payments(amount)')
-    .eq('id', feeRecordId)
-    .single();
+  const fee = await db
+    .prepare(
+      `SELECT f.*, s.admission_no, p.full_name AS student_name
+       FROM fee_records f
+       JOIN students s ON s.profile_id = f.student_id
+       JOIN profiles p ON p.id = f.student_id
+       WHERE f.id = ?`,
+    )
+    .bind(feeId)
+    .first<{
+      id: string;
+      student_id: string;
+      label: string;
+      base_amount: number;
+      discount_amount: number;
+      admission_no: string;
+      student_name: string;
+    }>();
+
   if (!fee) {
     return NextResponse.json({ ok: false, error: 'Fee record not found.' }, { status: 404 });
   }
 
-  const { data: payment, error: payErr } = await supabase
-    .from('fee_payments')
-    .insert({
-      fee_record_id: fee.id,
-      student_id: fee.student_id,
-      amount: parsed.data.amount,
-      method: parsed.data.method,
-      reference_no: parsed.data.reference_no ?? null,
-      paid_on: parsed.data.paid_on,
-      recorded_by: guard.session.userId,
-      notes: parsed.data.notes ?? null,
-    })
-    .select('*')
-    .single();
-  if (payErr || !payment) {
-    return NextResponse.json(
-      { ok: false, error: payErr?.message || 'Payment insert failed.' },
-      { status: 400 },
-    );
-  }
+  const settings = await db
+    .prepare('SELECT * FROM academy_settings WHERE id = 1')
+    .first<Record<string, string>>();
 
-  const prevPaid = ((fee.fee_payments as Array<{ amount: number }>) ?? []).reduce(
-    (sum, p) => sum + Number(p.amount),
-    0,
-  );
+  const paymentId = newId();
+  await db
+    .prepare(
+      `INSERT INTO fee_payments (id, fee_record_id, student_id, amount, method, reference_no, paid_on, recorded_by, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      paymentId,
+      fee.id,
+      fee.student_id,
+      parsed.data.amount,
+      parsed.data.method,
+      parsed.data.reference_no ?? null,
+      parsed.data.paid_on,
+      guard.session.userId,
+      parsed.data.notes ?? null,
+    )
+    .run();
+
+  const totalRow = await db
+    .prepare(
+      'SELECT COALESCE(SUM(amount), 0) AS total_paid FROM fee_payments WHERE fee_record_id = ?',
+    )
+    .bind(fee.id)
+    .first<{ total_paid: number }>();
+
+  const totalPaid = Number(totalRow?.total_paid ?? 0);
   const netDue = Number(fee.base_amount) - Number(fee.discount_amount);
-  const totalPaid = prevPaid + Number(parsed.data.amount);
-  const balanceAfter = Math.max(0, netDue - totalPaid);
-  const nextStatus = balanceAfter <= 0 ? 'PAID' : 'PARTIAL';
+  const nextStatus = totalPaid >= netDue ? 'PAID' : 'PARTIAL';
 
-  await supabase.from('fee_records').update({ status: nextStatus }).eq('id', fee.id);
+  await db
+    .prepare('UPDATE fee_records SET status = ?, updated_at = ? WHERE id = ?')
+    .bind(nextStatus, nowIso(), fee.id)
+    .run();
 
   const fyLabel = getIndianFinancialYearLabel(new Date(`${parsed.data.paid_on}T06:00:00Z`));
-  const { data: receiptNumber, error: seqErr } = await supabase.rpc('next_receipt_number', {
-    target_fy_label: fyLabel,
-  });
+  const receiptNumber = await nextReceiptNumber(db, fyLabel);
 
-  if (seqErr || !receiptNumber) {
-    return NextResponse.json(
-      { ok: false, error: seqErr?.message || 'Could not generate receipt number.' },
-      { status: 500 },
-    );
-  }
-
-  const { data: settings } = await supabase
-    .from('academy_settings')
-    .select('*')
-    .eq('id', 1)
-    .single();
   const snapshot = {
     academy_name: settings?.academy_name ?? 'Skill Wings Academy',
     founder_signatory: settings?.founder_signatory ?? 'Abinaya',
     address_line1: settings?.address_line1 ?? '',
     address_line2: settings?.address_line2 ?? '',
     phone: settings?.phone ?? '',
-    footer_note: settings?.receipt_footer_note ?? 'Non-GST tuition fee receipt.',
+    footer_note: settings?.receipt_footer_note ?? 'Non-GST Tuition Receipt',
     receipt_number: receiptNumber,
-    student_name:
-      (fee.students as { profiles?: { full_name?: string } } | null)?.profiles?.full_name ?? '',
-    admission_no: (fee.students as { admission_no?: string } | null)?.admission_no ?? '',
+    student_name: fee.student_name,
+    admission_no: fee.admission_no,
     purpose: fee.label,
     paid_on: parsed.data.paid_on,
     amount: parsed.data.amount,
     method: parsed.data.method,
-    reference_no: parsed.data.reference_no ?? null,
-    balance_remaining: balanceAfter,
-    gst_applicable: false,
+    balance_remaining: Math.max(0, netDue - totalPaid),
   };
 
-  const { data: receipt, error: rcptErr } = await supabase
-    .from('receipts')
-    .insert({
-      fee_payment_id: payment.id,
-      student_id: fee.student_id,
-      receipt_number: String(receiptNumber),
-      fy_label: fyLabel,
-      snapshot_json: snapshot,
-    })
-    .select('*')
-    .single();
-  if (rcptErr) {
-    return NextResponse.json({ ok: false, error: rcptErr.message }, { status: 500 });
-  }
+  const receiptId = newId();
+  await db
+    .prepare(
+      `INSERT INTO receipts (id, fee_payment_id, student_id, receipt_number, fy_label, snapshot_json)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(receiptId, paymentId, fee.student_id, receiptNumber, fyLabel, JSON.stringify(snapshot))
+    .run();
 
   await recordAuditLog({
     actorId: guard.session.userId,
-    action: 'RECORD_FEE_PAYMENT_AND_RECEIPT',
-    entityType: 'receipts',
-    entityId: receipt.id,
-    newValues: { receipt_number: receiptNumber, amount: parsed.data.amount, status: nextStatus },
+    action: 'RECORD_FEE_PAYMENT',
+    entityType: 'fee_payments',
+    entityId: paymentId,
+    newValues: { amount: parsed.data.amount, method: parsed.data.method, receiptNumber },
   });
 
-  return NextResponse.json({ ok: true, payment, receipt }, { status: 201 });
+  return NextResponse.json(
+    {
+      ok: true,
+      receipt: { id: receiptId, receipt_number: receiptNumber, snapshot_json: snapshot },
+      status: nextStatus,
+    },
+    { status: 201 },
+  );
 }

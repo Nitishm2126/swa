@@ -1,15 +1,15 @@
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 interface AttendanceRow {
   id: string;
   status: string;
   recorded_at: string;
-  batches: { name: string } | null;
-  subjects: { name: string } | null;
-  sessions: { starts_at: string } | null;
+  batch_name: string;
+  subject_name: string;
+  starts_at: string | null;
 }
 
 const BADGE_STYLE: Record<string, string> = {
@@ -21,17 +21,24 @@ const BADGE_STYLE: Record<string, string> = {
 
 export default async function StudentAttendancePage() {
   const { userId, profile } = await requireRole(['STUDENT']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let records: AttendanceRow[] = [];
-  if (supabase) {
-    const { data } = await supabase
-      .from('attendance_records')
-      .select('id, status, recorded_at, batches(name), subjects(name), sessions(starts_at)')
-      .eq('student_id', userId)
-      .order('recorded_at', { ascending: false })
-      .limit(100);
-    records = (data as unknown as AttendanceRow[] | null) ?? [];
+  if (db) {
+    const { results } = await db
+      .prepare(
+        `SELECT a.id, a.status, a.recorded_at, b.name AS batch_name, sub.name AS subject_name, s.starts_at
+         FROM attendance_records a
+         JOIN batches b ON b.id = a.batch_id
+         JOIN subjects sub ON sub.id = a.subject_id
+         LEFT JOIN sessions s ON s.id = a.session_id
+         WHERE a.student_id = ?
+         ORDER BY a.recorded_at DESC
+         LIMIT 100`,
+      )
+      .bind(userId)
+      .all<AttendanceRow>();
+    records = results ?? [];
   }
 
   const total = records.length;
@@ -92,20 +99,15 @@ export default async function StudentAttendancePage() {
                 {records.map((r) => (
                   <tr key={r.id}>
                     <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
-                      {new Date(r.sessions?.starts_at ?? r.recorded_at).toLocaleDateString(
-                        'en-IN',
-                        {
-                          timeZone: 'Asia/Kolkata',
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        },
-                      )}
+                      {new Date(r.starts_at ?? r.recorded_at).toLocaleDateString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </td>
-                    <td className="px-5 py-3">{r.batches?.name ?? '—'}</td>
-                    <td className="px-5 py-3 text-[var(--text-secondary)]">
-                      {r.subjects?.name ?? '—'}
-                    </td>
+                    <td className="px-5 py-3">{r.batch_name}</td>
+                    <td className="px-5 py-3 text-[var(--text-secondary)]">{r.subject_name}</td>
                     <td className="px-5 py-3">
                       <span
                         className={`inline-block rounded px-2 py-0.5 font-mono-num text-[11px] font-medium ${

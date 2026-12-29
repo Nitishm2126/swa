@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { getRazorpayConfig, verifyRazorpayPaymentSignature } from '@/lib/security/razorpay';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { z } from 'zod';
 
 const verifySchema = z.object({
@@ -11,10 +11,67 @@ const verifySchema = z.object({
   razorpay_signature: z.string().min(16).max(256),
 });
 
-/**
- * Verifies Razorpay checkout callback HMAC signature and idempotently grants
- * time-limited material entitlements.
- */
+async function grantOrderEntitlements(
+  db: D1Database,
+  order: { id: string; profile_id: string; material_id: string | null; package_id: string | null },
+): Promise<string[]> {
+  const grantedIds: string[] = [];
+  const now = nowIso();
+
+  if (order.material_id) {
+    const mat = await db
+      .prepare('SELECT id, default_access_days FROM materials WHERE id = ?')
+      .bind(order.material_id)
+      .first<{ id: string; default_access_days: number }>();
+    if (mat) {
+      const expiresAt = new Date(Date.now() + mat.default_access_days * 86_400_000).toISOString();
+      await db
+        .prepare(
+          `INSERT INTO material_entitlements
+            (id, profile_id, material_id, source, order_id, status, granted_at, expires_at)
+           VALUES (?, ?, ?, 'RAZORPAY', ?, 'ACTIVE', ?, ?)
+           ON CONFLICT(profile_id, material_id) DO UPDATE SET
+             source = 'RAZORPAY', order_id = excluded.order_id, status = 'ACTIVE',
+             granted_at = excluded.granted_at, expires_at = excluded.expires_at,
+             revoked_at = NULL, revoke_reason = NULL`,
+        )
+        .bind(newId(), order.profile_id, mat.id, order.id, now, expiresAt)
+        .run();
+      grantedIds.push(mat.id);
+    }
+  } else if (order.package_id) {
+    const [pkg, matsRes] = await Promise.all([
+      db
+        .prepare('SELECT id, default_access_days FROM material_packages WHERE id = ?')
+        .bind(order.package_id)
+        .first<{ id: string; default_access_days: number }>(),
+      db
+        .prepare('SELECT material_id FROM package_materials WHERE package_id = ?')
+        .bind(order.package_id)
+        .all<{ material_id: string }>(),
+    ]);
+    if (pkg && matsRes.results) {
+      const expiresAt = new Date(Date.now() + pkg.default_access_days * 86_400_000).toISOString();
+      for (const item of matsRes.results) {
+        await db
+          .prepare(
+            `INSERT INTO material_entitlements
+              (id, profile_id, material_id, source, order_id, status, granted_at, expires_at)
+             VALUES (?, ?, ?, 'RAZORPAY', ?, 'ACTIVE', ?, ?)
+             ON CONFLICT(profile_id, material_id) DO UPDATE SET
+               source = 'RAZORPAY', order_id = excluded.order_id, status = 'ACTIVE',
+               granted_at = excluded.granted_at, expires_at = excluded.expires_at,
+               revoked_at = NULL, revoke_reason = NULL`,
+          )
+          .bind(newId(), order.profile_id, item.material_id, order.id, now, expiresAt)
+          .run();
+        grantedIds.push(item.material_id);
+      }
+    }
+  }
+  return grantedIds;
+}
+
 export async function POST(request: Request) {
   const guard = await requireApiRole(['BUYER', 'STUDENT']);
   if (!guard.ok) return guard.response;
@@ -49,98 +106,51 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Invalid payment signature.' }, { status: 400 });
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: order } = await admin
-    .from('payment_orders')
-    .select('*')
-    .eq('razorpay_order_id', parsed.data.razorpay_order_id)
-    .eq('profile_id', guard.session.userId)
-    .single();
+  const order = await db
+    .prepare('SELECT * FROM payment_orders WHERE razorpay_order_id = ? AND profile_id = ?')
+    .bind(parsed.data.razorpay_order_id, guard.session.userId)
+    .first<{
+      id: string;
+      profile_id: string;
+      material_id: string | null;
+      package_id: string | null;
+      amount_paise: number;
+      status: string;
+    }>();
 
   if (!order) {
     return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
   }
 
-  // Idempotent payment transaction insert
-  const { data: existingTx } = await admin
-    .from('payment_transactions')
-    .select('id')
-    .eq('razorpay_payment_id', parsed.data.razorpay_payment_id)
-    .maybeSingle();
+  const existingTx = await db
+    .prepare('SELECT id FROM payment_transactions WHERE razorpay_payment_id = ?')
+    .bind(parsed.data.razorpay_payment_id)
+    .first();
 
   if (!existingTx) {
-    await admin.from('payment_transactions').insert({
-      order_id: order.id,
-      razorpay_payment_id: parsed.data.razorpay_payment_id,
-      amount_paise: order.amount_paise,
-      status: 'captured',
-      verified_via: 'CALLBACK',
-    });
+    await db
+      .prepare(
+        `INSERT INTO payment_transactions
+          (id, order_id, razorpay_payment_id, amount_paise, status, verified_via)
+         VALUES (?, ?, ?, ?, 'captured', 'CALLBACK')`,
+      )
+      .bind(newId(), order.id, parsed.data.razorpay_payment_id, order.amount_paise)
+      .run();
   }
 
   if (order.status !== 'PAID') {
-    await admin.from('payment_orders').update({ status: 'PAID' }).eq('id', order.id);
+    await db
+      .prepare('UPDATE payment_orders SET status = ?, updated_at = ? WHERE id = ?')
+      .bind('PAID', nowIso(), order.id)
+      .run();
   }
 
-  const grantedIds: string[] = [];
-  if (order.material_id) {
-    const { data: mat } = await admin
-      .from('materials')
-      .select('id, default_access_days')
-      .eq('id', order.material_id)
-      .single();
-    if (mat) {
-      const expiresAt = new Date(Date.now() + mat.default_access_days * 86_400_000).toISOString();
-      await admin.from('material_entitlements').upsert(
-        {
-          profile_id: order.profile_id,
-          material_id: mat.id,
-          source: 'RAZORPAY',
-          order_id: order.id,
-          status: 'ACTIVE',
-          expires_at: expiresAt,
-          granted_at: new Date().toISOString(),
-          revoked_at: null,
-          revoke_reason: null,
-        },
-        { onConflict: 'profile_id,material_id' },
-      );
-      grantedIds.push(mat.id);
-    }
-  } else if (order.package_id) {
-    const [{ data: pkg }, { data: pkgMats }] = await Promise.all([
-      admin
-        .from('material_packages')
-        .select('id, default_access_days')
-        .eq('id', order.package_id)
-        .single(),
-      admin.from('package_materials').select('material_id').eq('package_id', order.package_id),
-    ]);
-    if (pkg && pkgMats) {
-      const expiresAt = new Date(Date.now() + pkg.default_access_days * 86_400_000).toISOString();
-      for (const item of pkgMats) {
-        await admin.from('material_entitlements').upsert(
-          {
-            profile_id: order.profile_id,
-            material_id: item.material_id,
-            source: 'RAZORPAY',
-            order_id: order.id,
-            status: 'ACTIVE',
-            expires_at: expiresAt,
-            granted_at: new Date().toISOString(),
-            revoked_at: null,
-            revoke_reason: null,
-          },
-          { onConflict: 'profile_id,material_id' },
-        );
-        grantedIds.push(item.material_id);
-      }
-    }
-  }
+  const grantedIds = await grantOrderEntitlements(db, order);
 
   await recordAuditLog({
     actorId: guard.session.userId,

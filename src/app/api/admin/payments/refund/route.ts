@@ -1,20 +1,16 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const refundSchema = z.object({
-  order_id: z.string().uuid(),
+  order_id: z.string(),
   amount_paise: z.coerce.number().int().positive(),
   gateway_refund_id: z.string().trim().max(80).optional(),
   reason: z.string().trim().min(5).max(300),
 });
 
-/**
- * Records a refund (duplicate payment / technical error exceptions per Refund Policy),
- * marks the order REFUNDED, and revokes linked material entitlements.
- */
 export async function POST(request: Request) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
@@ -34,16 +30,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: order } = await admin
-    .from('payment_orders')
-    .select('id, amount_paise, status')
-    .eq('id', parsed.data.order_id)
-    .single();
+  const order = await db
+    .prepare('SELECT id, amount_paise, status FROM payment_orders WHERE id = ?')
+    .bind(parsed.data.order_id)
+    .first<{ id: string; amount_paise: number; status: string }>();
+
   if (!order) {
     return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
   }
@@ -54,31 +50,33 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: refund, error: refErr } = await admin
-    .from('refunds')
-    .insert({
-      order_id: order.id,
-      amount_paise: parsed.data.amount_paise,
-      gateway_refund_id: parsed.data.gateway_refund_id ?? null,
-      reason: parsed.data.reason,
-      processed_by: guard.session.userId,
-    })
-    .select('*')
-    .single();
-
-  if (refErr) {
-    return NextResponse.json({ ok: false, error: refErr.message }, { status: 400 });
-  }
-
-  await admin.from('payment_orders').update({ status: 'REFUNDED' }).eq('id', order.id);
-  await admin
-    .from('material_entitlements')
-    .update({
-      status: 'REVOKED',
-      revoked_at: new Date().toISOString(),
-      revoke_reason: parsed.data.reason,
-    })
-    .eq('order_id', order.id);
+  const refundId = newId();
+  const now = nowIso();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO refunds (id, order_id, amount_paise, gateway_refund_id, reason, processed_by)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        refundId,
+        order.id,
+        parsed.data.amount_paise,
+        parsed.data.gateway_refund_id ?? null,
+        parsed.data.reason,
+        guard.session.userId,
+      ),
+    db
+      .prepare('UPDATE payment_orders SET status = ?, updated_at = ? WHERE id = ?')
+      .bind('REFUNDED', now, order.id),
+    db
+      .prepare(
+        `UPDATE material_entitlements
+         SET status = 'REVOKED', revoked_at = ?, revoke_reason = ?
+         WHERE order_id = ?`,
+      )
+      .bind(now, parsed.data.reason, order.id),
+  ]);
 
   await recordAuditLog({
     actorId: guard.session.userId,
@@ -93,5 +91,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return NextResponse.json({ ok: true, refund });
+  return NextResponse.json({ ok: true, refundId });
 }

@@ -2,53 +2,58 @@ import Link from 'next/link';
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 export default async function StudentDashboardPage() {
   const { userId, profile } = await requireRole(['STUDENT']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let attendancePct: number | null = null;
   let activeMaterials = 0;
   let pendingSchoolMarks = 0;
   let feeDueTotal = 0;
 
-  if (supabase) {
-    const [{ data: attRows }, { count: matCount }, { count: schCount }, { data: feeRows }] =
-      await Promise.all([
-        supabase.from('attendance_records').select('status').eq('student_id', userId).limit(200),
-        supabase
-          .from('material_entitlements')
-          .select('*', { count: 'exact', head: true })
-          .eq('profile_id', userId)
-          .eq('status', 'ACTIVE')
-          .gt('expires_at', new Date().toISOString()),
-        supabase
-          .from('student_marks')
-          .select('*', { count: 'exact', head: true })
-          .eq('student_id', userId)
-          .eq('origin', 'SCHOOL')
-          .eq('verification_status', 'PENDING'),
-        supabase
-          .from('fee_records')
-          .select('base_amount, discount_amount, fee_payments(amount)')
-          .eq('student_id', userId)
-          .in('status', ['DUE', 'PARTIAL', 'OVERDUE']),
-      ]);
+  if (db) {
+    const [attRes, matRow, schRow, feeRow] = await Promise.all([
+      db
+        .prepare('SELECT status FROM attendance_records WHERE student_id = ? LIMIT 200')
+        .bind(userId)
+        .all<{ status: string }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM material_entitlements
+           WHERE profile_id = ? AND status = 'ACTIVE' AND expires_at > ?`,
+        )
+        .bind(userId, new Date().toISOString())
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM student_marks
+           WHERE student_id = ? AND origin = 'SCHOOL' AND verification_status = 'PENDING'`,
+        )
+        .bind(userId)
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          `SELECT COALESCE(SUM(MAX(0, (f.base_amount - f.discount_amount) - COALESCE(p.paid, 0))), 0) AS pending
+           FROM fee_records f
+           LEFT JOIN (
+             SELECT fee_record_id, SUM(amount) AS paid FROM fee_payments GROUP BY fee_record_id
+           ) p ON p.fee_record_id = f.id
+           WHERE f.student_id = ? AND f.status IN ('DUE', 'PARTIAL', 'OVERDUE')`,
+        )
+        .bind(userId)
+        .first<{ pending: number }>(),
+    ]);
 
-    const att = attRows ?? [];
+    const att = attRes.results ?? [];
     if (att.length > 0) {
       const ok = att.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length;
       attendancePct = Math.round((ok / att.length) * 100);
     }
-    activeMaterials = matCount ?? 0;
-    pendingSchoolMarks = schCount ?? 0;
-    for (const row of feeRows ?? []) {
-      const net = Number(row.base_amount) - Number(row.discount_amount);
-      const payments = (row.fee_payments as Array<{ amount: number }> | null) ?? [];
-      const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      feeDueTotal += Math.max(0, net - paid);
-    }
+    activeMaterials = matRow?.cnt ?? 0;
+    pendingSchoolMarks = schRow?.cnt ?? 0;
+    feeDueTotal = Number(feeRow?.pending ?? 0);
   }
 
   return (

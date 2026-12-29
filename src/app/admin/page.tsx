@@ -3,11 +3,11 @@ import { ADMIN_NAV } from '@/components/admin-nav';
 import { PortalShell } from '@/components/portal-shell';
 import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 export default async function AdminDashboardPage() {
   const { profile } = await requireRole(['ADMIN']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let activeStudents = 0;
   let activeStaff = 0;
@@ -20,62 +20,61 @@ export default async function AdminDashboardPage() {
   let staffCutoff = '18:10';
   const todayIst = getIstDateAndTime(new Date()).dateStr;
 
-  if (supabase) {
-    const [stCount, sfCount, bCount, enqCount, verCount, lateCount, feeRows, settingsRow] =
-      await Promise.all([
-        supabase
-          .from('profiles')
-          .select('*', { count: 'exact', head: true })
-          .eq('role', 'STUDENT')
-          .eq('status', 'ACTIVE'),
-        supabase
-          .from('profiles')
-          .select('*', { count: 'exact', head: true })
-          .eq('role', 'STAFF')
-          .eq('status', 'ACTIVE'),
-        supabase
-          .from('batches')
-          .select('*', { count: 'exact', head: true })
-          .eq('is_archived', false),
-        supabase.from('enquiries').select('*', { count: 'exact', head: true }).eq('status', 'NEW'),
-        supabase
-          .from('student_marks')
-          .select('*', { count: 'exact', head: true })
-          .eq('origin', 'SCHOOL')
-          .eq('verification_status', 'PENDING'),
-        supabase
-          .from('staff_attendance_records')
-          .select('*', { count: 'exact', head: true })
-          .eq('check_date', todayIst)
-          .eq('is_late', true),
-        supabase
-          .from('fee_records')
-          .select('base_amount, discount_amount, fee_payments(amount)')
-          .in('status', ['DUE', 'PARTIAL', 'OVERDUE']),
-        supabase
-          .from('academy_settings')
-          .select('default_batch_timing, default_staff_cutoff_time')
-          .eq('id', 1)
-          .maybeSingle(),
-      ]);
+  if (db) {
+    const [stRow, sfRow, bRow, enqRow, verRow, lateRow, feeRes, settingsRow] = await Promise.all([
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM profiles WHERE role = 'STUDENT' AND status = 'ACTIVE'",
+        )
+        .first<{ cnt: number }>(),
+      db
+        .prepare("SELECT COUNT(*) AS cnt FROM profiles WHERE role = 'STAFF' AND status = 'ACTIVE'")
+        .first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM batches WHERE is_archived = 0')
+        .first<{ cnt: number }>(),
+      db
+        .prepare("SELECT COUNT(*) AS cnt FROM enquiries WHERE status = 'NEW'")
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM student_marks WHERE origin = 'SCHOOL' AND verification_status = 'PENDING'",
+        )
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          'SELECT COUNT(*) AS cnt FROM staff_attendance_records WHERE check_date = ? AND is_late = 1',
+        )
+        .bind(todayIst)
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          `SELECT COALESCE(SUM(MAX(0, (f.base_amount - f.discount_amount) - COALESCE(p.paid, 0))), 0) AS pending
+           FROM fee_records f
+           LEFT JOIN (
+             SELECT fee_record_id, SUM(amount) AS paid FROM fee_payments GROUP BY fee_record_id
+           ) p ON p.fee_record_id = f.id
+           WHERE f.status IN ('DUE', 'PARTIAL', 'OVERDUE')`,
+        )
+        .first<{ pending: number }>(),
+      db
+        .prepare(
+          'SELECT default_batch_timing, default_staff_cutoff_time FROM academy_settings WHERE id = 1',
+        )
+        .first<{ default_batch_timing: string; default_staff_cutoff_time: string }>(),
+    ]);
 
-    activeStudents = stCount.count ?? 0;
-    activeStaff = sfCount.count ?? 0;
-    totalBatches = bCount.count ?? 0;
-    newEnquiries = enqCount.count ?? 0;
-    pendingVerifications = verCount.count ?? 0;
-    lateStaffToday = lateCount.count ?? 0;
+    activeStudents = stRow?.cnt ?? 0;
+    activeStaff = sfRow?.cnt ?? 0;
+    totalBatches = bRow?.cnt ?? 0;
+    newEnquiries = enqRow?.cnt ?? 0;
+    pendingVerifications = verRow?.cnt ?? 0;
+    lateStaffToday = lateRow?.cnt ?? 0;
+    pendingFees = Number(feeRes?.pending ?? 0);
 
-    for (const row of feeRows.data ?? []) {
-      const net = Number(row.base_amount) - Number(row.discount_amount);
-      const payments = (row.fee_payments as Array<{ amount: number }> | null) ?? [];
-      const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
-      pendingFees += Math.max(0, net - paid);
-    }
-
-    if (settingsRow.data) {
-      defaultBatchSlot = settingsRow.data.default_batch_timing || defaultBatchSlot;
-      staffCutoff = settingsRow.data.default_staff_cutoff_time || staffCutoff;
+    if (settingsRow) {
+      defaultBatchSlot = settingsRow.default_batch_timing || defaultBatchSlot;
+      staffCutoff = settingsRow.default_staff_cutoff_time || staffCutoff;
     }
   }
 
@@ -108,7 +107,7 @@ export default async function AdminDashboardPage() {
       fullName={profile.full_name}
       username={profile.username}
       title="Academy Overview"
-      subtitle="Live database KPIs — batches, students, staff QR check-in with late flagging, fees, enquiries, and exports."
+      subtitle="Live Cloudflare D1 KPIs — batches, students, staff QR check-in with late flagging, fees, enquiries, and exports."
       navItems={ADMIN_NAV}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

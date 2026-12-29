@@ -2,13 +2,10 @@ import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
 import { toCsv } from '@/lib/csv';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 type ExportType = 'students' | 'enquiries' | 'fees' | 'attendance';
 
-/**
- * Admin-only CSV exporter with RFC-4180 quoting and spreadsheet formula neutralization.
- */
 export async function GET(request: Request) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
@@ -22,21 +19,25 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
   let headers: string[] = [];
   let rows: Array<Record<string, unknown>> = [];
 
   if (type === 'students') {
-    const { data } = await supabase
-      .from('students')
-      .select(
-        'admission_no, grade, parent_name, parent_phone, school_name, joined_on, boards(code), profiles(username, full_name, status)',
+    const { results } = await db
+      .prepare(
+        `SELECT s.admission_no, p.username, p.full_name, p.status, s.grade, b.code AS board,
+                s.parent_name, s.parent_phone, s.school_name, s.joined_on
+         FROM students s
+         JOIN profiles p ON p.id = s.profile_id
+         JOIN boards b ON b.id = s.board_id
+         ORDER BY s.admission_no`,
       )
-      .order('admission_no');
+      .all<Record<string, unknown>>();
     headers = [
       'admission_no',
       'username',
@@ -49,31 +50,13 @@ export async function GET(request: Request) {
       'school_name',
       'joined_on',
     ];
-    rows = (data ?? []).map((s) => {
-      const p = s.profiles as unknown as {
-        username?: string;
-        full_name?: string;
-        status?: string;
-      } | null;
-      const b = s.boards as unknown as { code?: string } | null;
-      return {
-        admission_no: s.admission_no,
-        username: p?.username ?? '',
-        full_name: p?.full_name ?? '',
-        status: p?.status ?? '',
-        grade: s.grade,
-        board: b?.code ?? '',
-        parent_name: s.parent_name,
-        parent_phone: s.parent_phone,
-        school_name: s.school_name ?? '',
-        joined_on: s.joined_on,
-      };
-    });
+    rows = results ?? [];
   } else if (type === 'enquiries') {
-    const { data } = await supabase
-      .from('enquiries')
-      .select('created_at, name, phone, grade, board, status, message, internal_notes')
-      .order('created_at', { ascending: false });
+    const { results } = await db
+      .prepare(
+        'SELECT created_at, name, phone, grade, board, status, message, internal_notes FROM enquiries ORDER BY created_at DESC',
+      )
+      .all<Record<string, unknown>>();
     headers = [
       'created_at',
       'name',
@@ -84,14 +67,19 @@ export async function GET(request: Request) {
       'message',
       'internal_notes',
     ];
-    rows = (data ?? []) as Array<Record<string, unknown>>;
+    rows = results ?? [];
   } else if (type === 'fees') {
-    const { data } = await supabase
-      .from('fee_records')
-      .select(
-        'label, plan_type, base_amount, discount_amount, due_date, status, students(admission_no, profiles(full_name))',
+    const { results } = await db
+      .prepare(
+        `SELECT s.admission_no, p.full_name AS student_name, f.label, f.plan_type,
+                f.base_amount, f.discount_amount, (f.base_amount - f.discount_amount) AS net_due,
+                f.due_date, f.status
+         FROM fee_records f
+         JOIN students s ON s.profile_id = f.student_id
+         JOIN profiles p ON p.id = f.student_id
+         ORDER BY f.due_date DESC`,
       )
-      .order('due_date', { ascending: false });
+      .all<Record<string, unknown>>();
     headers = [
       'admission_no',
       'student_name',
@@ -103,48 +91,23 @@ export async function GET(request: Request) {
       'due_date',
       'status',
     ];
-    rows = (data ?? []).map((f) => {
-      const st = f.students as unknown as {
-        admission_no?: string;
-        profiles?: { full_name?: string } | null;
-      } | null;
-      return {
-        admission_no: st?.admission_no ?? '',
-        student_name: st?.profiles?.full_name ?? '',
-        label: f.label,
-        plan_type: f.plan_type,
-        base_amount: f.base_amount,
-        discount_amount: f.discount_amount,
-        net_due: Number(f.base_amount) - Number(f.discount_amount),
-        due_date: f.due_date,
-        status: f.status,
-      };
-    });
+    rows = results ?? [];
   } else {
-    const { data } = await supabase
-      .from('attendance_records')
-      .select(
-        'recorded_at, status, batches(name), subjects(name), students(admission_no, profiles(full_name))',
+    const { results } = await db
+      .prepare(
+        `SELECT a.recorded_at, s.admission_no, p.full_name AS student_name,
+                b.name AS batch, sub.name AS subject, a.status
+         FROM attendance_records a
+         JOIN students s ON s.profile_id = a.student_id
+         JOIN profiles p ON p.id = a.student_id
+         JOIN batches b ON b.id = a.batch_id
+         JOIN subjects sub ON sub.id = a.subject_id
+         ORDER BY a.recorded_at DESC
+         LIMIT 1000`,
       )
-      .order('recorded_at', { ascending: false })
-      .limit(1000);
+      .all<Record<string, unknown>>();
     headers = ['recorded_at', 'admission_no', 'student_name', 'batch', 'subject', 'status'];
-    rows = (data ?? []).map((a) => {
-      const st = a.students as unknown as {
-        admission_no?: string;
-        profiles?: { full_name?: string } | null;
-      } | null;
-      const b = a.batches as unknown as { name?: string } | null;
-      const sub = a.subjects as unknown as { name?: string } | null;
-      return {
-        recorded_at: a.recorded_at,
-        admission_no: st?.admission_no ?? '',
-        student_name: st?.profiles?.full_name ?? '',
-        batch: b?.name ?? '',
-        subject: sub?.name ?? '',
-        status: a.status,
-      };
-    });
+    rows = results ?? [];
   }
 
   await recordAuditLog({

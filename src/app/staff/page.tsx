@@ -3,35 +3,36 @@ import { PortalShell } from '@/components/portal-shell';
 import { STAFF_NAV } from '@/components/staff-nav';
 import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 export default async function StaffDashboardPage() {
   const { userId, profile } = await requireRole(['STAFF', 'ADMIN']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
   const todayIst = getIstDateAndTime(new Date()).dateStr;
 
   let checkedInLabel = 'Not checked in yet';
   let assignedBatchCount = 0;
   let pendingVerifications = 0;
 
-  if (supabase) {
-    const [{ data: todayRec }, { count: assignCount }, { count: verCount }] = await Promise.all([
-      supabase
-        .from('staff_attendance_records')
-        .select('checked_in_at, is_late, minutes_late')
-        .eq('staff_id', userId)
-        .eq('check_date', todayIst)
-        .maybeSingle(),
-      supabase
-        .from('staff_assignments')
-        .select('*', { count: 'exact', head: true })
-        .eq('staff_id', userId)
-        .is('assigned_until', null),
-      supabase
-        .from('student_marks')
-        .select('*', { count: 'exact', head: true })
-        .eq('origin', 'SCHOOL')
-        .eq('verification_status', 'PENDING'),
+  if (db) {
+    const [todayRec, assignRow, verRow] = await Promise.all([
+      db
+        .prepare(
+          'SELECT checked_in_at, is_late, minutes_late FROM staff_attendance_records WHERE staff_id = ? AND check_date = ?',
+        )
+        .bind(userId, todayIst)
+        .first<{ checked_in_at: string; is_late: number; minutes_late: number }>(),
+      db
+        .prepare(
+          'SELECT COUNT(*) AS cnt FROM staff_assignments WHERE staff_id = ? AND assigned_until IS NULL',
+        )
+        .bind(userId)
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM student_marks WHERE origin = 'SCHOOL' AND verification_status = 'PENDING'",
+        )
+        .first<{ cnt: number }>(),
     ]);
 
     if (todayRec) {
@@ -44,8 +45,8 @@ export default async function StaffDashboardPage() {
         ? `Late (${todayRec.minutes_late} min) at ${timeStr}`
         : `On time at ${timeStr}`;
     }
-    assignedBatchCount = assignCount ?? 0;
-    pendingVerifications = verCount ?? 0;
+    assignedBatchCount = assignRow?.cnt ?? 0;
+    pendingVerifications = verRow?.cnt ?? 0;
   }
 
   return (

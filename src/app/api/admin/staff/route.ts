@@ -1,31 +1,40 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { usernameToAuthEmail } from '@/lib/auth/username';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { hashPassword } from '@/lib/auth/password';
+import { getDb, newId } from '@/lib/db/d1';
 import { createStaffSchema } from '@/lib/validation';
 
 export async function GET() {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('staff')
-    .select(
-      'profile_id, specialization, joined_on, profiles(username, full_name, phone, email, status)',
+  const { results } = await db
+    .prepare(
+      `SELECT st.*, p.username, p.full_name, p.status, p.phone, p.email
+       FROM staff st
+       JOIN profiles p ON p.id = st.profile_id
+       ORDER BY st.created_at DESC`,
     )
-    .order('created_at', { ascending: false });
+    .all<Record<string, unknown>>();
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  }
-  return NextResponse.json({ ok: true, staff: data });
+  const staff = (results ?? []).map((r) => ({
+    ...r,
+    profiles: {
+      username: r.username,
+      full_name: r.full_name,
+      status: r.status,
+      phone: r.phone,
+      email: r.email,
+    },
+  }));
+
+  return NextResponse.json({ ok: true, staff });
 }
 
 export async function POST(request: Request) {
@@ -42,81 +51,66 @@ export async function POST(request: Request) {
   const parsed = createStaffSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message || 'Invalid staff details.' },
+      { ok: false, error: parsed.error.issues[0]?.message || 'Check staff details.' },
       { status: 400 },
     );
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY is required to provision staff.' },
-      { status: 503 },
-    );
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const authEmail = usernameToAuthEmail(parsed.data.username);
-  const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
-    email: authEmail,
-    password: parsed.data.temp_password,
-    email_confirm: true,
-    user_metadata: {
-      username: parsed.data.username,
-      full_name: parsed.data.full_name,
-      role: 'STAFF',
-    },
-  });
+  const profileId = newId();
+  const passwordHash = await hashPassword(parsed.data.temp_password);
+  const today = new Date().toISOString().slice(0, 10);
 
-  if (authErr || !authUser.user) {
-    return NextResponse.json(
-      { ok: false, error: authErr?.message || 'Could not create auth account.' },
-      { status: 400 },
-    );
-  }
-
-  const uid = authUser.user.id;
-  const { error: profileErr } = await admin.from('profiles').insert({
-    id: uid,
-    username: parsed.data.username,
-    full_name: parsed.data.full_name,
-    role: 'STAFF',
-    status: 'ACTIVE',
-    email: parsed.data.email || null,
-    phone: parsed.data.phone,
-    must_change_password: true,
-  });
-
-  if (profileErr) {
-    await admin.auth.admin.deleteUser(uid);
-    return NextResponse.json({ ok: false, error: profileErr.message }, { status: 400 });
-  }
-
-  const { error: staffErr } = await admin.from('staff').insert({
-    profile_id: uid,
-    specialization: parsed.data.specialization || null,
-  });
-
-  if (staffErr) {
-    await admin.from('profiles').delete().eq('id', uid);
-    await admin.auth.admin.deleteUser(uid);
-    return NextResponse.json({ ok: false, error: staffErr.message }, { status: 400 });
-  }
+  const statements = [
+    db
+      .prepare(
+        `INSERT INTO profiles (id, username, full_name, password_hash, role, status, email, phone, must_change_password)
+         VALUES (?, ?, ?, ?, 'STAFF', 'ACTIVE', ?, ?, 1)`,
+      )
+      .bind(
+        profileId,
+        parsed.data.username,
+        parsed.data.full_name,
+        passwordHash,
+        parsed.data.email || null,
+        parsed.data.phone,
+      ),
+    db
+      .prepare(
+        `INSERT INTO staff (profile_id, specialization, joined_on)
+         VALUES (?, ?, ?)`,
+      )
+      .bind(profileId, parsed.data.specialization || null, today),
+  ];
 
   if (parsed.data.batch_id && parsed.data.subject_id) {
-    await admin.from('staff_assignments').insert({
-      staff_id: uid,
-      batch_id: parsed.data.batch_id,
-      subject_id: parsed.data.subject_id,
-    });
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO staff_assignments (id, staff_id, batch_id, subject_id, assigned_from)
+           VALUES (?, ?, ?, ?, ?)`,
+        )
+        .bind(newId(), profileId, parsed.data.batch_id, parsed.data.subject_id, today),
+    );
+  }
+
+  try {
+    await db.batch(statements);
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'CREATE_STAFF',
     entityType: 'staff',
-    entityId: uid,
+    entityId: profileId,
     newValues: { username: parsed.data.username, full_name: parsed.data.full_name },
   });
 
-  return NextResponse.json({ ok: true, id: uid, username: parsed.data.username }, { status: 201 });
+  return NextResponse.json({ ok: true, id: profileId }, { status: 201 });
 }

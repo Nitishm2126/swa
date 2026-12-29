@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
+import { hashPassword } from '@/lib/auth/password';
 import { getActiveSession } from '@/lib/auth/session';
 import { ROLE_HOME } from '@/lib/constants';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, nowIso } from '@/lib/db/d1';
 import { changePasswordSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -26,20 +26,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Auth backend unavailable.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database unavailable.' }, { status: 503 });
   }
 
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword });
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-  }
-
-  const admin = createSupabaseAdminClient();
-  if (admin) {
-    await admin.from('profiles').update({ must_change_password: false }).eq('id', session.userId);
-  }
+  const nextHash = await hashPassword(parsed.data.newPassword);
+  await db
+    .prepare(
+      'UPDATE profiles SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?',
+    )
+    .bind(nextHash, nowIso(), session.userId)
+    .run();
 
   return NextResponse.json({ ok: true, redirectTo: ROLE_HOME[session.profile.role] });
 }

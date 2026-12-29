@@ -1,61 +1,49 @@
 import { NextResponse } from 'next/server';
-import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { getDb, getQrHmacSecret } from '@/lib/db/d1';
 import { issueRotatingQrToken } from '@/lib/security/hmac';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 export async function GET() {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
-  }
-
-  const { data: qr } = await admin
-    .from('staff_attendance_qr')
-    .select('id, label, hmac_secret, rotation_seconds')
-    .eq('is_active', true)
-    .limit(1)
-    .single();
-
-  if (!qr) {
+  const secret = getQrHmacSecret();
+  if (!secret) {
     return NextResponse.json(
-      { ok: false, error: 'No active desk QR record found. Apply migration 000003.' },
-      { status: 404 },
+      {
+        ok: false,
+        error: 'QR_HMAC_SECRET is not configured. Add it as a Worker secret.',
+      },
+      { status: 503 },
     );
   }
 
-  const { data: settings } = await admin
-    .from('academy_settings')
-    .select('default_staff_cutoff_time')
-    .eq('id', 1)
-    .single();
+  const db = getDb();
+  let qrId = 'qr-desk-main';
+  let label = 'Main Academy Desk';
+  let rotationSeconds = 15;
 
-  const ttlSeconds = Math.max(qr.rotation_seconds * 2, 30);
-  const issued = await issueRotatingQrToken(qr.id, qr.hmac_secret, ttlSeconds);
+  if (db) {
+    const desk = await db
+      .prepare(
+        'SELECT id, label, rotation_seconds FROM staff_attendance_qr WHERE is_active = 1 LIMIT 1',
+      )
+      .first<{ id: string; label: string; rotation_seconds: number }>();
+    if (desk) {
+      qrId = desk.id;
+      label = desk.label;
+      rotationSeconds = desk.rotation_seconds;
+    }
+  }
 
-  const { dateStr } = getIstDateAndTime();
-  const { data: todayRecords } = await admin
-    .from('staff_attendance_records')
-    .select(
-      'id, checked_in_at, is_late, minutes_late, source, staff(profiles(full_name, username))',
-    )
-    .eq('check_date', dateStr)
-    .order('checked_in_at', { ascending: false });
+  const { token, expiresAt } = await issueRotatingQrToken(qrId, secret, 30);
 
-  return NextResponse.json(
-    {
-      ok: true,
-      label: qr.label,
-      token: issued.token,
-      expiresAt: issued.expiresAt,
-      rotationSeconds: qr.rotation_seconds,
-      cutoffTimeIst: settings?.default_staff_cutoff_time ?? '18:10',
-      checkDateIst: dateStr,
-      todayCheckIns: todayRecords ?? [],
-    },
-    { headers: { 'Cache-Control': 'no-store' } },
-  );
+  return NextResponse.json({
+    ok: true,
+    qrId,
+    label,
+    rotationSeconds,
+    token,
+    expiresAt,
+  });
 }

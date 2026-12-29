@@ -116,7 +116,7 @@ export function AdminStudentsPanel() {
         </div>
         {students.length === 0 ? (
           <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
-            No students enrolled yet. Connect Supabase to load or import students.
+            No students enrolled yet. Add or import students above.
           </p>
         ) : (
           <div className="overflow-x-auto">

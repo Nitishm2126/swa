@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from './supabase/admin';
+import { getDb, newId } from './db/d1';
 
 interface AuditEntry {
   actorId: string | null;
@@ -10,22 +10,30 @@ interface AuditEntry {
 }
 
 /**
- * Writes an append-only record to `audit_logs` via trusted server client.
+ * Writes an append-only record to `audit_logs` in Cloudflare D1.
  */
 export async function recordAuditLog(entry: AuditEntry): Promise<void> {
-  const admin = createSupabaseAdminClient();
-  if (!admin) return;
-  const { error } = await admin.from('audit_logs').insert({
-    actor_id: entry.actorId,
-    action: entry.action,
-    entity_type: entry.entityType,
-    entity_id: entry.entityId,
-    old_values: entry.oldValues ?? null,
-    new_values: entry.newValues ?? null,
-  });
-  if (error) {
+  const db = getDb();
+  if (!db) return;
+  try {
+    await db
+      .prepare(
+        `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, old_values, new_values)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        newId(),
+        entry.actorId,
+        entry.action,
+        entry.entityType,
+        entry.entityId,
+        entry.oldValues ? JSON.stringify(entry.oldValues) : null,
+        entry.newValues ? JSON.stringify(entry.newValues) : null,
+      )
+      .run();
+  } catch (err) {
     console.error(
-      JSON.stringify({ event: 'audit_log_failed', action: entry.action, code: error.code }),
+      JSON.stringify({ event: 'audit_log_failed', action: entry.action, err: String(err) }),
     );
   }
 }

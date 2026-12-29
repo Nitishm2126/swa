@@ -81,7 +81,7 @@ export const createStudentSchema = z.object({
   parent_name: z.string().trim().min(2).max(100),
   parent_phone: z.string().trim().min(8).max(20),
   school_name: z.string().trim().max(120).optional().or(z.literal('')),
-  batch_id: z.string().uuid().optional().or(z.literal('')),
+  batch_id: z.string().min(1).optional().or(z.literal('')),
   consent_confirmed: z.boolean().refine((v) => v === true, {
     message: 'Parental/guardian consent confirmation is required for minor students.',
   }),
@@ -94,14 +94,14 @@ export const createStaffSchema = z.object({
   email: z.string().trim().email().optional().or(z.literal('')),
   phone: z.string().trim().min(8).max(20),
   specialization: z.string().trim().max(120).optional().or(z.literal('')),
-  batch_id: z.string().uuid().optional().or(z.literal('')),
-  subject_id: z.string().uuid().optional().or(z.literal('')),
+  batch_id: z.string().min(1).optional().or(z.literal('')),
+  subject_id: z.string().min(1).optional().or(z.literal('')),
 });
 
 export const createSessionSchema = z.object({
-  batch_id: z.string().uuid(),
-  subject_id: z.string().uuid(),
-  staff_id: z.string().uuid(),
+  batch_id: z.string().min(1),
+  subject_id: z.string().min(1),
+  staff_id: z.string().min(1),
   starts_at: z.string().min(10),
   ends_at: z.string().min(10),
   room: z.string().trim().max(60).optional().or(z.literal('')),
@@ -118,7 +118,7 @@ export const saveAttendanceRosterSchema = z.object({
   entries: z
     .array(
       z.object({
-        student_id: z.string().uuid(),
+        student_id: z.string().min(1),
         status: attendanceStatusSchema,
       }),
     )
@@ -126,8 +126,8 @@ export const saveAttendanceRosterSchema = z.object({
 });
 
 export const createProgressSchema = z.object({
-  batch_id: z.string().uuid(),
-  subject_id: z.string().uuid(),
+  batch_id: z.string().min(1),
+  subject_id: z.string().min(1),
   taught_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   topic_covered: z.string().trim().min(2).max(180),
   lesson_description: z.string().trim().max(1000).optional().or(z.literal('')),

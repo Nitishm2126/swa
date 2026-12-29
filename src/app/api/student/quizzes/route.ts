@@ -1,55 +1,48 @@
 import { NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getDb } from '@/lib/db/d1';
 
-/**
- * Lists published quizzes assigned to the student's active batch(es)
- * and their own attempts (never leaks correct options).
- */
 export async function GET() {
   const guard = await requireApiRole(['STUDENT']);
   if (!guard.ok) return guard.response;
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: enrollments } = await admin
-    .from('batch_enrollments')
-    .select('batch_id')
-    .eq('student_id', guard.session.userId)
-    .is('left_at', null);
-
-  const batchIds = (enrollments ?? []).map((e) => e.batch_id);
-  if (batchIds.length === 0) {
-    return NextResponse.json({ ok: true, quizzes: [], attempts: [] });
-  }
-
-  const { data: assignments } = await admin
-    .from('quiz_assignments')
-    .select('quiz_id')
-    .in('batch_id', batchIds);
-
-  const quizIds = Array.from(new Set((assignments ?? []).map((a) => a.quiz_id)));
-  if (quizIds.length === 0) {
-    return NextResponse.json({ ok: true, quizzes: [], attempts: [] });
-  }
-
-  const [{ data: quizzes }, { data: attempts }] = await Promise.all([
-    admin
-      .from('quizzes')
-      .select(
-        'id, title, instructions, duration_minutes, opens_at, closes_at, reveal_policy, subjects(name)',
+  const [quizzesRes, attemptsRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT DISTINCT q.id, q.title, q.instructions, q.duration_minutes, q.opens_at,
+                q.closes_at, q.reveal_policy, s.name AS subject_name
+         FROM quizzes q
+         JOIN quiz_assignments qa ON qa.quiz_id = q.id
+         JOIN batch_enrollments be ON be.batch_id = qa.batch_id
+         JOIN subjects s ON s.id = q.subject_id
+         WHERE be.student_id = ? AND be.left_at IS NULL AND q.status = 'PUBLISHED'
+         ORDER BY q.closes_at ASC`,
       )
-      .in('id', quizIds)
-      .eq('status', 'PUBLISHED')
-      .order('closes_at', { ascending: true }),
-    admin
-      .from('quiz_attempts')
-      .select('id, quiz_id, attempt_no, started_at, expires_at, submitted_at, score, max_score')
-      .eq('student_id', guard.session.userId),
+      .bind(guard.session.userId)
+      .all<Record<string, unknown>>(),
+    db
+      .prepare(
+        `SELECT id, quiz_id, attempt_no, started_at, expires_at, submitted_at, score, max_score
+         FROM quiz_attempts
+         WHERE student_id = ?`,
+      )
+      .bind(guard.session.userId)
+      .all(),
   ]);
 
-  return NextResponse.json({ ok: true, quizzes: quizzes ?? [], attempts: attempts ?? [] });
+  const quizzes = (quizzesRes.results ?? []).map((r) => ({
+    ...r,
+    subjects: { name: r.subject_name },
+  }));
+
+  return NextResponse.json({
+    ok: true,
+    quizzes,
+    attempts: attemptsRes.results ?? [],
+  });
 }

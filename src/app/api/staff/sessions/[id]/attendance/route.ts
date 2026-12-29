@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { saveAttendanceRosterSchema } from '@/lib/validation';
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -9,43 +9,74 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!guard.ok) return guard.response;
 
   const { id: sessionId } = await context.params;
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: sessionRow, error: sErr } = await supabase
-    .from('sessions')
-    .select('id, batch_id, subject_id, starts_at, ends_at, batches(name, code), subjects(name)')
-    .eq('id', sessionId)
-    .single();
+  const sessionRow = await db
+    .prepare(
+      `SELECT s.id, s.batch_id, s.subject_id, s.starts_at, s.ends_at, s.status,
+              b.name AS batch_name, b.code AS batch_code, sub.name AS subject_name
+       FROM sessions s
+       JOIN batches b ON b.id = s.batch_id
+       JOIN subjects sub ON sub.id = s.subject_id
+       WHERE s.id = ?`,
+    )
+    .bind(sessionId)
+    .first<Record<string, unknown>>();
 
-  if (sErr || !sessionRow) {
+  if (!sessionRow) {
     return NextResponse.json({ ok: false, error: 'Session not found.' }, { status: 404 });
   }
 
-  const { data: enrollments } = await supabase
-    .from('batch_enrollments')
-    .select('student_id, students(admission_no, parent_phone, profiles(full_name, username))')
-    .eq('batch_id', sessionRow.batch_id)
-    .is('left_at', null);
+  const [rosterRes, attRes] = await Promise.all([
+    db
+      .prepare(
+        `SELECT be.student_id, st.admission_no, st.parent_phone, p.full_name, p.username, p.phone
+         FROM batch_enrollments be
+         JOIN students st ON st.profile_id = be.student_id
+         JOIN profiles p ON p.id = be.student_id
+         WHERE be.batch_id = ? AND be.left_at IS NULL
+         ORDER BY st.admission_no`,
+      )
+      .bind(String(sessionRow.batch_id))
+      .all<{
+        student_id: string;
+        admission_no: string;
+        parent_phone: string;
+        full_name: string;
+        username: string;
+        phone: string | null;
+      }>(),
+    db
+      .prepare('SELECT student_id, status FROM attendance_records WHERE session_id = ?')
+      .bind(sessionId)
+      .all<{ student_id: string; status: string }>(),
+  ]);
 
-  const { data: existing } = await supabase
-    .from('attendance_records')
-    .select('student_id, status')
-    .eq('session_id', sessionId);
-
-  const statusMap = new Map((existing ?? []).map((r) => [r.student_id, r.status]));
-  const roster = (enrollments ?? []).map((e) => ({
-    student_id: e.student_id,
-    status: statusMap.get(e.student_id) ?? 'PRESENT',
-    student: e.students,
+  const statusByStudent = new Map((attRes.results ?? []).map((r) => [r.student_id, r.status]));
+  const roster = (rosterRes.results ?? []).map((r) => ({
+    student_id: r.student_id,
+    admission_no: r.admission_no,
+    full_name: r.full_name,
+    username: r.username,
+    parent_phone: r.parent_phone,
+    status: statusByStudent.get(r.student_id) ?? 'PRESENT',
   }));
 
-  return NextResponse.json({ ok: true, session: sessionRow, roster });
+  return NextResponse.json({
+    ok: true,
+    session: {
+      ...sessionRow,
+      batches: { name: sessionRow.batch_name, code: sessionRow.batch_code },
+      subjects: { name: sessionRow.subject_name },
+    },
+    roster,
+  });
 }
 
-export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireApiRole(['STAFF', 'ADMIN']);
   if (!guard.ok) return guard.response;
 
@@ -60,50 +91,59 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const parsed = saveAttendanceRosterSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message || 'Invalid roster entries.' },
+      { ok: false, error: parsed.error.issues[0]?.message || 'Invalid attendance entries.' },
       { status: 400 },
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: sessionRow } = await supabase
-    .from('sessions')
-    .select('id, batch_id, subject_id')
-    .eq('id', sessionId)
-    .single();
+  const sessionRow = await db
+    .prepare('SELECT id, batch_id, subject_id FROM sessions WHERE id = ?')
+    .bind(sessionId)
+    .first<{ id: string; batch_id: string; subject_id: string }>();
 
   if (!sessionRow) {
     return NextResponse.json({ ok: false, error: 'Session not found.' }, { status: 404 });
   }
 
-  const rows = parsed.data.entries.map((entry) => ({
-    session_id: sessionId,
-    student_id: entry.student_id,
-    batch_id: sessionRow.batch_id,
-    subject_id: sessionRow.subject_id,
-    status: entry.status,
-    recorded_by: guard.session.userId,
-  }));
+  const now = nowIso();
+  const statements = parsed.data.entries.map((entry) =>
+    db
+      .prepare(
+        `INSERT INTO attendance_records
+          (id, session_id, student_id, batch_id, subject_id, status, recorded_by, recorded_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(session_id, student_id) DO UPDATE SET
+           status = excluded.status,
+           recorded_by = excluded.recorded_by,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(
+        newId(),
+        sessionRow.id,
+        entry.student_id,
+        sessionRow.batch_id,
+        sessionRow.subject_id,
+        entry.status,
+        guard.session.userId,
+        now,
+        now,
+      ),
+  );
 
-  const { error } = await supabase
-    .from('attendance_records')
-    .upsert(rows, { onConflict: 'session_id,student_id' });
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-  }
+  await db.batch(statements);
 
   await recordAuditLog({
     actorId: guard.session.userId,
-    action: 'SAVE_STUDENT_ATTENDANCE_ROSTER',
+    action: 'SAVE_ATTENDANCE_ROSTER',
     entityType: 'sessions',
     entityId: sessionId,
-    newValues: { count: rows.length, entries: parsed.data.entries },
+    newValues: { count: parsed.data.entries.length },
   });
 
-  return NextResponse.json({ ok: true, savedCount: rows.length });
+  return NextResponse.json({ ok: true, savedCount: parsed.data.entries.length });
 }

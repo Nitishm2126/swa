@@ -5,9 +5,9 @@ import {
 } from '@/components/receipt-print-button';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
-interface StudentFeeRow {
+interface FeeRow {
   id: string;
   plan_type: string;
   label: string;
@@ -15,35 +15,54 @@ interface StudentFeeRow {
   discount_amount: number;
   due_date: string;
   status: string;
-  fee_payments: Array<{
-    id: string;
-    amount: number;
-    method: string;
-    reference_no: string | null;
-    paid_on: string;
-    receipts: {
-      id: string;
-      receipt_number: string;
-      voided_at: string | null;
-      snapshot_json: PrintableReceiptSnapshot;
-    } | null;
-  }>;
+}
+
+interface PaymentRow {
+  id: string;
+  fee_record_id: string;
+  amount: number;
+  method: string;
+  reference_no: string | null;
+  paid_on: string;
+  receipt_number: string | null;
+  voided_at: string | null;
+  snapshot_json: string | null;
 }
 
 export default async function StudentFeesPage() {
   const { userId, profile } = await requireRole(['STUDENT']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
-  let fees: StudentFeeRow[] = [];
-  if (supabase) {
-    const { data } = await supabase
-      .from('fee_records')
-      .select(
-        'id, plan_type, label, base_amount, discount_amount, due_date, status, fee_payments(id, amount, method, reference_no, paid_on, receipts(id, receipt_number, voided_at, snapshot_json))',
-      )
-      .eq('student_id', userId)
-      .order('due_date', { ascending: false });
-    fees = (data as unknown as StudentFeeRow[] | null) ?? [];
+  let fees: FeeRow[] = [];
+  const paymentsByFee = new Map<string, PaymentRow[]>();
+
+  if (db) {
+    const [feeRes, payRes] = await Promise.all([
+      db
+        .prepare(
+          `SELECT id, plan_type, label, base_amount, discount_amount, due_date, status
+           FROM fee_records WHERE student_id = ? ORDER BY due_date DESC`,
+        )
+        .bind(userId)
+        .all<FeeRow>(),
+      db
+        .prepare(
+          `SELECT fp.id, fp.fee_record_id, fp.amount, fp.method, fp.reference_no, fp.paid_on,
+                  r.receipt_number, r.voided_at, r.snapshot_json
+           FROM fee_payments fp
+           LEFT JOIN receipts r ON r.fee_payment_id = fp.id
+           WHERE fp.student_id = ?
+           ORDER BY fp.paid_on DESC`,
+        )
+        .bind(userId)
+        .all<PaymentRow>(),
+    ]);
+    fees = feeRes.results ?? [];
+    for (const p of payRes.results ?? []) {
+      const list = paymentsByFee.get(p.fee_record_id) ?? [];
+      list.push(p);
+      paymentsByFee.set(p.fee_record_id, list);
+    }
   }
 
   return (
@@ -62,8 +81,9 @@ export default async function StudentFeesPage() {
           </div>
         ) : (
           fees.map((f) => {
+            const payments = paymentsByFee.get(f.id) ?? [];
             const net = Number(f.base_amount) - Number(f.discount_amount);
-            const paid = (f.fee_payments ?? []).reduce((sum, p) => sum + Number(p.amount), 0);
+            const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
             const balance = Math.max(0, net - paid);
             return (
               <article
@@ -87,27 +107,30 @@ export default async function StudentFeesPage() {
                   </div>
                 </div>
 
-                {(f.fee_payments ?? []).length > 0 && (
+                {payments.length > 0 && (
                   <ul className="mt-3 divide-y divide-[var(--border-rule)] text-xs">
-                    {f.fee_payments.map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2"
-                      >
-                        <span className="font-mono-num text-[var(--text-secondary)]">
-                          {p.paid_on} &middot; {p.method} &middot; ₹{p.amount}
-                          {p.reference_no ? ` (${p.reference_no})` : ''}
-                        </span>
-                        {p.receipts && !p.receipts.voided_at && p.receipts.snapshot_json && (
-                          <ReceiptPrintButton snapshot={p.receipts.snapshot_json} />
-                        )}
-                        {p.receipts?.voided_at && (
-                          <span className="font-mono-num text-[var(--brand-crimson)]">
-                            VOIDED ({p.receipts.receipt_number})
+                    {payments.map((p) => {
+                      const snapshot = p.snapshot_json
+                        ? (JSON.parse(p.snapshot_json) as PrintableReceiptSnapshot)
+                        : null;
+                      return (
+                        <li
+                          key={p.id}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2"
+                        >
+                          <span className="font-mono-num text-[var(--text-secondary)]">
+                            {p.paid_on} &middot; {p.method} &middot; ₹{p.amount}
+                            {p.reference_no ? ` (${p.reference_no})` : ''}
                           </span>
-                        )}
-                      </li>
-                    ))}
+                          {snapshot && !p.voided_at && <ReceiptPrintButton snapshot={snapshot} />}
+                          {p.voided_at && (
+                            <span className="font-mono-num text-[var(--brand-crimson)]">
+                              VOIDED ({p.receipt_number})
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </article>

@@ -1,28 +1,36 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId } from '@/lib/db/d1';
 import { createProgressSchema } from '@/lib/validation';
 
 export async function GET() {
   const guard = await requireApiRole(['STAFF', 'ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('progress_updates')
-    .select('*, batches(name, code), subjects(name)')
-    .order('taught_on', { ascending: false })
-    .limit(50);
+  const { results } = await db
+    .prepare(
+      `SELECT p.*, b.name AS batch_name, b.code AS batch_code, s.name AS subject_name
+       FROM progress_updates p
+       JOIN batches b ON b.id = p.batch_id
+       JOIN subjects s ON s.id = p.subject_id
+       ORDER BY p.taught_on DESC
+       LIMIT 50`,
+    )
+    .all<Record<string, unknown>>();
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  }
-  return NextResponse.json({ ok: true, updates: data });
+  const updates = (results ?? []).map((r) => ({
+    ...r,
+    batches: { name: r.batch_name, code: r.batch_code },
+    subjects: { name: r.subject_name },
+  }));
+
+  return NextResponse.json({ ok: true, updates });
 }
 
 export async function POST(request: Request) {
@@ -44,38 +52,46 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('progress_updates')
-    .insert({
-      batch_id: parsed.data.batch_id,
-      subject_id: parsed.data.subject_id,
-      staff_id: guard.session.userId,
-      taught_on: parsed.data.taught_on,
-      topic_covered: parsed.data.topic_covered,
-      lesson_description: parsed.data.lesson_description || null,
-      syllabus_percent: parsed.data.syllabus_percent ?? null,
-      homework: parsed.data.homework || null,
-      remarks: parsed.data.remarks || null,
-    })
-    .select('*')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  const id = newId();
+  try {
+    await db
+      .prepare(
+        `INSERT INTO progress_updates
+          (id, batch_id, subject_id, staff_id, taught_on, topic_covered,
+           lesson_description, syllabus_percent, homework, remarks)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        parsed.data.batch_id,
+        parsed.data.subject_id,
+        guard.session.userId,
+        parsed.data.taught_on,
+        parsed.data.topic_covered,
+        parsed.data.lesson_description || null,
+        parsed.data.syllabus_percent ?? null,
+        parsed.data.homework || null,
+        parsed.data.remarks || null,
+      )
+      .run();
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
+
+  const created = await db.prepare('SELECT * FROM progress_updates WHERE id = ?').bind(id).first();
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'CREATE_PROGRESS_UPDATE',
     entityType: 'progress_updates',
-    entityId: data.id,
+    entityId: id,
     newValues: { topic_covered: parsed.data.topic_covered, taught_on: parsed.data.taught_on },
   });
 
-  return NextResponse.json({ ok: true, update: data }, { status: 201 });
+  return NextResponse.json({ ok: true, update: created }, { status: 201 });
 }

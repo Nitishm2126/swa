@@ -15,10 +15,10 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_APP_TIMEZONE: bindings.text('Asia/Kolkata'),
       NEXT_PUBLIC_WHATSAPP_NUMBER: bindings.text('919976461455'),
-      NEXT_PUBLIC_SUPABASE_URL: bindings.text('https://vbziltbeyeqksibmmrcj.supabase.co'),
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.text(
-        'sb_publishable_5OmfRQEDdqs9CMxpQgFgRw_yewqKbpD',
-      ),
+      DB: bindings.d1({
+        id: '76f02e2f-9ff8-4f96-828a-04c36c44effb',
+        name: 'skill-wings-db',
+      }),
     },
   }),
 });

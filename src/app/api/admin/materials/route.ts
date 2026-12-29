@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const createMaterialSchema = z.object({
@@ -14,8 +14,8 @@ const createMaterialSchema = z.object({
   description: z.string().trim().max(1000).optional(),
   grade: z.coerce.number().int().min(7).max(12).optional(),
   board_code: z.enum(['MATRIC', 'CBSE']).optional(),
-  subject_id: z.string().uuid().optional(),
-  category_id: z.string().uuid().optional(),
+  subject_id: z.string().optional(),
+  category_id: z.string().optional(),
   is_free: z.boolean().default(false),
   price_rupees: z.coerce.number().min(0).default(0),
   default_access_days: z.coerce.number().int().min(1).max(730).default(90),
@@ -26,20 +26,33 @@ export async function GET() {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('materials')
-    .select('*, boards(code), subjects(name), material_categories(name)')
-    .order('created_at', { ascending: false });
+  const { results } = await db
+    .prepare(
+      `SELECT m.*, b.code AS board_code, s.name AS subject_name, c.name AS category_name
+       FROM materials m
+       LEFT JOIN boards b ON b.id = m.board_id
+       LEFT JOIN subjects s ON s.id = m.subject_id
+       LEFT JOIN material_categories c ON c.id = m.category_id
+       ORDER BY m.created_at DESC`,
+    )
+    .all<Record<string, unknown>>();
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  }
-  return NextResponse.json({ ok: true, materials: data ?? [] });
+  const materials = (results ?? []).map((r) => ({
+    ...r,
+    is_free: Boolean(r.is_free),
+    is_published: Boolean(r.is_published),
+    is_archived: Boolean(r.is_archived),
+    boards: r.board_code ? { code: r.board_code } : null,
+    subjects: r.subject_name ? { name: r.subject_name } : null,
+    material_categories: r.category_name ? { name: r.category_name } : null,
+  }));
+
+  return NextResponse.json({ ok: true, materials });
 }
 
 export async function POST(request: Request) {
@@ -61,52 +74,59 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
   let boardId: string | null = null;
   if (parsed.data.board_code) {
-    const { data: board } = await supabase
-      .from('boards')
-      .select('id')
-      .eq('code', parsed.data.board_code)
-      .single();
+    const board = await db
+      .prepare('SELECT id FROM boards WHERE code = ?')
+      .bind(parsed.data.board_code)
+      .first<{ id: string }>();
     boardId = board?.id ?? null;
   }
 
+  const id = newId();
   const pricePaise = parsed.data.is_free ? 0 : Math.round(parsed.data.price_rupees * 100);
-  const { data, error } = await supabase
-    .from('materials')
-    .insert({
-      slug: parsed.data.slug,
-      title: parsed.data.title,
-      description: parsed.data.description ?? null,
-      grade: parsed.data.grade ?? null,
-      board_id: boardId,
-      subject_id: parsed.data.subject_id ?? null,
-      category_id: parsed.data.category_id ?? null,
-      is_free: parsed.data.is_free,
-      price_paise: pricePaise,
-      default_access_days: parsed.data.default_access_days,
-      is_published: parsed.data.is_published,
-      created_by: guard.session.userId,
-    })
-    .select('*')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  try {
+    await db
+      .prepare(
+        `INSERT INTO materials
+          (id, slug, title, description, grade, board_id, subject_id, category_id,
+           is_free, price_paise, default_access_days, is_published, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        parsed.data.slug,
+        parsed.data.title,
+        parsed.data.description ?? null,
+        parsed.data.grade ?? null,
+        boardId,
+        parsed.data.subject_id || null,
+        parsed.data.category_id || null,
+        parsed.data.is_free ? 1 : 0,
+        pricePaise,
+        parsed.data.default_access_days,
+        parsed.data.is_published ? 1 : 0,
+        guard.session.userId,
+      )
+      .run();
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
+
+  const created = await db.prepare('SELECT * FROM materials WHERE id = ?').bind(id).first();
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'CREATE_MATERIAL',
     entityType: 'materials',
-    entityId: data.id,
-    newValues: { slug: data.slug, price_paise: pricePaise },
+    entityId: id,
+    newValues: { slug: parsed.data.slug, price_paise: pricePaise },
   });
 
-  return NextResponse.json({ ok: true, material: data }, { status: 201 });
+  return NextResponse.json({ ok: true, material: created }, { status: 201 });
 }

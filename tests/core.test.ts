@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateStaffCheckInLate, getIndianFinancialYearLabel } from '@/lib/attendance/late';
+import { hashPassword, sha256Hex, verifyPassword } from '@/lib/auth/password';
 import { isValidUsername, normalizeUsername, usernameToAuthEmail } from '@/lib/auth/username';
 import { buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
 import { escapeCsvCell, parseCsv, toCsv } from '@/lib/csv';
@@ -158,5 +159,26 @@ describe('Razorpay HMAC signature verification', () => {
     expect(await verifyRazorpayWebhookSignature(rawBody, sig, webhookSecret)).toBe(true);
     expect(await verifyRazorpayWebhookSignature(`${rawBody} `, sig, webhookSecret)).toBe(false);
     expect(await verifyRazorpayWebhookSignature(rawBody, '', webhookSecret)).toBe(false);
+  });
+});
+
+describe('D1 Web Crypto PBKDF2 password & session hashing', () => {
+  it('hashes with unique salts and verifies passwords strictly', async () => {
+    const h1 = await hashPassword('SkillWings@2026');
+    const h2 = await hashPassword('SkillWings@2026');
+    expect(h1.startsWith('pbkdf2$')).toBe(true);
+    expect(h1).not.toBe(h2);
+    expect(await verifyPassword('SkillWings@2026', h1)).toBe(true);
+    expect(await verifyPassword('WrongPassword', h1)).toBe(false);
+    expect(await verifyPassword('SkillWings@2026', 'malformed-hash')).toBe(false);
+  });
+
+  it('produces deterministic SHA-256 hex token hashes', async () => {
+    const a = await sha256Hex('session-token-123');
+    const b = await sha256Hex('session-token-123');
+    const c = await sha256Hex('session-token-456');
+    expect(a).toHaveLength(64);
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
   });
 });
