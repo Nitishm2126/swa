@@ -1,5 +1,6 @@
 import { PortalShell } from '@/components/portal-shell';
 import { STAFF_NAV } from '@/components/staff-nav';
+import { StaffVerifyPanel } from '@/components/staff-verify-panel';
 import { requireRole } from '@/lib/auth/session';
 
 export default async function StaffVerifyPage() {
@@ -14,9 +15,7 @@ export default async function StaffVerifyPage() {
       subtitle="Review student-submitted school examination marks before they enter analytics."
       navItems={STAFF_NAV}
     >
-      <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
-        Live API wired: <code className="font-mono-num">GET/POST /api/staff/school-marks</code>.
-      </div>
+      <StaffVerifyPanel />
     </PortalShell>
   );
 }

@@ -35,12 +35,26 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: 'Exam not found.' }, { status: 404 });
   }
 
-  const { data: marks } = await supabase
-    .from('student_marks')
-    .select('student_id, obtained_marks, is_absent, students(admission_no, profiles(full_name))')
-    .eq('examination_id', examId);
+  const [{ data: marks }, { data: enrollments }] = await Promise.all([
+    supabase
+      .from('student_marks')
+      .select('student_id, obtained_marks, is_absent, students(admission_no, profiles(full_name))')
+      .eq('examination_id', examId),
+    exam.batch_id
+      ? supabase
+          .from('batch_enrollments')
+          .select('student_id, students(admission_no, profiles(full_name))')
+          .eq('batch_id', exam.batch_id)
+          .is('left_at', null)
+      : Promise.resolve({ data: [] }),
+  ]);
 
-  return NextResponse.json({ ok: true, exam, marks: marks ?? [] });
+  return NextResponse.json({
+    ok: true,
+    exam,
+    marks: marks ?? [],
+    roster: enrollments ?? [],
+  });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
