@@ -8,7 +8,7 @@ export function normalizeUsername(input: string): string {
 }
 
 /**
- * Maps a custom username to its internal synthetic Supabase Auth email.
+ * Maps a custom username to an internal synthetic email identifier (legacy/optional helper).
  * Real student/buyer email addresses are stored separately on `profiles.email`
  * so accounts work without requiring kids to own an email inbox.
  */

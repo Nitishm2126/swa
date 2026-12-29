@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const addQuestionSchema = z.object({
@@ -26,19 +26,52 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!guard.ok) return guard.response;
 
   const { id: quizId } = await context.params;
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('quiz_questions')
-    .select('id, prompt, marks, position, quiz_options(id, label, is_correct, position)')
-    .eq('quiz_id', quizId)
-    .order('position');
+  const [qRes, optRes] = await Promise.all([
+    db
+      .prepare(
+        'SELECT id, prompt, marks, position FROM quiz_questions WHERE quiz_id = ? ORDER BY position',
+      )
+      .bind(quizId)
+      .all<{ id: string; prompt: string; marks: number; position: number }>(),
+    db
+      .prepare(
+        `SELECT o.id, o.question_id, o.label, o.is_correct, o.position
+         FROM quiz_options o
+         JOIN quiz_questions q ON q.id = o.question_id
+         WHERE q.quiz_id = ?
+         ORDER BY o.position`,
+      )
+      .bind(quizId)
+      .all<{
+        id: string;
+        question_id: string;
+        label: string;
+        is_correct: number;
+        position: number;
+      }>(),
+  ]);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true, questions: data ?? [] });
+  const optMap = new Map<
+    string,
+    Array<{ id: string; label: string; is_correct: boolean; position: number }>
+  >();
+  for (const o of optRes.results ?? []) {
+    const arr = optMap.get(o.question_id) ?? [];
+    arr.push({ id: o.id, label: o.label, is_correct: Boolean(o.is_correct), position: o.position });
+    optMap.set(o.question_id, arr);
+  }
+
+  const questions = (qRes.results ?? []).map((q) => ({
+    ...q,
+    quiz_options: optMap.get(q.id) ?? [],
+  }));
+
+  return NextResponse.json({ ok: true, questions });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -61,51 +94,41 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { count } = await supabase
-    .from('quiz_questions')
-    .select('*', { count: 'exact', head: true })
-    .eq('quiz_id', quizId);
+  const countRow = await db
+    .prepare('SELECT COUNT(*) AS cnt FROM quiz_questions WHERE quiz_id = ?')
+    .bind(quizId)
+    .first<{ cnt: number }>();
 
-  const { data: question, error: qErr } = await supabase
-    .from('quiz_questions')
-    .insert({
-      quiz_id: quizId,
-      prompt: parsed.data.prompt,
-      marks: parsed.data.marks,
-      position: (count ?? 0) + 1,
-    })
-    .select('*')
-    .single();
-  if (qErr || !question) {
-    return NextResponse.json(
-      { ok: false, error: qErr?.message || 'Insert failed.' },
-      { status: 400 },
-    );
-  }
+  const questionId = newId();
+  const statements = [
+    db
+      .prepare(
+        'INSERT INTO quiz_questions (id, quiz_id, prompt, marks, position) VALUES (?, ?, ?, ?, ?)',
+      )
+      .bind(questionId, quizId, parsed.data.prompt, parsed.data.marks, (countRow?.cnt ?? 0) + 1),
+    ...parsed.data.options.map((o, idx) =>
+      db
+        .prepare(
+          'INSERT INTO quiz_options (id, question_id, label, is_correct, position) VALUES (?, ?, ?, ?, ?)',
+        )
+        .bind(newId(), questionId, o.label, o.is_correct ? 1 : 0, idx + 1),
+    ),
+  ];
 
-  const optRows = parsed.data.options.map((o, idx) => ({
-    question_id: question.id,
-    label: o.label,
-    is_correct: o.is_correct,
-    position: idx + 1,
-  }));
-  const { error: oErr } = await supabase.from('quiz_options').insert(optRows);
-  if (oErr) {
-    return NextResponse.json({ ok: false, error: oErr.message }, { status: 400 });
-  }
+  await db.batch(statements);
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'ADD_QUIZ_QUESTION',
     entityType: 'quizzes',
     entityId: quizId,
-    newValues: { question_id: question.id, marks: parsed.data.marks },
+    newValues: { question_id: questionId, marks: parsed.data.marks },
   });
 
-  return NextResponse.json({ ok: true, question }, { status: 201 });
+  return NextResponse.json({ ok: true, questionId }, { status: 201 });
 }

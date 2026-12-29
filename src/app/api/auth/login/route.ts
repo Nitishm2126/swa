@@ -1,11 +1,9 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { ROLE_HOME } from '@/lib/constants';
 import type { ProfileRow } from '@/lib/database.types';
-import { SESSION_COOKIE_NAME } from '@/lib/auth/session';
-import { usernameToAuthEmail } from '@/lib/auth/username';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { verifyPassword } from '@/lib/auth/password';
+import { createSessionCookie } from '@/lib/auth/session';
+import { getDb } from '@/lib/db/d1';
 import { loginSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -24,70 +22,62 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const db = getDb();
+  if (!db) {
     return NextResponse.json(
-      {
-        ok: false,
-        error: 'Authentication backend is not configured yet. Connect Supabase env vars first.',
-      },
+      { ok: false, error: 'Cloudflare D1 binding (DB) is not configured.' },
       { status: 503 },
     );
   }
 
-  const authEmail = usernameToAuthEmail(parsed.data.username);
-  const { data: authData, error: signInErr } = await supabase.auth.signInWithPassword({
-    email: authEmail,
-    password: parsed.data.password,
-  });
+  const row = await db
+    .prepare('SELECT * FROM profiles WHERE username = ?')
+    .bind(parsed.data.username)
+    .first<
+      Omit<ProfileRow, 'must_change_password'> & {
+        password_hash: string;
+        must_change_password: number;
+      }
+    >();
 
-  if (signInErr || !authData.user) {
+  if (!row) {
     return NextResponse.json(
       { ok: false, error: 'Invalid username or password.' },
       { status: 401 },
     );
   }
 
-  const { data: profile, error: profileErr } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', authData.user.id)
-    .single<ProfileRow>();
+  const passwordOk = await verifyPassword(parsed.data.password, row.password_hash);
+  if (!passwordOk) {
+    return NextResponse.json(
+      { ok: false, error: 'Invalid username or password.' },
+      { status: 401 },
+    );
+  }
 
-  if (profileErr || !profile || profile.status !== 'ACTIVE') {
-    await supabase.auth.signOut();
+  if (row.status !== 'ACTIVE') {
     return NextResponse.json(
       { ok: false, error: 'This account is inactive. Please contact administration.' },
       { status: 403 },
     );
   }
 
-  // Rotate single active session ID for STUDENT and BUYER (PRD v2.2 #17)
-  const admin = createSupabaseAdminClient();
-  const nextSessionId = crypto.randomUUID();
-  if (admin) {
-    await admin
-      .from('profiles')
-      .update({
-        active_session_id:
-          profile.role === 'STUDENT' || profile.role === 'BUYER'
-            ? nextSessionId
-            : profile.active_session_id,
-        last_login_at: new Date().toISOString(),
-      })
-      .eq('id', profile.id);
-  }
+  const profile: ProfileRow = {
+    id: row.id,
+    username: row.username,
+    full_name: row.full_name,
+    role: row.role,
+    status: row.status,
+    email: row.email,
+    phone: row.phone,
+    must_change_password: Boolean(row.must_change_password),
+    active_session_id: row.active_session_id,
+    last_login_at: row.last_login_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
 
-  if (profile.role === 'STUDENT' || profile.role === 'BUYER') {
-    const cookieStore = await cookies();
-    cookieStore.set(SESSION_COOKIE_NAME, nextSessionId, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
-  }
+  await createSessionCookie(profile);
 
   const redirectTo = profile.must_change_password ? '/change-password' : ROLE_HOME[profile.role];
   return NextResponse.json({ ok: true, redirectTo });

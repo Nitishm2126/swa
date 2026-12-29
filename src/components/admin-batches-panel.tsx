@@ -179,8 +179,7 @@ export function AdminBatchesPanel() {
         </div>
         {batches.length === 0 ? (
           <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
-            No batches yet. Connect Supabase and create your first batch above (default timing: 6:00
-            PM – 8:00 PM).
+            No batches yet. Create your first batch above (default timing: 6:00 PM – 8:00 PM).
           </p>
         ) : (
           <div className="overflow-x-auto">

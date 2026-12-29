@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const voidSchema = z.object({
-  reason: z.string().trim().min(3).max(300),
+  reason: z.string().trim().min(5).max(300),
 });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -23,30 +23,20 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const parsed = voidSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message || 'Void reason required.' },
+      { ok: false, error: parsed.error.issues[0]?.message || 'Provide a void reason.' },
       { status: 400 },
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('receipts')
-    .update({
-      voided_at: new Date().toISOString(),
-      void_reason: parsed.data.reason,
-      voided_by: guard.session.userId,
-    })
-    .eq('id', receiptId)
-    .select('*')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
-  }
+  await db
+    .prepare('UPDATE receipts SET voided_at = ?, void_reason = ?, voided_by = ? WHERE id = ?')
+    .bind(nowIso(), parsed.data.reason, guard.session.userId, receiptId)
+    .run();
 
   await recordAuditLog({
     actorId: guard.session.userId,
@@ -56,5 +46,5 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     newValues: { reason: parsed.data.reason },
   });
 
-  return NextResponse.json({ ok: true, receipt: data });
+  return NextResponse.json({ ok: true });
 }

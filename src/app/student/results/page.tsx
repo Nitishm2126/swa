@@ -1,69 +1,43 @@
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 interface ResultRow {
   id: string;
   examination_id: string;
   max_marks: number;
   obtained_marks: number | null;
-  is_absent: boolean;
-  examinations: {
-    title: string;
-    exam_date: string;
-    pass_marks: number | null;
-    is_published: boolean;
-    subjects: { name: string } | null;
-  } | null;
+  is_absent: number;
+  exam_title: string;
+  exam_date: string;
+  subject_name: string;
+  batch_avg: number | null;
 }
 
 export default async function StudentResultsPage() {
   const { userId, profile } = await requireRole(['STUDENT']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let results: ResultRow[] = [];
-  const avgByExam = new Map<string, number>();
-
-  if (supabase) {
-    const { data } = await supabase
-      .from('student_marks')
-      .select(
-        'id, examination_id, max_marks, obtained_marks, is_absent, examinations(title, exam_date, pass_marks, is_published, subjects(name))',
+  if (db) {
+    // Computes anonymized numeric batch average directly inside SQL (never leaks peer names/scores)
+    const res = await db
+      .prepare(
+        `SELECT m.id, m.examination_id, m.max_marks, m.obtained_marks, m.is_absent,
+                e.title AS exam_title, e.exam_date, s.name AS subject_name,
+                (SELECT ROUND(AVG(pm.obtained_marks), 1)
+                 FROM student_marks pm
+                 WHERE pm.examination_id = m.examination_id AND pm.is_absent = 0) AS batch_avg
+         FROM student_marks m
+         JOIN examinations e ON e.id = m.examination_id
+         JOIN subjects s ON s.id = e.subject_id
+         WHERE m.student_id = ? AND m.origin = 'TUITION' AND e.is_published = 1
+         ORDER BY e.exam_date DESC`,
       )
-      .eq('student_id', userId)
-      .eq('origin', 'TUITION')
-      .order('created_at', { ascending: false });
-
-    results = ((data as unknown as ResultRow[] | null) ?? []).filter(
-      (r) => r.examinations?.is_published,
-    );
-
-    // Compute anonymized numeric batch average server-side (never exposes peer names or scores)
-    const examIds = Array.from(new Set(results.map((r) => r.examination_id)));
-    const admin = createSupabaseAdminClient();
-    if (admin && examIds.length > 0) {
-      const { data: peerMarks } = await admin
-        .from('student_marks')
-        .select('examination_id, obtained_marks')
-        .in('examination_id', examIds)
-        .eq('is_absent', false);
-
-      const sums = new Map<string, { total: number; count: number }>();
-      for (const pm of peerMarks ?? []) {
-        if (pm.obtained_marks === null) continue;
-        const cur = sums.get(pm.examination_id) ?? { total: 0, count: 0 };
-        cur.total += Number(pm.obtained_marks);
-        cur.count += 1;
-        sums.set(pm.examination_id, cur);
-      }
-      for (const [examId, s] of sums.entries()) {
-        if (s.count > 0) {
-          avgByExam.set(examId, Math.round((s.total / s.count) * 10) / 10);
-        }
-      }
-    }
+      .bind(userId)
+      .all<ResultRow>();
+    results = res.results ?? [];
   }
 
   return (
@@ -87,32 +61,27 @@ export default async function StudentResultsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-rule)]">
-              {results.map((r) => {
-                const avg = avgByExam.get(r.examination_id);
-                return (
-                  <tr key={r.id}>
-                    <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
-                      {r.examinations?.exam_date ?? '—'}
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="font-medium">{r.examinations?.title ?? '—'}</div>
-                      <div className="text-xs text-[var(--text-muted)]">
-                        {r.examinations?.subjects?.name ?? ''}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 font-mono-num font-semibold">
-                      {r.is_absent ? (
-                        <span className="text-[var(--brand-crimson)]">ABSENT</span>
-                      ) : (
-                        `${r.obtained_marks ?? 0} / ${r.max_marks}`
-                      )}
-                    </td>
-                    <td className="px-5 py-3 font-mono-num text-xs text-[var(--text-secondary)]">
-                      {avg !== undefined ? `${avg} / ${r.max_marks}` : '—'}
-                    </td>
-                  </tr>
-                );
-              })}
+              {results.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
+                    {r.exam_date}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="font-medium">{r.exam_title}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{r.subject_name}</div>
+                  </td>
+                  <td className="px-5 py-3 font-mono-num font-semibold">
+                    {r.is_absent ? (
+                      <span className="text-[var(--brand-crimson)]">ABSENT</span>
+                    ) : (
+                      `${r.obtained_marks ?? 0} / ${r.max_marks}`
+                    )}
+                  </td>
+                  <td className="px-5 py-3 font-mono-num text-xs text-[var(--text-secondary)]">
+                    {r.batch_avg !== null ? `${r.batch_avg} / ${r.max_marks}` : '—'}
+                  </td>
+                </tr>
+              ))}
               {results.length === 0 && (
                 <tr>
                   <td

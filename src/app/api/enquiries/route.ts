@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb, newId } from '@/lib/db/d1';
 import { enquirySchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -7,53 +7,48 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ ok: false, error: 'Invalid JSON request body.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Invalid JSON request.' }, { status: 400 });
   }
 
   const parsed = enquirySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      {
-        ok: false,
-        error: parsed.error.issues[0]?.message || 'Please review your enquiry details.',
-      },
+      { ok: false, error: parsed.error.issues[0]?.message || 'Please check the form fields.' },
       { status: 400 },
     );
   }
 
-  // Silently accept bots filling the hidden honeypot field
-  if (parsed.data.website && parsed.data.website.length > 0) {
-    return NextResponse.json({ ok: true });
-  }
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
+  const db = getDb();
+  if (!db) {
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          'Online enquiry storage is not connected yet (Supabase env missing). Please message us on WhatsApp.',
-      },
+      { ok: false, error: 'Database binding is not configured yet.' },
       { status: 503 },
     );
   }
 
-  const { error } = await supabase.from('enquiries').insert({
-    name: parsed.data.name,
-    phone: parsed.data.phone,
-    grade: parsed.data.grade,
-    board: parsed.data.board,
-    message: parsed.data.message,
-    status: 'NEW',
-  });
-
-  if (error) {
-    console.error(JSON.stringify({ event: 'enquiry_insert_failed', code: error.code }));
+  const id = newId();
+  try {
+    await db
+      .prepare(
+        `INSERT INTO enquiries (id, name, phone, grade, board, message, status)
+         VALUES (?, ?, ?, ?, ?, ?, 'NEW')`,
+      )
+      .bind(
+        id,
+        parsed.data.name,
+        parsed.data.phone,
+        parsed.data.grade,
+        parsed.data.board,
+        parsed.data.message,
+      )
+      .run();
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'enquiry_insert_failed', err: String(err) }));
     return NextResponse.json(
-      { ok: false, error: 'Could not save enquiry right now. Please try WhatsApp.' },
+      { ok: false, error: 'Could not save your enquiry right now. Please try WhatsApp.' },
       { status: 500 },
     );
   }
 
-  return NextResponse.json({ ok: true }, { status: 201 });
+  return NextResponse.json({ ok: true, id }, { status: 201 });
 }

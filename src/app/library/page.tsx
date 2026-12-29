@@ -1,43 +1,43 @@
 import { ContentGuard } from '@/components/content-guard';
 import { PortalShell, type PortalNavItem } from '@/components/portal-shell';
 import { requireRole } from '@/lib/auth/session';
+import { getDb } from '@/lib/db/d1';
 import { buildForensicWatermark } from '@/lib/security/hmac';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const LIBRARY_NAV: PortalNavItem[] = [{ label: 'My Materials', href: '/library', status: 'live' }];
 
 interface LibraryEntitlementRow {
   id: string;
-  source: string;
   expires_at: string;
-  materials: {
-    id: string;
-    title: string;
-    description: string | null;
-    page_count: number | null;
-    preview_note: string | null;
-    subjects: { name: string } | null;
-    material_categories: { name: string } | null;
-  } | null;
+  title: string;
+  description: string | null;
+  page_count: number | null;
+  preview_note: string | null;
+  subject_name: string | null;
+  category_name: string | null;
 }
 
 export default async function BuyerLibraryPage() {
   const { userId, profile } = await requireRole(['BUYER', 'STUDENT', 'ADMIN']);
   const watermark = buildForensicWatermark(profile.full_name, profile.username);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let entitlements: LibraryEntitlementRow[] = [];
-  if (supabase) {
-    const { data } = await supabase
-      .from('material_entitlements')
-      .select(
-        'id, source, expires_at, materials(id, title, description, page_count, preview_note, subjects(name), material_categories(name))',
+  if (db) {
+    const { results } = await db
+      .prepare(
+        `SELECT e.id, e.expires_at, m.title, m.description, m.page_count, m.preview_note,
+                s.name AS subject_name, c.name AS category_name
+         FROM material_entitlements e
+         JOIN materials m ON m.id = e.material_id
+         LEFT JOIN subjects s ON s.id = m.subject_id
+         LEFT JOIN material_categories c ON c.id = m.category_id
+         WHERE e.profile_id = ? AND e.status = 'ACTIVE' AND e.expires_at > ?
+         ORDER BY e.expires_at ASC`,
       )
-      .eq('profile_id', userId)
-      .eq('status', 'ACTIVE')
-      .gt('expires_at', new Date().toISOString())
-      .order('expires_at', { ascending: true });
-    entitlements = (data as unknown as LibraryEntitlementRow[] | null) ?? [];
+      .bind(userId, new Date().toISOString())
+      .all<LibraryEntitlementRow>();
+    entitlements = results ?? [];
   }
 
   return (
@@ -72,28 +72,21 @@ export default async function BuyerLibraryPage() {
                   className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-5"
                 >
                   <p className="font-mono-num text-[11px] uppercase tracking-wide text-[var(--brand-gold)]">
-                    {ent.materials?.material_categories?.name ?? 'Study Material'} &middot;{' '}
-                    {ent.materials?.subjects?.name ?? 'General'}
+                    {ent.category_name ?? 'Study Material'} &middot; {ent.subject_name ?? 'General'}
                   </p>
                   <h2 className="mt-1 font-display text-lg font-semibold text-[var(--text-primary)]">
-                    {ent.materials?.title ?? 'Untitled Material'}
+                    {ent.title}
                   </h2>
-                  {ent.materials?.description && (
-                    <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                      {ent.materials.description}
-                    </p>
+                  {ent.description && (
+                    <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{ent.description}</p>
                   )}
-                  {ent.materials?.preview_note && (
+                  {ent.preview_note && (
                     <p className="mt-2 rounded bg-[var(--bg-subtle)] p-2.5 text-xs text-[var(--text-secondary)]">
-                      {ent.materials.preview_note}
+                      {ent.preview_note}
                     </p>
                   )}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-rule)] pt-3 font-mono-num text-[11px] text-[var(--text-muted)]">
-                    <span>
-                      {ent.materials?.page_count
-                        ? `${ent.materials.page_count} pages`
-                        : 'View-only'}
-                    </span>
+                    <span>{ent.page_count ? `${ent.page_count} pages` : 'View-only'}</span>
                     <span>
                       Valid until{' '}
                       {new Date(ent.expires_at).toLocaleDateString('en-IN', {

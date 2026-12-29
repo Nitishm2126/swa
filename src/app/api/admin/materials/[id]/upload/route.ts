@@ -1,29 +1,40 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getDb, getMaterialsBucket, nowIso } from '@/lib/db/d1';
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB
 
 /**
- * Admin-only PDF upload into the PRIVATE `materials` Supabase Storage bucket.
- * Validates MIME type, PDF magic bytes (`%PDF-`), and size limit.
+ * Admin-only PDF upload into the PRIVATE Cloudflare R2 bucket (`MATERIALS_BUCKET`).
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const { id: materialId } = await context.params;
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const bucket = getMaterialsBucket();
+  if (!bucket) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'Cloudflare R2 (MATERIALS_BUCKET) is not enabled yet. Enable R2 in Cloudflare Dashboard and bind MATERIALS_BUCKET.',
+      },
+      { status: 503 },
+    );
   }
 
-  const { data: material } = await admin
-    .from('materials')
-    .select('id, slug')
-    .eq('id', materialId)
-    .single();
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const { id: materialId } = await context.params;
+  const material = await db
+    .prepare('SELECT id, slug FROM materials WHERE id = ?')
+    .bind(materialId)
+    .first<{ id: string; slug: string }>();
+
   if (!material) {
     return NextResponse.json({ ok: false, error: 'Material not found.' }, { status: 404 });
   }
@@ -62,21 +73,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const objectKey = `pdfs/${material.slug}-${Date.now()}.pdf`;
-  const { error: uploadErr } = await admin.storage
-    .from('materials')
-    .upload(objectKey, buffer, { contentType: 'application/pdf', upsert: false });
+  await bucket.put(objectKey, buffer, {
+    httpMetadata: { contentType: 'application/pdf' },
+  });
 
-  if (uploadErr) {
-    return NextResponse.json({ ok: false, error: uploadErr.message }, { status: 500 });
-  }
-
-  const { error: updErr } = await admin
-    .from('materials')
-    .update({ storage_object_key: objectKey })
-    .eq('id', materialId);
-  if (updErr) {
-    return NextResponse.json({ ok: false, error: updErr.message }, { status: 500 });
-  }
+  await db
+    .prepare('UPDATE materials SET storage_object_key = ?, updated_at = ? WHERE id = ?')
+    .bind(objectKey, nowIso(), materialId)
+    .run();
 
   await recordAuditLog({
     actorId: guard.session.userId,

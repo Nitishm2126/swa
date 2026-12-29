@@ -1,153 +1,145 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { usernameToAuthEmail } from '@/lib/auth/username';
+import { hashPassword } from '@/lib/auth/password';
 import { parseCsv } from '@/lib/csv';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { getDb, newId } from '@/lib/db/d1';
 import { createStudentSchema } from '@/lib/validation';
 
-/**
- * Bulk CSV student importer with dry-run preview.
- * Required columns: username,temp_password,full_name,admission_no,grade,board_code,parent_name,parent_phone
- * Optional columns: email,phone,school_name
- */
+interface ImportBody {
+  csv?: string;
+  dryRun?: boolean;
+}
+
 export async function POST(request: Request) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  let body: { csv?: string; dryRun?: boolean };
+  let body: ImportBody;
   try {
-    body = (await request.json()) as { csv?: string; dryRun?: boolean };
+    body = (await request.json()) as ImportBody;
   } catch {
     return NextResponse.json({ ok: false, error: 'Invalid JSON.' }, { status: 400 });
   }
 
-  const dryRun = body.dryRun !== false;
-  const { rows } = parseCsv(body.csv ?? '');
-  if (rows.length === 0) {
-    return NextResponse.json({ ok: false, error: 'CSV contains no data rows.' }, { status: 400 });
+  if (!body.csv || typeof body.csv !== 'string') {
+    return NextResponse.json({ ok: false, error: 'Paste CSV content first.' }, { status: 400 });
   }
 
-  const validRows: Array<ReturnType<typeof createStudentSchema.parse>> = [];
-  const rowErrors: Array<{ row: number; error: string }> = [];
+  const { rows } = parseCsv(body.csv);
+  if (rows.length === 0) {
+    return NextResponse.json(
+      { ok: false, error: 'No student rows found in CSV.' },
+      { status: 400 },
+    );
+  }
+
+  const preview: Array<{ row: number; username: string; valid: boolean; error?: string }> = [];
+  const validPayloads: Array<ReturnType<typeof createStudentSchema.parse>> = [];
 
   rows.forEach((raw, idx) => {
-    const parsed = createStudentSchema.safeParse({
-      username: raw.username,
-      temp_password: raw.temp_password,
-      full_name: raw.full_name,
-      admission_no: raw.admission_no,
-      grade: raw.grade,
+    const candidate = {
+      username: raw.username ?? '',
+      temp_password: raw.temp_password ?? '',
+      full_name: raw.full_name ?? '',
+      admission_no: raw.admission_no ?? '',
+      grade: raw.grade ?? '',
       board_code: (raw.board_code ?? '').toUpperCase(),
       email: raw.email ?? '',
       phone: raw.phone ?? '',
-      parent_name: raw.parent_name,
-      parent_phone: raw.parent_phone,
+      parent_name: raw.parent_name ?? '',
+      parent_phone: raw.parent_phone ?? '',
       school_name: raw.school_name ?? '',
-      consent_confirmed: (raw.consent_confirmed ?? 'true').toLowerCase() === 'true',
-    });
-
+      consent_confirmed: ['true', 'yes', '1'].includes((raw.consent_confirmed ?? '').toLowerCase()),
+    };
+    const parsed = createStudentSchema.safeParse(candidate);
     if (!parsed.success) {
-      rowErrors.push({
+      preview.push({
         row: idx + 2,
+        username: candidate.username || '(missing)',
+        valid: false,
         error: parsed.error.issues[0]?.message || 'Invalid row',
       });
     } else {
-      validRows.push(parsed.data);
+      preview.push({ row: idx + 2, username: parsed.data.username, valid: true });
+      validPayloads.push(parsed.data);
     }
   });
 
-  if (dryRun || rowErrors.length > 0) {
+  if (body.dryRun !== false) {
     return NextResponse.json({
-      ok: rowErrors.length === 0,
+      ok: true,
       dryRun: true,
-      total: rows.length,
-      validCount: validRows.length,
-      errors: rowErrors,
-      preview: validRows.slice(0, 10).map((r) => ({
-        username: r.username,
-        full_name: r.full_name,
-        admission_no: r.admission_no,
-        grade: r.grade,
-        board_code: r.board_code,
-      })),
+      totalRows: rows.length,
+      validCount: validPayloads.length,
+      errorCount: rows.length - validPayloads.length,
+      preview,
     });
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: boards } = await admin.from('boards').select('id, code');
+  const { results: boards } = await db
+    .prepare('SELECT id, code FROM boards')
+    .all<{ id: string; code: string }>();
   const boardMap = new Map((boards ?? []).map((b) => [b.code, b.id]));
+  const today = new Date().toISOString().slice(0, 10);
 
-  let createdCount = 0;
-  const insertErrors: Array<{ username: string; error: string }> = [];
+  let created = 0;
+  const failures: Array<{ username: string; error: string }> = [];
 
-  for (const row of validRows) {
-    const boardId = boardMap.get(row.board_code);
+  for (const item of validPayloads) {
+    const boardId = boardMap.get(item.board_code);
     if (!boardId) {
-      insertErrors.push({ username: row.username, error: `Unknown board ${row.board_code}` });
+      failures.push({ username: item.username, error: 'Board not found.' });
       continue;
     }
-
-    const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
-      email: usernameToAuthEmail(row.username),
-      password: row.temp_password,
-      email_confirm: true,
-      user_metadata: { username: row.username, full_name: row.full_name, role: 'STUDENT' },
-    });
-
-    if (authErr || !authUser.user) {
-      insertErrors.push({ username: row.username, error: authErr?.message || 'Auth create error' });
-      continue;
+    const profileId = newId();
+    const passwordHash = await hashPassword(item.temp_password);
+    try {
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO profiles (id, username, full_name, password_hash, role, status, email, phone, must_change_password)
+             VALUES (?, ?, ?, ?, 'STUDENT', 'ACTIVE', ?, ?, 1)`,
+          )
+          .bind(
+            profileId,
+            item.username,
+            item.full_name,
+            passwordHash,
+            item.email || null,
+            item.phone || null,
+          ),
+        db
+          .prepare(
+            `INSERT INTO students (profile_id, admission_no, grade, board_id, parent_name, parent_phone, school_name, joined_on)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            profileId,
+            item.admission_no,
+            item.grade,
+            boardId,
+            item.parent_name,
+            item.parent_phone,
+            item.school_name || null,
+            today,
+          ),
+        db
+          .prepare(
+            `INSERT INTO consent_records (id, profile_id, guardian_name, guardian_phone, consent_version, recorded_by)
+             VALUES (?, ?, ?, ?, '1.0', ?)`,
+          )
+          .bind(newId(), profileId, item.parent_name, item.parent_phone, guard.session.userId),
+      ]);
+      created += 1;
+    } catch (err) {
+      failures.push({ username: item.username, error: String(err) });
     }
-
-    const uid = authUser.user.id;
-    const { error: pErr } = await admin.from('profiles').insert({
-      id: uid,
-      username: row.username,
-      full_name: row.full_name,
-      role: 'STUDENT',
-      status: 'ACTIVE',
-      email: row.email || null,
-      phone: row.phone || null,
-      must_change_password: true,
-    });
-
-    if (pErr) {
-      await admin.auth.admin.deleteUser(uid);
-      insertErrors.push({ username: row.username, error: pErr.message });
-      continue;
-    }
-
-    const { error: sErr } = await admin.from('students').insert({
-      profile_id: uid,
-      admission_no: row.admission_no,
-      grade: row.grade,
-      board_id: boardId,
-      parent_name: row.parent_name,
-      parent_phone: row.parent_phone,
-      school_name: row.school_name || null,
-    });
-
-    if (sErr) {
-      await admin.from('profiles').delete().eq('id', uid);
-      await admin.auth.admin.deleteUser(uid);
-      insertErrors.push({ username: row.username, error: sErr.message });
-      continue;
-    }
-
-    await admin.from('consent_records').insert({
-      profile_id: uid,
-      guardian_name: row.parent_name,
-      guardian_phone: row.parent_phone,
-      consent_version: '1.0',
-      recorded_by: guard.session.userId,
-    });
-
-    createdCount += 1;
   }
 
   await recordAuditLog({
@@ -155,12 +147,8 @@ export async function POST(request: Request) {
     action: 'BULK_IMPORT_STUDENTS',
     entityType: 'students',
     entityId: 'csv-import',
-    newValues: { createdCount, failedCount: insertErrors.length },
+    newValues: { created, failed: failures.length },
   });
 
-  return NextResponse.json({
-    ok: insertErrors.length === 0,
-    createdCount,
-    insertErrors,
-  });
+  return NextResponse.json({ ok: true, dryRun: false, created, failures });
 }

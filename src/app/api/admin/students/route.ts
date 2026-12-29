@@ -1,31 +1,42 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { usernameToAuthEmail } from '@/lib/auth/username';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { hashPassword } from '@/lib/auth/password';
+import { getDb, newId } from '@/lib/db/d1';
 import { createStudentSchema } from '@/lib/validation';
 
 export async function GET() {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'Supabase not configured.' }, { status: 503 });
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data, error } = await supabase
-    .from('students')
-    .select(
-      'profile_id, admission_no, grade, parent_name, parent_phone, school_name, joined_on, boards(code), profiles(username, full_name, status, email)',
+  const { results } = await db
+    .prepare(
+      `SELECT s.*, p.username, p.full_name, p.status, p.phone, p.email, b.code AS board_code
+       FROM students s
+       JOIN profiles p ON p.id = s.profile_id
+       JOIN boards b ON b.id = s.board_id
+       ORDER BY s.created_at DESC`,
     )
-    .order('created_at', { ascending: false });
+    .all<Record<string, unknown>>();
 
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-  }
-  return NextResponse.json({ ok: true, students: data });
+  const students = (results ?? []).map((r) => ({
+    ...r,
+    profiles: {
+      username: r.username,
+      full_name: r.full_name,
+      status: r.status,
+      phone: r.phone,
+      email: r.email,
+    },
+    boards: { code: r.board_code },
+  }));
+
+  return NextResponse.json({ ok: true, students });
 }
 
 export async function POST(request: Request) {
@@ -42,103 +53,93 @@ export async function POST(request: Request) {
   const parsed = createStudentSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message || 'Invalid student details.' },
+      { ok: false, error: parsed.error.issues[0]?.message || 'Check student fields.' },
       { status: 400 },
     );
   }
 
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return NextResponse.json(
-      { ok: false, error: 'SUPABASE_SERVICE_ROLE_KEY is required to provision accounts.' },
-      { status: 503 },
-    );
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { data: board } = await admin
-    .from('boards')
-    .select('id')
-    .eq('code', parsed.data.board_code)
-    .single();
+  const board = await db
+    .prepare('SELECT id FROM boards WHERE code = ?')
+    .bind(parsed.data.board_code)
+    .first<{ id: string }>();
   if (!board) {
-    return NextResponse.json(
-      { ok: false, error: 'Board not found. Run seed.sql.' },
-      { status: 400 },
-    );
+    return NextResponse.json({ ok: false, error: 'Board not found.' }, { status: 400 });
   }
 
-  const authEmail = usernameToAuthEmail(parsed.data.username);
-  const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
-    email: authEmail,
-    password: parsed.data.temp_password,
-    email_confirm: true,
-    user_metadata: {
-      username: parsed.data.username,
-      full_name: parsed.data.full_name,
-      role: 'STUDENT',
-    },
-  });
+  const profileId = newId();
+  const passwordHash = await hashPassword(parsed.data.temp_password);
+  const today = new Date().toISOString().slice(0, 10);
 
-  if (authErr || !authUser.user) {
-    return NextResponse.json(
-      { ok: false, error: authErr?.message || 'Could not create auth account.' },
-      { status: 400 },
-    );
-  }
-
-  const uid = authUser.user.id;
-  const { error: profileErr } = await admin.from('profiles').insert({
-    id: uid,
-    username: parsed.data.username,
-    full_name: parsed.data.full_name,
-    role: 'STUDENT',
-    status: 'ACTIVE',
-    email: parsed.data.email || null,
-    phone: parsed.data.phone || null,
-    must_change_password: true,
-  });
-
-  if (profileErr) {
-    await admin.auth.admin.deleteUser(uid);
-    return NextResponse.json({ ok: false, error: profileErr.message }, { status: 400 });
-  }
-
-  const { error: studentErr } = await admin.from('students').insert({
-    profile_id: uid,
-    admission_no: parsed.data.admission_no,
-    grade: parsed.data.grade,
-    board_id: board.id,
-    parent_name: parsed.data.parent_name,
-    parent_phone: parsed.data.parent_phone,
-    school_name: parsed.data.school_name || null,
-  });
-
-  if (studentErr) {
-    await admin.from('profiles').delete().eq('id', uid);
-    await admin.auth.admin.deleteUser(uid);
-    return NextResponse.json({ ok: false, error: studentErr.message }, { status: 400 });
-  }
-
-  await admin.from('consent_records').insert({
-    profile_id: uid,
-    guardian_name: parsed.data.parent_name,
-    guardian_phone: parsed.data.parent_phone,
-    consent_version: '1.0',
-    recorded_by: guard.session.userId,
-  });
+  const statements = [
+    db
+      .prepare(
+        `INSERT INTO profiles (id, username, full_name, password_hash, role, status, email, phone, must_change_password)
+         VALUES (?, ?, ?, ?, 'STUDENT', 'ACTIVE', ?, ?, 1)`,
+      )
+      .bind(
+        profileId,
+        parsed.data.username,
+        parsed.data.full_name,
+        passwordHash,
+        parsed.data.email || null,
+        parsed.data.phone || null,
+      ),
+    db
+      .prepare(
+        `INSERT INTO students (profile_id, admission_no, grade, board_id, parent_name, parent_phone, school_name, joined_on)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        profileId,
+        parsed.data.admission_no,
+        parsed.data.grade,
+        board.id,
+        parsed.data.parent_name,
+        parsed.data.parent_phone,
+        parsed.data.school_name || null,
+        today,
+      ),
+    db
+      .prepare(
+        `INSERT INTO consent_records (id, profile_id, guardian_name, guardian_phone, consent_version, recorded_by)
+         VALUES (?, ?, ?, ?, '1.0', ?)`,
+      )
+      .bind(
+        newId(),
+        profileId,
+        parsed.data.parent_name,
+        parsed.data.parent_phone,
+        guard.session.userId,
+      ),
+  ];
 
   if (parsed.data.batch_id) {
-    await admin.from('batch_enrollments').insert({
-      batch_id: parsed.data.batch_id,
-      student_id: uid,
-    });
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO batch_enrollments (id, batch_id, student_id, joined_at)
+           VALUES (?, ?, ?, ?)`,
+        )
+        .bind(newId(), parsed.data.batch_id, profileId, today),
+    );
+  }
+
+  try {
+    await db.batch(statements);
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
 
   await recordAuditLog({
     actorId: guard.session.userId,
     action: 'CREATE_STUDENT',
     entityType: 'students',
-    entityId: uid,
+    entityId: profileId,
     newValues: {
       username: parsed.data.username,
       admission_no: parsed.data.admission_no,
@@ -147,5 +148,5 @@ export async function POST(request: Request) {
     },
   });
 
-  return NextResponse.json({ ok: true, id: uid, username: parsed.data.username }, { status: 201 });
+  return NextResponse.json({ ok: true, id: profileId }, { status: 201 });
 }

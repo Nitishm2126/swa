@@ -29,7 +29,7 @@ export default function MaterialsPage() {
 
         <div className="mt-6 rounded-md border border-[var(--brand-gold)]/40 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
           <strong>Launch note:</strong> Catalog items below are starter preview listings until live
-          Supabase records are populated. See our{' '}
+          Cloudflare D1 records are populated. See our{' '}
           <Link href="/legal/delivery" className="underline">
             Digital Delivery Policy
           </Link>{' '}

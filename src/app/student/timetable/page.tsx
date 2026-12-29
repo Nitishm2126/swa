@@ -1,7 +1,7 @@
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { requireRole } from '@/lib/auth/session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getDb } from '@/lib/db/d1';
 
 interface SessionRow {
   id: string;
@@ -10,8 +10,8 @@ interface SessionRow {
   room: string | null;
   status: string;
   status_note: string | null;
-  batches: { name: string; schedule_summary: string | null } | null;
-  subjects: { name: string } | null;
+  batch_name: string;
+  subject_name: string;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -23,28 +23,25 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function StudentTimetablePage() {
   const { userId, profile } = await requireRole(['STUDENT']);
-  const supabase = await createSupabaseServerClient();
+  const db = getDb();
 
   let sessions: SessionRow[] = [];
-  if (supabase) {
-    const { data: enrollments } = await supabase
-      .from('batch_enrollments')
-      .select('batch_id')
-      .eq('student_id', userId)
-      .is('left_at', null);
-
-    const batchIds = (enrollments ?? []).map((e) => e.batch_id);
-    if (batchIds.length > 0) {
-      const { data } = await supabase
-        .from('sessions')
-        .select(
-          'id, starts_at, ends_at, room, status, status_note, batches(name, schedule_summary), subjects(name)',
-        )
-        .in('batch_id', batchIds)
-        .order('starts_at', { ascending: false })
-        .limit(40);
-      sessions = (data as unknown as SessionRow[] | null) ?? [];
-    }
+  if (db) {
+    const { results } = await db
+      .prepare(
+        `SELECT s.id, s.starts_at, s.ends_at, s.room, s.status, s.status_note,
+                b.name AS batch_name, sub.name AS subject_name
+         FROM sessions s
+         JOIN batch_enrollments be ON be.batch_id = s.batch_id
+         JOIN batches b ON b.id = s.batch_id
+         JOIN subjects sub ON sub.id = s.subject_id
+         WHERE be.student_id = ? AND be.left_at IS NULL
+         ORDER BY s.starts_at DESC
+         LIMIT 40`,
+      )
+      .bind(userId)
+      .all<SessionRow>();
+    sessions = results ?? [];
   }
 
   return (
@@ -94,8 +91,8 @@ export default async function StudentTimetablePage() {
                     </div>
                   </td>
                   <td className="px-5 py-3">
-                    <div className="font-medium">{s.subjects?.name ?? '—'}</div>
-                    <div className="text-xs text-[var(--text-muted)]">{s.batches?.name ?? ''}</div>
+                    <div className="font-medium">{s.subject_name}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{s.batch_name}</div>
                     {s.status_note && (
                       <div className="mt-0.5 text-xs italic text-[var(--brand-gold)]">
                         {s.status_note}

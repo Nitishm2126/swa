@@ -80,7 +80,7 @@ export const COURSE_OFFERINGS: CourseOffering[] = [
 ];
 
 /**
- * Starter public catalog shown until live Supabase materials are populated.
+ * Starter public catalog shown until live Cloudflare D1 materials are populated.
  * Clearly labeled as illustrative preview items inside the UI.
  */
 export const STARTER_MATERIALS: MaterialCatalogItem[] = [

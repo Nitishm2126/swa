@@ -145,8 +145,8 @@ export function StaffAttendanceRoster() {
       <div className="divide-y divide-[var(--border-rule)] rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
         {roster.length === 0 ? (
           <p className="px-6 py-8 text-sm text-[var(--text-muted)]">
-            No enrolled students found for the selected session. Once Supabase is connected and
-            batches/sessions exist, tap Present / Absent right here.
+            No enrolled students found for the selected session. Once batches/sessions exist, tap
+            Present / Absent right here.
           </p>
         ) : (
           roster.map((row) => (
