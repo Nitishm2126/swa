@@ -1,6 +1,7 @@
 import { ContentGuard } from '@/components/content-guard';
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
+import { StudentQuizzesPanel } from '@/components/student-quizzes-panel';
 import { requireRole } from '@/lib/auth/session';
 import { buildForensicWatermark } from '@/lib/security/hmac';
 
@@ -18,10 +19,7 @@ export default async function StudentQuizzesPage() {
       navItems={STUDENT_NAV}
     >
       <ContentGuard watermarkText={watermark}>
-        <div className="p-6 text-sm text-[var(--text-secondary)]">
-          Assigned quizzes appear here when published by your teachers. Correct answers stay hidden
-          per quiz policy (default: revealed after the deadline).
-        </div>
+        <StudentQuizzesPanel />
       </ContentGuard>
     </PortalShell>
   );

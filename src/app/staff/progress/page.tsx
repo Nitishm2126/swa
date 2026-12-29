@@ -1,5 +1,6 @@
 import { PortalShell } from '@/components/portal-shell';
 import { STAFF_NAV } from '@/components/staff-nav';
+import { StaffProgressPanel } from '@/components/staff-progress-panel';
 import { requireRole } from '@/lib/auth/session';
 
 export default async function StaffProgressPage() {
@@ -14,9 +15,7 @@ export default async function StaffProgressPage() {
       subtitle="Log topics covered, syllabus completion percentage, homework, and lesson remarks."
       navItems={STAFF_NAV}
     >
-      <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
-        Live API wired: <code className="font-mono-num">GET/POST /api/staff/progress</code>.
-      </div>
+      <StaffProgressPanel />
     </PortalShell>
   );
 }
