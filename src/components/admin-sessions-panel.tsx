@@ -41,6 +41,7 @@ export function AdminSessionsPanel() {
     return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
   });
   const [room, setRoom] = useState('Room A');
+  const [repeatWeeks, setRepeatWeeks] = useState(1);
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,14 +91,24 @@ export function AdminSessionsPanel() {
         starts_at: new Date(startsAt).toISOString(),
         ends_at: new Date(endsAt).toISOString(),
         room,
+        repeat_weeks: repeatWeeks,
       }),
     });
-    const data = (await res.json()) as { ok?: boolean; error?: string };
+    const data = (await res.json()) as {
+      ok?: boolean;
+      error?: string;
+      createdCount?: number;
+      skippedWeeks?: number[];
+    };
     if (!res.ok) {
       setError(data.error || 'Could not schedule session.');
       return;
     }
-    setNotice('Class session scheduled (no staff/room conflicts).');
+    const count = data.createdCount ?? 1;
+    const skipped = data.skippedWeeks?.length
+      ? ` (skipped conflicting week(s): ${data.skippedWeeks.join(', ')})`
+      : '';
+    setNotice(`Scheduled ${count} class session(s)${skipped}.`);
     await loadAll();
   }
 
@@ -180,7 +191,7 @@ export function AdminSessionsPanel() {
             ))}
           </select>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-4">
           <input
             type="datetime-local"
             required
@@ -201,6 +212,18 @@ export function AdminSessionsPanel() {
             placeholder="Room (e.g., Room A)"
             className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
           />
+          <select
+            value={repeatWeeks}
+            onChange={(e) => setRepeatWeeks(Number(e.target.value))}
+            aria-label="Repeat weekly"
+            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+          >
+            <option value={1}>Single session</option>
+            <option value={4}>Repeat weekly (4 wks)</option>
+            <option value={8}>Repeat weekly (8 wks)</option>
+            <option value={12}>Repeat weekly (12 wks)</option>
+            <option value={16}>Repeat weekly (16 wks)</option>
+          </select>
         </div>
         <button
           type="submit"

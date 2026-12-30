@@ -13,6 +13,7 @@ interface SchoolMarkRow {
   max_marks: number;
   obtained_marks: number | null;
   verification_status: string;
+  proof_storage_key: string | null;
   created_at: string;
   examinations: {
     title: string;
@@ -100,6 +101,25 @@ export function StudentSchoolMarksPanel() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleProofUpload(markId: string, file: File | undefined) {
+    if (!file) return;
+    setNotice(null);
+    setError(null);
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`/api/student/school-marks/${markId}/proof`, {
+      method: 'POST',
+      body: form,
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok) {
+      setError(data.error || 'Could not upload report-card proof.');
+      return;
+    }
+    setNotice('Report-card proof uploaded securely.');
+    await loadAll();
   }
 
   async function handleCorrectionSubmit(event: FormEvent<HTMLFormElement>) {
@@ -257,8 +277,28 @@ export function StudentSchoolMarksPanel() {
                       {m.verification_status}
                     </span>
                   </td>
-                  <td className="px-5 py-3">
-                    {m.verification_status === 'APPROVED' ? (
+                  <td className="flex flex-wrap items-center gap-2 px-5 py-3">
+                    {m.proof_storage_key ? (
+                      <a
+                        href={`/api/student/school-marks/${m.id}/proof`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded border border-[var(--brand-blue)]/40 px-2.5 py-1 text-xs font-medium text-[var(--brand-blue)] hover:bg-[var(--brand-blue-soft)]"
+                      >
+                        View Proof
+                      </a>
+                    ) : (
+                      <label className="cursor-pointer rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]">
+                        Upload Proof
+                        <input
+                          type="file"
+                          accept="application/pdf,image/png,image/jpeg"
+                          className="hidden"
+                          onChange={(e) => void handleProofUpload(m.id, e.target.files?.[0])}
+                        />
+                      </label>
+                    )}
+                    {m.verification_status === 'APPROVED' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -270,8 +310,6 @@ export function StudentSchoolMarksPanel() {
                       >
                         Request Correction
                       </button>
-                    ) : (
-                      <span className="text-xs text-[var(--text-muted)]">—</span>
                     )}
                   </td>
                 </tr>

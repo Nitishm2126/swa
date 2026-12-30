@@ -27,6 +27,16 @@ interface EntitlementRow {
 export function AdminMaterialsPanel() {
   const [materials, setMaterials] = useState<MaterialRow[]>([]);
   const [entitlements, setEntitlements] = useState<EntitlementRow[]>([]);
+  const [views, setViews] = useState<
+    Array<{
+      id: string;
+      page_number: number;
+      viewed_at: string;
+      material_title: string;
+      username: string;
+      full_name: string;
+    }>
+  >([]);
 
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
@@ -44,17 +54,20 @@ export function AdminMaterialsPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [mRes, eRes] = await Promise.all([
+    const [mRes, eRes, vRes] = await Promise.all([
       fetch('/api/admin/materials'),
       fetch('/api/admin/entitlements'),
+      fetch('/api/admin/materials/views'),
     ]);
     const mJson = (await mRes.json()) as { ok?: boolean; materials?: MaterialRow[] };
     const eJson = (await eRes.json()) as { ok?: boolean; entitlements?: EntitlementRow[] };
+    const vJson = (await vRes.json()) as { ok?: boolean; views?: typeof views };
     if (mJson.ok && mJson.materials) {
       setMaterials(mJson.materials);
       if (!grantMaterialId && mJson.materials[0]) setGrantMaterialId(mJson.materials[0].id);
     }
     if (eJson.ok && eJson.entitlements) setEntitlements(eJson.entitlements);
+    if (vJson.ok && vJson.views) setViews(vJson.views);
   }, [grantMaterialId]);
 
   useEffect(() => {
@@ -398,6 +411,48 @@ export function AdminMaterialsPanel() {
                     className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
                   >
                     No entitlements granted yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <div className="border-b border-[var(--border-rule)] px-6 py-4">
+          <h2 className="font-display text-lg font-semibold">
+            Recent Reader Activity ({views.length})
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] uppercase text-[var(--text-muted)]">
+              <tr>
+                <th className="px-5 py-3">Time (IST)</th>
+                <th className="px-5 py-3">Viewer</th>
+                <th className="px-5 py-3">Material</th>
+                <th className="px-5 py-3">Page</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-rule)]">
+              {views.map((v) => (
+                <tr key={v.id}>
+                  <td className="px-5 py-2.5 font-mono-num text-[var(--text-muted)]">
+                    {new Date(v.viewed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  </td>
+                  <td className="px-5 py-2.5">
+                    {v.full_name}{' '}
+                    <span className="font-mono-num text-[var(--text-muted)]">(@{v.username})</span>
+                  </td>
+                  <td className="px-5 py-2.5">{v.material_title}</td>
+                  <td className="px-5 py-2.5 font-mono-num">p. {v.page_number}</td>
+                </tr>
+              ))}
+              {views.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-5 py-5 text-center text-[var(--text-muted)]">
+                    No material views logged yet.
                   </td>
                 </tr>
               )}

@@ -29,7 +29,7 @@ export async function GET() {
   const [marksRes, subjectsRes] = await Promise.all([
     db
       .prepare(
-        `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
+        `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.proof_storage_key, m.created_at,
                 e.title AS exam_title, e.exam_date, s.name AS subject_name
          FROM student_marks m
          JOIN examinations e ON e.id = m.examination_id
@@ -47,6 +47,7 @@ export async function GET() {
     max_marks: r.max_marks,
     obtained_marks: r.obtained_marks,
     verification_status: r.verification_status,
+    proof_storage_key: r.proof_storage_key ?? null,
     created_at: r.created_at,
     examinations: {
       title: r.exam_title,

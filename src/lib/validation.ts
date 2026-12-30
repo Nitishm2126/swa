@@ -105,6 +105,7 @@ export const createSessionSchema = z.object({
   starts_at: z.string().min(10),
   ends_at: z.string().min(10),
   room: z.string().trim().max(60).optional().or(z.literal('')),
+  repeat_weeks: z.coerce.number().int().min(1).max(16).default(1),
 });
 
 export const updateEnquirySchema = z.object({

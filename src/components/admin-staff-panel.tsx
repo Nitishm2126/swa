@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface StaffRow {
   profile_id: string;
@@ -35,6 +35,21 @@ export function AdminStaffPanel() {
   const [subjectId, setSubjectId] = useState('');
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const filteredStaff = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return staffList.filter((s) => {
+      if (statusFilter !== 'ALL' && s.profiles?.status !== statusFilter) return false;
+      if (q) {
+        const hay =
+          `${s.profiles?.full_name ?? ''} ${s.profiles?.username ?? ''} ${s.specialization ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [staffList, search, statusFilter]);
 
   const loadData = useCallback(async () => {
     const [sRes, oRes] = await Promise.all([
@@ -212,11 +227,32 @@ export function AdminStaffPanel() {
       </form>
 
       <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
-        <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">Faculty ({staffList.length})</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] px-6 py-4">
+          <h2 className="font-display text-lg font-semibold">
+            Faculty ({filteredStaff.length} / {staffList.length})
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search faculty..."
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs sm:w-48"
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs"
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
         </div>
-        {staffList.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-[var(--text-muted)]">No faculty members yet.</p>
+        {filteredStaff.length === 0 ? (
+          <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
+            No faculty members match the current filter.
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -231,7 +267,7 @@ export function AdminStaffPanel() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
-                {staffList.map((s) => (
+                {filteredStaff.map((s) => (
                   <tr key={s.profile_id}>
                     <td className="px-5 py-3 font-medium">{s.profiles?.full_name}</td>
                     <td className="px-5 py-3 font-mono-num text-xs">@{s.profiles?.username}</td>

@@ -320,6 +320,62 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Faculty & Results Standards Spotlight */}
+      <section className="border-y border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--brand-crimson)]">
+              Faculty &amp; Outcomes
+            </p>
+            <h2 className="mt-1.5 font-display text-3xl font-extrabold text-[var(--text-primary)] sm:text-4xl">
+              Led by dedicated subject mentors in Ambattur
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Every cohort is mentored closely from daily homework checks to pre-board paper
+              reviews, keeping parents informed through transparent, verified records.
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {[
+              {
+                badge: 'Founder & Lead Mentor',
+                title: ACADEMY.founder,
+                detail:
+                  'Guides curriculum pacing, weekly test schedules, and individual doubt-clearing sessions across Matric and CBSE batches.',
+              },
+              {
+                badge: 'Assessment Discipline',
+                title: 'Weekly Chapter Tests',
+                detail:
+                  'Structured timed papers and MCQ quizzes with answer-key walkthroughs and verified school-mark tracking.',
+              },
+              {
+                badge: 'Batch Focus',
+                title: 'Separate Board Tracks',
+                detail:
+                  'Dedicated 9th–10th CBSE, 9th–10th Matric, 11th–12th Matric, and 7th–8th Maths foundation cohorts.',
+              },
+            ].map((card) => (
+              <article
+                key={card.title}
+                className="rounded-2xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-6"
+              >
+                <span className="inline-block rounded-md bg-[var(--brand-gold-soft)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[var(--brand-gold)]">
+                  {card.badge}
+                </span>
+                <h3 className="mt-3 font-display text-xl font-extrabold text-[var(--text-primary)]">
+                  {card.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {card.detail}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Featured E-Materials Showcase */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
