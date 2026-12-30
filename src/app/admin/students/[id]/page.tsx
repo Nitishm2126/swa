@@ -43,14 +43,14 @@ export default async function AdminStudent360Page({ params }: { params: Promise<
   const [enrollmentsRes, attRes, marksRes, quizRes, feesRes, matRes] = await Promise.all([
     db
       .prepare(
-        `SELECT b.name, b.code, be.enrolled_at, be.left_at
+        `SELECT b.name, b.code, be.joined_at, be.left_at
          FROM batch_enrollments be
          JOIN batches b ON b.id = be.batch_id
          WHERE be.student_id = ?
-         ORDER BY be.enrolled_at DESC`,
+         ORDER BY be.joined_at DESC`,
       )
       .bind(id)
-      .all<{ name: string; code: string; enrolled_at: string; left_at: string | null }>(),
+      .all<{ name: string; code: string; joined_at: string; left_at: string | null }>(),
     db
       .prepare('SELECT status FROM attendance_records WHERE student_id = ?')
       .bind(id)
