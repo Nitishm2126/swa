@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { canAccessBatch } from '@/lib/auth/staff-scope';
 import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
@@ -32,6 +33,16 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .first<{ id: string; title: string; max_marks: number; batch_id: string | null }>();
   if (!exam) {
     return NextResponse.json({ ok: false, error: 'Exam not found.' }, { status: 404 });
+  }
+
+  const allowedGet = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    exam.batch_id,
+  );
+  if (!allowedGet) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const [marksRes, rosterRes] = await Promise.all([
@@ -106,11 +117,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const exam = await db
-    .prepare('SELECT id, max_marks FROM examinations WHERE id = ?')
+    .prepare('SELECT id, max_marks, batch_id FROM examinations WHERE id = ?')
     .bind(examId)
-    .first<{ id: string; max_marks: number }>();
+    .first<{ id: string; max_marks: number; batch_id: string | null }>();
   if (!exam) {
     return NextResponse.json({ ok: false, error: 'Exam not found.' }, { status: 404 });
+  }
+
+  const allowedPost = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    exam.batch_id,
+  );
+  if (!allowedPost) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const now = nowIso();

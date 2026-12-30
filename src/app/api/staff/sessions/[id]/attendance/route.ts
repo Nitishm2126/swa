@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { canAccessBatch } from '@/lib/auth/staff-scope';
 import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { saveAttendanceRosterSchema } from '@/lib/validation';
 
@@ -28,6 +29,16 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
   if (!sessionRow) {
     return NextResponse.json({ ok: false, error: 'Session not found.' }, { status: 404 });
+  }
+
+  const allowedGet = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    String(sessionRow.batch_id),
+  );
+  if (!allowedGet) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const [rosterRes, attRes] = await Promise.all([
@@ -108,6 +119,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   if (!sessionRow) {
     return NextResponse.json({ ok: false, error: 'Session not found.' }, { status: 404 });
+  }
+
+  const allowedPost = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    sessionRow.batch_id,
+  );
+  if (!allowedPost) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const now = nowIso();

@@ -89,6 +89,38 @@ export function AdminStaffPanel() {
     await loadData();
   }
 
+  async function manageStaff(
+    profileId: string,
+    action: 'DEACTIVATE' | 'REACTIVATE' | 'RESET_PASSWORD',
+  ) {
+    setStatus(null);
+    setError(null);
+    let payload: Record<string, unknown> = { action, profile_id: profileId };
+    if (action === 'RESET_PASSWORD') {
+      const tempPassword = window.prompt('Enter new one-time temporary password (min 6 chars):');
+      if (!tempPassword) return;
+      payload = { ...payload, temp_password: tempPassword };
+    }
+    const res = await fetch('/api/admin/users', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok) {
+      setError(data.error || 'Action failed.');
+      return;
+    }
+    setStatus(
+      action === 'DEACTIVATE'
+        ? 'Staff account deactivated and active sessions revoked.'
+        : action === 'REACTIVATE'
+          ? 'Staff account reactivated.'
+          : 'Temporary password reset (forced change on next login).',
+    );
+    await loadData();
+  }
+
   return (
     <div className="space-y-8">
       <form
@@ -195,6 +227,7 @@ export function AdminStaffPanel() {
                   <th className="px-5 py-3">Phone</th>
                   <th className="px-5 py-3">Specialization</th>
                   <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
@@ -205,6 +238,32 @@ export function AdminStaffPanel() {
                     <td className="px-5 py-3 font-mono-num text-xs">{s.profiles?.phone ?? '—'}</td>
                     <td className="px-5 py-3 text-xs">{s.specialization ?? '—'}</td>
                     <td className="px-5 py-3 font-mono-num text-xs">{s.profiles?.status}</td>
+                    <td className="flex flex-wrap gap-1.5 px-5 py-3">
+                      <button
+                        type="button"
+                        onClick={() => void manageStaff(s.profile_id, 'RESET_PASSWORD')}
+                        className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] font-medium"
+                      >
+                        Reset PW
+                      </button>
+                      {s.profiles?.status === 'ACTIVE' ? (
+                        <button
+                          type="button"
+                          onClick={() => void manageStaff(s.profile_id, 'DEACTIVATE')}
+                          className="rounded border border-[var(--brand-crimson)]/40 px-2 py-1 text-[11px] font-medium text-[var(--brand-crimson)]"
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void manageStaff(s.profile_id, 'REACTIVATE')}
+                          className="rounded border border-[var(--status-ok)]/40 px-2 py-1 text-[11px] font-medium text-[var(--status-ok)]"
+                        >
+                          Reactivate
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

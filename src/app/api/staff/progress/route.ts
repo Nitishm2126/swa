@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { canAccessBatch } from '@/lib/auth/staff-scope';
 import { getDb, newId } from '@/lib/db/d1';
 import { createProgressSchema } from '@/lib/validation';
 
@@ -13,17 +14,30 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { results } = await db
-    .prepare(
-      `SELECT p.*, b.name AS batch_name, b.code AS batch_code, s.name AS subject_name
-       FROM progress_updates p
-       JOIN batches b ON b.id = p.batch_id
-       JOIN subjects s ON s.id = p.subject_id
-       ORDER BY p.taught_on DESC
-       LIMIT 50`,
-    )
-    .all<Record<string, unknown>>();
+  const isAdmin = guard.session.profile.role === 'ADMIN';
+  const stmt = isAdmin
+    ? db.prepare(
+        `SELECT p.*, b.name AS batch_name, b.code AS batch_code, s.name AS subject_name
+         FROM progress_updates p
+         JOIN batches b ON b.id = p.batch_id
+         JOIN subjects s ON s.id = p.subject_id
+         ORDER BY p.taught_on DESC
+         LIMIT 50`,
+      )
+    : db
+        .prepare(
+          `SELECT DISTINCT p.*, b.name AS batch_name, b.code AS batch_code, s.name AS subject_name
+           FROM progress_updates p
+           JOIN batches b ON b.id = p.batch_id
+           JOIN subjects s ON s.id = p.subject_id
+           JOIN staff_assignments sa ON sa.batch_id = p.batch_id AND sa.assigned_until IS NULL
+           WHERE sa.staff_id = ?
+           ORDER BY p.taught_on DESC
+           LIMIT 50`,
+        )
+        .bind(guard.session.userId);
 
+  const { results } = await stmt.all<Record<string, unknown>>();
   const updates = (results ?? []).map((r) => ({
     ...r,
     batches: { name: r.batch_name, code: r.batch_code },
@@ -55,6 +69,16 @@ export async function POST(request: Request) {
   const db = getDb();
   if (!db) {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const allowed = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    parsed.data.batch_id,
+  );
+  if (!allowed) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const id = newId();

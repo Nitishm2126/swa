@@ -8,4 +8,5 @@ export const STAFF_NAV: PortalNavItem[] = [
   { label: 'Tuition Marks', href: '/staff/marks', status: 'live' },
   { label: 'Verify School Marks', href: '/staff/verify', status: 'live' },
   { label: 'Quizzes', href: '/staff/quizzes', status: 'live' },
+  { label: 'Announcements', href: '/staff/announcements', status: 'live' },
 ];

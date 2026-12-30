@@ -4,6 +4,7 @@ import type { ProfileRow } from '@/lib/database.types';
 import { verifyPassword } from '@/lib/auth/password';
 import { createSessionCookie } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/d1';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { loginSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -21,6 +22,10 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`login:${ip}:${parsed.data.username}`, 10, 900);
+  if (!rl.ok) return rl.response;
 
   const db = getDb();
   if (!db) {

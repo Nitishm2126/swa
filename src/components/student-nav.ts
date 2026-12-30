@@ -9,4 +9,5 @@ export const STUDENT_NAV: PortalNavItem[] = [
   { label: 'Online Quizzes', href: '/student/quizzes', status: 'live' },
   { label: 'Study Materials', href: '/student/materials', status: 'live' },
   { label: 'Fees & Receipts', href: '/student/fees', status: 'live' },
+  { label: 'Announcements', href: '/student/announcements', status: 'live' },
 ];
