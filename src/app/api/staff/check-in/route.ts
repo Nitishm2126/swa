@@ -4,11 +4,15 @@ import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
 import { getDb, getQrHmacSecret, newId, nowIso } from '@/lib/db/d1';
 import { verifyRotatingQrToken } from '@/lib/security/hmac';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 import { qrCheckInSchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
   const guard = await requireApiRole(['STAFF', 'ADMIN']);
   if (!guard.ok) return guard.response;
+
+  const rl = await checkRateLimit(`checkin:${guard.session.userId}`, 20, 900);
+  if (!rl.ok) return rl.response;
 
   let body: unknown;
   try {

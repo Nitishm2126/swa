@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/api-guard';
 import { getDb, newId, nowIso } from '@/lib/db/d1';
+import { checkRateLimit } from '@/lib/security/rate-limit';
 import { createRazorpayOrder, getRazorpayConfig } from '@/lib/security/razorpay';
 import { z } from 'zod';
 
@@ -16,6 +17,9 @@ const createOrderSchema = z
 export async function POST(request: Request) {
   const guard = await requireApiRole(['BUYER', 'STUDENT']);
   if (!guard.ok) return guard.response;
+
+  const rl = await checkRateLimit(`rzp-order:${guard.session.userId}`, 10, 900);
+  if (!rl.ok) return rl.response;
 
   const rzp = getRazorpayConfig();
   if (!rzp) {

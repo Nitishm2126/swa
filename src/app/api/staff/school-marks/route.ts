@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { canAccessStudent } from '@/lib/auth/staff-scope';
 import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
@@ -19,20 +20,38 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { results } = await db
-    .prepare(
-      `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
-              e.title AS exam_title, e.exam_date, s.name AS subject_name,
-              st.admission_no, p.full_name AS student_name
-       FROM student_marks m
-       JOIN examinations e ON e.id = m.examination_id
-       JOIN subjects s ON s.id = e.subject_id
-       JOIN students st ON st.profile_id = m.student_id
-       JOIN profiles p ON p.id = m.student_id
-       WHERE m.origin = 'SCHOOL' AND m.verification_status = 'PENDING'
-       ORDER BY m.created_at ASC`,
-    )
-    .all<Record<string, unknown>>();
+  const isAdmin = guard.session.profile.role === 'ADMIN';
+  const stmt = isAdmin
+    ? db.prepare(
+        `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
+                e.title AS exam_title, e.exam_date, s.name AS subject_name,
+                st.admission_no, p.full_name AS student_name
+         FROM student_marks m
+         JOIN examinations e ON e.id = m.examination_id
+         JOIN subjects s ON s.id = e.subject_id
+         JOIN students st ON st.profile_id = m.student_id
+         JOIN profiles p ON p.id = m.student_id
+         WHERE m.origin = 'SCHOOL' AND m.verification_status = 'PENDING'
+         ORDER BY m.created_at ASC`,
+      )
+    : db
+        .prepare(
+          `SELECT DISTINCT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
+                  e.title AS exam_title, e.exam_date, s.name AS subject_name,
+                  st.admission_no, p.full_name AS student_name
+           FROM student_marks m
+           JOIN examinations e ON e.id = m.examination_id
+           JOIN subjects s ON s.id = e.subject_id
+           JOIN students st ON st.profile_id = m.student_id
+           JOIN profiles p ON p.id = m.student_id
+           JOIN batch_enrollments be ON be.student_id = m.student_id AND be.left_at IS NULL
+           JOIN staff_assignments sa ON sa.batch_id = be.batch_id AND sa.assigned_until IS NULL
+           WHERE m.origin = 'SCHOOL' AND m.verification_status = 'PENDING' AND sa.staff_id = ?
+           ORDER BY m.created_at ASC`,
+        )
+        .bind(guard.session.userId);
+
+  const { results } = await stmt.all<Record<string, unknown>>();
 
   const pending = (results ?? []).map((r) => ({
     id: r.id,
@@ -76,6 +95,26 @@ export async function POST(request: Request) {
   const db = getDb();
   if (!db) {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const markRow = await db
+    .prepare('SELECT id, student_id FROM student_marks WHERE id = ?')
+    .bind(parsed.data.mark_id)
+    .first<{ id: string; student_id: string }>();
+  if (!markRow) {
+    return NextResponse.json({ ok: false, error: 'Mark record not found.' }, { status: 404 });
+  }
+  const allowed = await canAccessStudent(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    markRow.student_id,
+  );
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'Student is not in your assigned batch.' },
+      { status: 403 },
+    );
   }
 
   await db.batch([

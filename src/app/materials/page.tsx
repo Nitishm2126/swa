@@ -2,13 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Clock, LockKeyhole, MessageCircle } from 'lucide-react';
 import { PublicShell } from '@/components/public-shell';
-import { STARTER_MATERIALS, buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
+import { buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
+import { getPublicMaterials } from '@/lib/db/public-materials';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Study Materials',
 };
 
-export default function MaterialsPage() {
+export default async function MaterialsPage() {
+  const { items: materials, isLiveCatalog } = await getPublicMaterials();
+
   return (
     <PublicShell>
       <section className="relative overflow-hidden border-b border-[var(--border-rule)] bg-[#081529] text-white">
@@ -39,8 +44,11 @@ export default function MaterialsPage() {
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="rounded-xl border border-[var(--brand-gold)]/35 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
-          <strong>Launch note:</strong> Catalog items below are preview listings from Skill Wings
-          Academy. Review our{' '}
+          <strong>{isLiveCatalog ? 'How access works:' : 'Launch note:'}</strong>{' '}
+          {isLiveCatalog
+            ? 'All listed study materials are published by Skill Wings Academy and delivered inside our watermarked view-only reader.'
+            : 'Catalog items below are preview listings from Skill Wings Academy.'}{' '}
+          Review our{' '}
           <Link href="/legal/delivery" className="font-semibold underline">
             Digital Delivery Policy
           </Link>{' '}
@@ -52,7 +60,7 @@ export default function MaterialsPage() {
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {STARTER_MATERIALS.map((item) => (
+          {materials.map((item) => (
             <article
               key={item.id}
               className="surface-card surface-card-interactive flex flex-col rounded-2xl p-6"

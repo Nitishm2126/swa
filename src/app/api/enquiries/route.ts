@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, newId } from '@/lib/db/d1';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import { enquirySchema } from '@/lib/validation';
 
 export async function POST(request: Request) {
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
+
+  const ip = getClientIp(request);
+  const rl = await checkRateLimit(`enquiry:${ip}`, 5, 3600);
+  if (!rl.ok) return rl.response;
 
   const id = newId();
   try {

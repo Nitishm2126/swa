@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
+import { canAccessBatch } from '@/lib/auth/staff-scope';
 import { getDb, newId } from '@/lib/db/d1';
 import { z } from 'zod';
 
@@ -25,14 +26,27 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const { results } = await db
-    .prepare(
-      `SELECT q.*, s.name AS subject_name
-       FROM quizzes q
-       JOIN subjects s ON s.id = q.subject_id
-       ORDER BY q.created_at DESC`,
-    )
-    .all<Record<string, unknown>>();
+  const isAdmin = guard.session.profile.role === 'ADMIN';
+  const stmt = isAdmin
+    ? db.prepare(
+        `SELECT q.*, s.name AS subject_name
+         FROM quizzes q
+         JOIN subjects s ON s.id = q.subject_id
+         ORDER BY q.created_at DESC`,
+      )
+    : db
+        .prepare(
+          `SELECT DISTINCT q.*, s.name AS subject_name
+           FROM quizzes q
+           JOIN subjects s ON s.id = q.subject_id
+           LEFT JOIN quiz_assignments qa ON qa.quiz_id = q.id
+           LEFT JOIN staff_assignments sa ON sa.batch_id = qa.batch_id AND sa.assigned_until IS NULL
+           WHERE q.created_by = ? OR sa.staff_id = ?
+           ORDER BY q.created_at DESC`,
+        )
+        .bind(guard.session.userId, guard.session.userId);
+
+  const { results } = await stmt.all<Record<string, unknown>>();
 
   const quizzes = (results ?? []).map((r) => ({
     ...r,
@@ -65,6 +79,16 @@ export async function POST(request: Request) {
   const db = getDb();
   if (!db) {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const allowed = await canAccessBatch(
+    db,
+    guard.session.userId,
+    guard.session.profile.role,
+    parsed.data.batch_id,
+  );
+  if (!allowed) {
+    return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
   const id = newId();

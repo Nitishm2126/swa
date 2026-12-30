@@ -31,6 +31,17 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
+  const quiz = await db
+    .prepare('SELECT id, created_by FROM quizzes WHERE id = ?')
+    .bind(quizId)
+    .first<{ id: string; created_by: string }>();
+  if (!quiz) {
+    return NextResponse.json({ ok: false, error: 'Quiz not found.' }, { status: 404 });
+  }
+  if (guard.session.profile.role !== 'ADMIN' && quiz.created_by !== guard.session.userId) {
+    return NextResponse.json({ ok: false, error: 'Forbidden.' }, { status: 403 });
+  }
+
   const [qRes, optRes] = await Promise.all([
     db
       .prepare(
@@ -97,6 +108,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const db = getDb();
   if (!db) {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const quiz = await db
+    .prepare('SELECT id, created_by FROM quizzes WHERE id = ?')
+    .bind(quizId)
+    .first<{ id: string; created_by: string }>();
+  if (!quiz) {
+    return NextResponse.json({ ok: false, error: 'Quiz not found.' }, { status: 404 });
+  }
+  if (guard.session.profile.role !== 'ADMIN' && quiz.created_by !== guard.session.userId) {
+    return NextResponse.json({ ok: false, error: 'Forbidden.' }, { status: 403 });
   }
 
   const countRow = await db

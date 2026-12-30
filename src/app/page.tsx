@@ -15,15 +15,14 @@ import {
 import { BrandSeal } from '@/components/brand-seal';
 import { EnquiryForm } from '@/components/enquiry-form';
 import { PublicShell } from '@/components/public-shell';
-import {
-  ACADEMY,
-  COURSE_OFFERINGS,
-  STARTER_MATERIALS,
-  buildWhatsAppUrl,
-  formatINRFromPaise,
-} from '@/lib/constants';
+import { ACADEMY, COURSE_OFFERINGS, buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
+import { getPublicMaterials } from '@/lib/db/public-materials';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const { items: publicMaterials } = await getPublicMaterials();
+  const featuredMaterials = publicMaterials.slice(0, 4);
   const enquiryWa = buildWhatsAppUrl(
     'Hi, I would like to enquire about tuition batches at Skill Wings Academy.',
   );
@@ -342,7 +341,7 @@ export default function HomePage() {
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STARTER_MATERIALS.map((item) => (
+          {featuredMaterials.map((item) => (
             <article
               key={item.id}
               className="surface-card surface-card-interactive flex flex-col rounded-2xl p-5"

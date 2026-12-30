@@ -42,6 +42,11 @@ export function StudentSchoolMarksPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [correctionMarkId, setCorrectionMarkId] = useState<string | null>(null);
+  const [requestedMarks, setRequestedMarks] = useState('');
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [submittingCorrection, setSubmittingCorrection] = useState(false);
+
   const loadAll = useCallback(async () => {
     const res = await fetch('/api/student/school-marks');
     const data = (await res.json()) as {
@@ -94,6 +99,39 @@ export function StudentSchoolMarksPanel() {
       setError('Network error while submitting school mark.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleCorrectionSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!correctionMarkId) return;
+    setSubmittingCorrection(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/student/school-marks/correction', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mark_id: correctionMarkId,
+          requested_marks: Number(requestedMarks),
+          reason: correctionReason.trim(),
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not submit correction request.');
+        return;
+      }
+      setNotice('Correction request sent to your teacher for review.');
+      setCorrectionMarkId(null);
+      setRequestedMarks('');
+      setCorrectionReason('');
+      await loadAll();
+    } catch {
+      setError('Network error while submitting correction request.');
+    } finally {
+      setSubmittingCorrection(false);
     }
   }
 
@@ -191,6 +229,7 @@ export function StudentSchoolMarksPanel() {
                 <th className="px-5 py-3">Exam / Subject</th>
                 <th className="px-5 py-3">Score</th>
                 <th className="px-5 py-3">Verification</th>
+                <th className="px-5 py-3">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-rule)]">
@@ -218,12 +257,29 @@ export function StudentSchoolMarksPanel() {
                       {m.verification_status}
                     </span>
                   </td>
+                  <td className="px-5 py-3">
+                    {m.verification_status === 'APPROVED' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCorrectionMarkId(m.id);
+                          setRequestedMarks(String(m.obtained_marks ?? ''));
+                          setCorrectionReason('');
+                        }}
+                        className="rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+                      >
+                        Request Correction
+                      </button>
+                    ) : (
+                      <span className="text-xs text-[var(--text-muted)]">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
               {marks.length === 0 && (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
                   >
                     You have not submitted any school exam marks yet.
@@ -234,6 +290,54 @@ export function StudentSchoolMarksPanel() {
           </table>
         </div>
       </section>
+
+      {correctionMarkId && (
+        <form
+          onSubmit={handleCorrectionSubmit}
+          className="space-y-3 rounded-lg border border-[var(--brand-blue)]/40 bg-[var(--brand-blue-soft)] p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
+              Request Score Correction
+            </h3>
+            <button
+              type="button"
+              onClick={() => setCorrectionMarkId(null)}
+              className="text-xs font-medium text-[var(--text-secondary)] underline"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+            <input
+              type="number"
+              required
+              min={0}
+              step="0.5"
+              value={requestedMarks}
+              onChange={(e) => setRequestedMarks(e.target.value)}
+              placeholder="Corrected mark"
+              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            />
+            <input
+              required
+              minLength={5}
+              maxLength={500}
+              value={correctionReason}
+              onChange={(e) => setCorrectionReason(e.target.value)}
+              placeholder="Reason for correction (e.g., revaluation updated paper score)"
+              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={submittingCorrection}
+            className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+          >
+            {submittingCorrection ? 'Sending…' : 'Send Correction Request'}
+          </button>
+        </form>
+      )}
     </div>
   );
 }
