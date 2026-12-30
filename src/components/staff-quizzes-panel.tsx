@@ -52,6 +52,29 @@ export function StaffQuizzesPanel() {
 
   const [selectedQuiz, setSelectedQuiz] = useState<QuizRow | null>(null);
   const [questions, setQuestions] = useState<QuizQuestionRow[]>([]);
+  const [resultsQuiz, setResultsQuiz] = useState<QuizRow | null>(null);
+  const [submissions, setSubmissions] = useState<
+    Array<{
+      id: string;
+      attempt_no: number;
+      submitted_at: string | null;
+      started_at: string;
+      score: number | null;
+      max_score: number | null;
+      admission_no: string;
+      student_name: string;
+    }>
+  >([]);
+  const [questionStats, setQuestionStats] = useState<
+    Array<{
+      id: string;
+      prompt: string;
+      marks: number;
+      response_count: number;
+      correct_count: number;
+      accuracy_pct: number | null;
+    }>
+  >([]);
   const [prompt, setPrompt] = useState('');
   const [marks, setMarks] = useState(1);
   const [optLabels, setOptLabels] = useState(['', '', '', '']);
@@ -95,6 +118,23 @@ export function StaffQuizzesPanel() {
     if (data.ok && data.questions) {
       setQuestions(data.questions);
     }
+  }, []);
+
+  const loadResults = useCallback(async (quizId: string) => {
+    setError(null);
+    const res = await fetch(`/api/staff/quizzes/${quizId}/results`);
+    const data = (await res.json()) as {
+      ok?: boolean;
+      error?: string;
+      submissions?: typeof submissions;
+      questionStats?: typeof questionStats;
+    };
+    if (!res.ok) {
+      setError(data.error || 'Could not load quiz results.');
+      return;
+    }
+    setSubmissions(data.submissions ?? []);
+    setQuestionStats(data.questionStats ?? []);
   }, []);
 
   async function handleCreateQuiz(event: FormEvent<HTMLFormElement>) {
@@ -307,16 +347,28 @@ export function StaffQuizzesPanel() {
                   <td className="px-5 py-3 font-mono-num text-xs">
                     {qz.reveal_policy} &middot; {qz.status}
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="flex flex-wrap gap-1.5 px-5 py-3">
                     <button
                       type="button"
                       onClick={() => {
+                        setResultsQuiz(null);
                         setSelectedQuiz(qz);
                         void loadQuestions(qz.id);
                       }}
                       className="rounded border border-[var(--border-strong)] px-3 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
                     >
-                      Manage Questions
+                      Questions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedQuiz(null);
+                        setResultsQuiz(qz);
+                        void loadResults(qz.id);
+                      }}
+                      className="rounded border border-[var(--brand-blue)]/40 px-3 py-1 text-xs font-medium text-[var(--brand-blue)] hover:bg-[var(--brand-blue-soft)]"
+                    >
+                      Results
                     </button>
                   </td>
                 </tr>
@@ -441,6 +493,108 @@ export function StaffQuizzesPanel() {
                 </li>
               ))}
             </ol>
+          )}
+        </section>
+      )}
+      {resultsQuiz && (
+        <section className="space-y-6 rounded-lg border border-[var(--brand-gold)]/60 bg-[var(--bg-surface)] p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold">
+                Results &amp; Accuracy — {resultsQuiz.title}
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Student submission scores and per-question accuracy breakdown.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setResultsQuiz(null)}
+              className="text-xs font-medium text-[var(--text-secondary)] underline"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="overflow-x-auto rounded border border-[var(--border-rule)]">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
+                <tr>
+                  <th className="px-4 py-2.5">Student</th>
+                  <th className="px-4 py-2.5">Attempt</th>
+                  <th className="px-4 py-2.5">Score</th>
+                  <th className="px-4 py-2.5">Submitted (IST)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-rule)]">
+                {submissions.map((sub) => (
+                  <tr key={sub.id}>
+                    <td className="px-4 py-2.5">
+                      <span className="font-medium">{sub.student_name}</span>{' '}
+                      <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                        ({sub.admission_no})
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono-num text-xs">#{sub.attempt_no}</td>
+                    <td className="px-4 py-2.5 font-mono-num text-xs font-semibold">
+                      {sub.submitted_at
+                        ? `${sub.score ?? 0} / ${sub.max_score ?? 0}`
+                        : 'In progress'}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono-num text-xs text-[var(--text-muted)]">
+                      {sub.submitted_at
+                        ? new Date(sub.submitted_at).toLocaleString('en-IN', {
+                            timeZone: 'Asia/Kolkata',
+                          })
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+                {submissions.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-5 text-center text-xs text-[var(--text-muted)]"
+                    >
+                      No student submissions yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {questionStats.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="font-display text-sm font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                Question-Level Accuracy
+              </h3>
+              <ul className="space-y-2">
+                {questionStats.map((qs, idx) => (
+                  <li
+                    key={qs.id}
+                    className="rounded border border-[var(--border-rule)] bg-[var(--bg-subtle)] p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {idx + 1}. {qs.prompt}
+                      </span>
+                      <span className="font-mono-num font-semibold">
+                        {qs.accuracy_pct !== null
+                          ? `${qs.accuracy_pct}% (${qs.correct_count}/${qs.response_count})`
+                          : 'No responses'}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--border-rule)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--status-ok)]"
+                        style={{ width: `${qs.accuracy_pct ?? 0}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
       )}

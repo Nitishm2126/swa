@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface AuditRow {
   id: string;
@@ -14,53 +15,115 @@ interface AuditRow {
 
 export function AdminAuditLogsPanel() {
   const [logs, setLogs] = useState<AuditRow[]>([]);
+  const [actor, setActor] = useState('');
+  const [action, setAction] = useState('');
+  const [entity, setEntity] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const loadLogs = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (actor.trim()) params.set('actor', actor.trim());
+    if (action.trim()) params.set('action', action.trim());
+    if (entity.trim()) params.set('entity', entity.trim());
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    const res = await fetch(`/api/admin/audit-logs${qs ? `?${qs}` : ''}`);
+    const data = (await res.json()) as { ok?: boolean; logs?: AuditRow[] };
+    if (data.ok && data.logs) setLogs(data.logs);
+  }, [actor, action, entity, from, to]);
 
   useEffect(() => {
-    void fetch('/api/admin/audit-logs')
-      .then((res) => res.json() as Promise<{ ok?: boolean; logs?: AuditRow[] }>)
-      .then((data) => {
-        if (data.ok && data.logs) setLogs(data.logs);
-      })
-      .catch(() => {});
-  }, []);
+    void loadLogs();
+  }, [loadLogs]);
+
+  function handleFilter(event: FormEvent) {
+    event.preventDefault();
+    void loadLogs();
+  }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
-          <tr>
-            <th className="px-5 py-3">Time (IST)</th>
-            <th className="px-5 py-3">Actor</th>
-            <th className="px-5 py-3">Action</th>
-            <th className="px-5 py-3">Entity</th>
-            <th className="px-5 py-3">Details</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--border-rule)]">
-          {logs.map((row) => (
-            <tr key={row.id}>
-              <td className="whitespace-nowrap px-5 py-3 font-mono-num text-xs text-[var(--text-muted)]">
-                {new Date(row.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-              </td>
-              <td className="px-5 py-3 font-mono-num text-xs">
-                @{row.profiles?.username ?? 'system'}
-              </td>
-              <td className="px-5 py-3 font-mono-num text-xs font-medium">{row.action}</td>
-              <td className="px-5 py-3 font-mono-num text-xs">{row.entity_type}</td>
-              <td className="max-w-xs truncate px-5 py-3 font-mono-num text-[11px] text-[var(--text-muted)]">
-                {row.new_values ? JSON.stringify(row.new_values) : '—'}
-              </td>
-            </tr>
-          ))}
-          {logs.length === 0 && (
+    <div className="space-y-4">
+      <form
+        onSubmit={handleFilter}
+        className="grid gap-3 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4 sm:grid-cols-6"
+      >
+        <input
+          value={actor}
+          onChange={(e) => setActor(e.target.value)}
+          placeholder="Actor username/name"
+          className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+        />
+        <input
+          value={action}
+          onChange={(e) => setAction(e.target.value)}
+          placeholder="Action (e.g. CREATE)"
+          className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+        />
+        <input
+          value={entity}
+          onChange={(e) => setEntity(e.target.value)}
+          placeholder="Entity (e.g. materials)"
+          className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+        />
+        <input
+          type="date"
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+          className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+        />
+        <input
+          type="date"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+        />
+        <button
+          type="submit"
+          className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+        >
+          Apply Filters
+        </button>
+      </form>
+
+      <div className="overflow-x-auto rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
             <tr>
-              <td colSpan={5} className="px-5 py-6 text-center text-sm text-[var(--text-muted)]">
-                No audit entries recorded yet.
-              </td>
+              <th className="px-5 py-3">Time (IST)</th>
+              <th className="px-5 py-3">Actor</th>
+              <th className="px-5 py-3">Action</th>
+              <th className="px-5 py-3">Entity</th>
+              <th className="px-5 py-3">Details</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-rule)]">
+            {logs.map((row) => (
+              <tr key={row.id}>
+                <td className="whitespace-nowrap px-5 py-3 font-mono-num text-xs text-[var(--text-muted)]">
+                  {new Date(row.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                </td>
+                <td className="px-5 py-3 font-mono-num text-xs">
+                  @{row.profiles?.username ?? 'system'}
+                </td>
+                <td className="px-5 py-3 font-mono-num text-xs font-medium">{row.action}</td>
+                <td className="px-5 py-3 font-mono-num text-xs">{row.entity_type}</td>
+                <td className="max-w-xs truncate px-5 py-3 font-mono-num text-[11px] text-[var(--text-muted)]">
+                  {row.new_values ? JSON.stringify(row.new_values) : '—'}
+                </td>
+              </tr>
+            ))}
+            {logs.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-5 py-6 text-center text-sm text-[var(--text-muted)]">
+                  No audit entries match the current filters.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

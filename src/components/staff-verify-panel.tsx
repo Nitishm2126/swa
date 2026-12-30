@@ -7,6 +7,7 @@ interface PendingSchoolMark {
   max_marks: number;
   obtained_marks: number | null;
   verification_status: string;
+  proof_storage_key: string | null;
   created_at: string;
   examinations: {
     title: string;
@@ -175,6 +176,16 @@ export function StaffVerifyPanel() {
                   </p>
                   <p className="font-mono-num text-sm font-semibold text-[var(--brand-blue)]">
                     Score: {item.obtained_marks ?? '—'} / {item.max_marks}
+                    {item.proof_storage_key && (
+                      <a
+                        href={`/api/student/school-marks/${item.id}/proof`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-3 rounded border border-[var(--brand-blue)]/40 px-2 py-0.5 font-sans text-[11px] font-medium hover:bg-[var(--brand-blue-soft)]"
+                      >
+                        View Report Proof
+                      </a>
+                    )}
                   </p>
                 </div>
 

@@ -90,77 +90,110 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
   }
 
-  const startsIso = new Date(startMs).toISOString();
-  const endsIso = new Date(endMs).toISOString();
+  const weeks = parsed.data.repeat_weeks ?? 1;
+  const weekMs = 7 * 24 * 3_600_000;
+  const toInsert: Array<{ id: string; startsIso: string; endsIso: string }> = [];
+  const skippedWeeks: number[] = [];
 
-  // Overlap conflict check for staff & room
-  const staffConflict = await db
-    .prepare(
-      `SELECT id FROM sessions
-       WHERE staff_id = ? AND status != 'CANCELLED'
-         AND starts_at < ? AND ends_at > ?
-       LIMIT 1`,
-    )
-    .bind(parsed.data.staff_id, endsIso, startsIso)
-    .first();
-  if (staffConflict) {
+  for (let w = 0; w < weeks; w++) {
+    const startsIso = new Date(startMs + w * weekMs).toISOString();
+    const endsIso = new Date(endMs + w * weekMs).toISOString();
+
+    const staffConflict = await db
+      .prepare(
+        `SELECT id FROM sessions
+         WHERE staff_id = ? AND status != 'CANCELLED'
+           AND starts_at < ? AND ends_at > ?
+         LIMIT 1`,
+      )
+      .bind(parsed.data.staff_id, endsIso, startsIso)
+      .first();
+
+    const roomConflict = parsed.data.room
+      ? await db
+          .prepare(
+            `SELECT id FROM sessions
+             WHERE room = ? AND status != 'CANCELLED'
+               AND starts_at < ? AND ends_at > ?
+             LIMIT 1`,
+          )
+          .bind(parsed.data.room, endsIso, startsIso)
+          .first()
+      : null;
+
+    if (staffConflict || roomConflict) {
+      if (weeks === 1) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: staffConflict
+              ? 'This faculty member already has an overlapping session.'
+              : `Room "${parsed.data.room}" is already booked for that time slot.`,
+          },
+          { status: 409 },
+        );
+      }
+      skippedWeeks.push(w + 1);
+      continue;
+    }
+
+    toInsert.push({ id: newId(), startsIso, endsIso });
+  }
+
+  if (toInsert.length === 0) {
     return NextResponse.json(
-      { ok: false, error: 'This faculty member already has an overlapping session.' },
+      { ok: false, error: 'All requested weeks have staff or room conflicts.' },
       { status: 409 },
     );
   }
 
-  if (parsed.data.room) {
-    const roomConflict = await db
-      .prepare(
-        `SELECT id FROM sessions
-         WHERE room = ? AND status != 'CANCELLED'
-           AND starts_at < ? AND ends_at > ?
-         LIMIT 1`,
-      )
-      .bind(parsed.data.room, endsIso, startsIso)
-      .first();
-    if (roomConflict) {
-      return NextResponse.json(
-        { ok: false, error: `Room "${parsed.data.room}" is already booked for that time slot.` },
-        { status: 409 },
-      );
-    }
-  }
-
-  const id = newId();
   try {
-    await db
-      .prepare(
-        `INSERT INTO sessions (id, batch_id, subject_id, staff_id, starts_at, ends_at, room, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        id,
-        parsed.data.batch_id,
-        parsed.data.subject_id,
-        parsed.data.staff_id,
-        startsIso,
-        endsIso,
-        parsed.data.room || null,
-        guard.session.userId,
-      )
-      .run();
+    await db.batch(
+      toInsert.map((slot) =>
+        db
+          .prepare(
+            `INSERT INTO sessions (id, batch_id, subject_id, staff_id, starts_at, ends_at, room, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            slot.id,
+            parsed.data.batch_id,
+            parsed.data.subject_id,
+            parsed.data.staff_id,
+            slot.startsIso,
+            slot.endsIso,
+            parsed.data.room || null,
+            guard.session.userId,
+          ),
+      ),
+    );
   } catch (err) {
     return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
   }
 
-  const created = await db.prepare('SELECT * FROM sessions WHERE id = ?').bind(id).first();
+  const created = await db
+    .prepare('SELECT * FROM sessions WHERE id = ?')
+    .bind(toInsert[0]!.id)
+    .first();
 
   await recordAuditLog({
     actorId: guard.session.userId,
-    action: 'CREATE_SESSION',
+    action: weeks > 1 ? 'CREATE_RECURRING_SESSIONS' : 'CREATE_SESSION',
     entityType: 'sessions',
-    entityId: id,
-    newValues: { ...parsed.data, starts_at: startsIso, ends_at: endsIso },
+    entityId: toInsert[0]!.id,
+    newValues: {
+      batch_id: parsed.data.batch_id,
+      subject_id: parsed.data.subject_id,
+      staff_id: parsed.data.staff_id,
+      created_count: toInsert.length,
+      skipped_weeks: skippedWeeks,
+    },
   });
 
-  return NextResponse.json({ ok: true, session: created }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, session: created, createdCount: toInsert.length, skippedWeeks },
+    { status: 201 },
+  );
 }
 
 export async function PATCH(request: Request) {

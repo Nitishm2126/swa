@@ -1,7 +1,8 @@
 'use client';
 
 import type { FormEvent } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 
 interface StudentRow {
   profile_id: string;
@@ -28,6 +29,25 @@ export function AdminStudentsPanel() {
   const [csv, setCsv] = useState(SAMPLE_CSV);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [boardFilter, setBoardFilter] = useState('ALL');
+  const [gradeFilter, setGradeFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const filteredStudents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return students.filter((s) => {
+      if (boardFilter !== 'ALL' && s.boards?.code !== boardFilter) return false;
+      if (gradeFilter !== 'ALL' && String(s.grade) !== gradeFilter) return false;
+      if (statusFilter !== 'ALL' && s.profiles?.status !== statusFilter) return false;
+      if (q) {
+        const hay =
+          `${s.admission_no} ${s.profiles?.full_name ?? ''} ${s.profiles?.username ?? ''} ${s.parent_phone}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [students, search, boardFilter, gradeFilter, statusFilter]);
 
   const loadStudents = useCallback(async () => {
     const [sRes, oRes] = await Promise.all([
@@ -168,14 +188,53 @@ export function AdminStudentsPanel() {
       </section>
 
       <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
-        <div className="border-b border-[var(--border-rule)] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] px-6 py-4">
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Students ({students.length})
+            Students ({filteredStudents.length} / {students.length})
           </h2>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, username, phone..."
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs sm:w-56"
+            />
+            <select
+              value={boardFilter}
+              onChange={(e) => setBoardFilter(e.target.value)}
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs"
+            >
+              <option value="ALL">All Boards</option>
+              <option value="MATRIC">Matric</option>
+              <option value="CBSE">CBSE</option>
+            </select>
+            <select
+              value={gradeFilter}
+              onChange={(e) => setGradeFilter(e.target.value)}
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs"
+            >
+              <option value="ALL">All Classes</option>
+              {[7, 8, 9, 10, 11, 12].map((g) => (
+                <option key={g} value={String(g)}>
+                  {g}th
+                </option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs"
+            >
+              <option value="ALL">All Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="ALUMNI">Alumni</option>
+            </select>
+          </div>
         </div>
-        {students.length === 0 ? (
+        {filteredStudents.length === 0 ? (
           <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
-            No students enrolled yet. Add or import students above.
+            No students match the current filter.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -190,11 +249,16 @@ export function AdminStudentsPanel() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
-                {students.map((s) => (
+                {filteredStudents.map((s) => (
                   <tr key={s.profile_id}>
                     <td className="px-5 py-3 font-mono-num text-xs">{s.admission_no}</td>
                     <td className="px-5 py-3">
-                      <div className="font-medium">{s.profiles?.full_name}</div>
+                      <Link
+                        href={`/admin/students/${s.profile_id}`}
+                        className="font-semibold text-[var(--brand-blue)] hover:underline"
+                      >
+                        {s.profiles?.full_name}
+                      </Link>
                       <div className="font-mono-num text-xs text-[var(--text-muted)]">
                         @{s.profiles?.username} &middot; {s.parent_phone}
                       </div>

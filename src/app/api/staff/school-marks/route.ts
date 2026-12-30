@@ -23,7 +23,7 @@ export async function GET() {
   const isAdmin = guard.session.profile.role === 'ADMIN';
   const stmt = isAdmin
     ? db.prepare(
-        `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
+        `SELECT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.proof_storage_key, m.created_at,
                 e.title AS exam_title, e.exam_date, s.name AS subject_name,
                 st.admission_no, p.full_name AS student_name
          FROM student_marks m
@@ -36,7 +36,7 @@ export async function GET() {
       )
     : db
         .prepare(
-          `SELECT DISTINCT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.created_at,
+          `SELECT DISTINCT m.id, m.max_marks, m.obtained_marks, m.verification_status, m.proof_storage_key, m.created_at,
                   e.title AS exam_title, e.exam_date, s.name AS subject_name,
                   st.admission_no, p.full_name AS student_name
            FROM student_marks m
@@ -58,6 +58,7 @@ export async function GET() {
     max_marks: r.max_marks,
     obtained_marks: r.obtained_marks,
     verification_status: r.verification_status,
+    proof_storage_key: r.proof_storage_key ?? null,
     created_at: r.created_at,
     examinations: {
       title: r.exam_title,

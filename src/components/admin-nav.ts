@@ -4,6 +4,8 @@ export const ADMIN_NAV: PortalNavItem[] = [
   { label: 'Overview', href: '/admin', status: 'live' },
   { label: 'Batches & Timings', href: '/admin/batches', status: 'live' },
   { label: 'Sessions & Timetable', href: '/admin/sessions', status: 'live' },
+  { label: 'Academic Structure', href: '/admin/academics', status: 'live' },
+  { label: 'Progress Review', href: '/admin/progress', status: 'live' },
   { label: 'Students & CSV', href: '/admin/students', status: 'live' },
   { label: 'Staff & Assignments', href: '/admin/staff', status: 'live' },
   { label: 'Staff QR Check-In', href: '/admin/staff-qr', status: 'live' },
