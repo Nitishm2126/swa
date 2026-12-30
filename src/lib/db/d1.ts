@@ -4,6 +4,9 @@ interface WorkerBindings {
   DB?: D1Database;
   MATERIALS_BUCKET?: R2Bucket;
   QR_HMAC_SECRET?: string;
+  SUPABASE_STORAGE_URL?: string;
+  NEXT_PUBLIC_SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 function getBindings(): WorkerBindings {
@@ -16,6 +19,20 @@ export function getDb(): D1Database | null {
 
 export function getMaterialsBucket(): R2Bucket | null {
   return getBindings().MATERIALS_BUCKET ?? null;
+}
+
+export function getSupabaseStorageConfig(): { url: string; serviceRoleKey: string } | null {
+  const bindings = getBindings();
+  const procEnv = typeof process !== 'undefined' ? process.env : undefined;
+  const rawUrl =
+    bindings.SUPABASE_STORAGE_URL ||
+    bindings.NEXT_PUBLIC_SUPABASE_URL ||
+    procEnv?.SUPABASE_STORAGE_URL ||
+    procEnv?.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = bindings.SUPABASE_SERVICE_ROLE_KEY || procEnv?.SUPABASE_SERVICE_ROLE_KEY;
+  if (!rawUrl || !serviceRoleKey) return null;
+  if (rawUrl.includes('replace-with') || serviceRoleKey.includes('replace-with')) return null;
+  return { url: rawUrl.replace(/\/+$/, ''), serviceRoleKey };
 }
 
 export function getQrHmacSecret(): string | null {

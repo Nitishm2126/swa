@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { getDb, getMaterialsBucket, newId } from '@/lib/db/d1';
+import { getDb, newId } from '@/lib/db/d1';
 import { checkRateLimit } from '@/lib/security/rate-limit';
+import { getMaterialPdf, isMaterialsStorageConfigured } from '@/lib/storage/materials-storage';
 
 /**
- * Streams a private E-material PDF from Cloudflare R2 strictly to entitled users (or Admin).
+ * Streams a private E-material PDF strictly to entitled users (or Admin).
+ * Supports Cloudflare R2 (when bound) or private Supabase Storage bucket.
  */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireApiRole(['STUDENT', 'BUYER', 'ADMIN']);
@@ -13,8 +15,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const rl = await checkRateLimit(`mat-view:${guard.session.userId}`, 60, 900);
   if (!rl.ok) return rl.response;
 
-  const bucket = getMaterialsBucket();
-  if (!bucket) {
+  if (!isMaterialsStorageConfigured()) {
     return NextResponse.json(
       {
         ok: false,
@@ -56,8 +57,17 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     }
   }
 
-  const object = await bucket.get(material.storage_object_key);
-  if (!object) {
+  let bytes: ArrayBuffer | null;
+  try {
+    bytes = await getMaterialPdf(material.storage_object_key);
+  } catch (err) {
+    console.error('Material PDF read failed:', err);
+    return NextResponse.json(
+      { ok: false, error: 'Could not load study file right now. Please try again.' },
+      { status: 502 },
+    );
+  }
+  if (!bytes) {
     return NextResponse.json({ ok: false, error: 'Stored file not found.' }, { status: 404 });
   }
 
@@ -72,7 +82,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     .bind(newId(), materialId, guard.session.userId, pageNumber)
     .run();
 
-  const bytes = await object.arrayBuffer();
   return new NextResponse(bytes, {
     status: 200,
     headers: {
