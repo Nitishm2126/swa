@@ -1,24 +1,24 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { getDb, getMaterialsBucket, nowIso } from '@/lib/db/d1';
+import { getDb, nowIso } from '@/lib/db/d1';
+import { isMaterialsStorageConfigured, putMaterialPdf } from '@/lib/storage/materials-storage';
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB
 
 /**
- * Admin-only PDF upload into the PRIVATE Cloudflare R2 bucket (`MATERIALS_BUCKET`).
+ * Admin-only PDF upload into private study material storage
+ * (Cloudflare R2 when bound, otherwise private Supabase Storage bucket).
  */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const guard = await requireApiRole(['ADMIN']);
   if (!guard.ok) return guard.response;
 
-  const bucket = getMaterialsBucket();
-  if (!bucket) {
+  if (!isMaterialsStorageConfigured()) {
     return NextResponse.json(
       {
         ok: false,
-        error:
-          'Cloudflare R2 (MATERIALS_BUCKET) is not enabled yet. Enable R2 in Cloudflare Dashboard and bind MATERIALS_BUCKET.',
+        error: 'Protected study file storage is not configured yet.',
       },
       { status: 503 },
     );
@@ -73,9 +73,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const objectKey = `pdfs/${material.slug}-${Date.now()}.pdf`;
-  await bucket.put(objectKey, buffer, {
-    httpMetadata: { contentType: 'application/pdf' },
-  });
+  try {
+    await putMaterialPdf(objectKey, buffer);
+  } catch (err) {
+    console.error('Material PDF upload failed:', err);
+    return NextResponse.json(
+      { ok: false, error: 'Could not save the PDF file. Please try again.' },
+      { status: 502 },
+    );
+  }
 
   await db
     .prepare('UPDATE materials SET storage_object_key = ?, updated_at = ? WHERE id = ?')
