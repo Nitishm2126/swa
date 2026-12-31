@@ -58,3 +58,9 @@ ehthumbs.db
 *.tmp
 *.bak
 *.bundle
+
+# Playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

@@ -19,6 +19,9 @@ export default defineConfig({
         id: '76f02e2f-9ff8-4f96-828a-04c36c44effb',
         name: 'skill-wings-db',
       }),
+      MATERIALS_BUCKET: bindings.r2({
+        name: 'skill-wings-materials',
+      }),
     },
   }),
 });
