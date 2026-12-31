@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { BookOpen, Clock, MessageCircle, RotateCcw } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { type CourseOffering, buildWhatsAppUrl } from '@/lib/constants';
 
 interface CoursesCatalogProps {
@@ -31,25 +33,33 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
     });
   }, [offerings, boardFilter, gradeFilter, subjectFilter]);
 
+  const hasFilters = boardFilter !== 'ALL' || gradeFilter !== 'ALL' || subjectFilter !== 'ALL';
+
+  function resetAll() {
+    setBoardFilter('ALL');
+    setGradeFilter('ALL');
+    setSubjectFilter('ALL');
+  }
+
   return (
     <div>
-      {/* Filter Bar */}
-      <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="flex flex-wrap gap-3">
+      {/* Elevated Filter Bar */}
+      <div className="surface-card mb-8 flex flex-col gap-4 rounded-2xl p-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="grid gap-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-end">
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
-              Board
-            </label>
-            <div className="inline-flex rounded-lg border border-[var(--border-strong)] p-0.5">
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              Board Track
+            </span>
+            <div className="inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)]/60 p-1">
               {(['ALL', 'MATRIC', 'CBSE'] as const).map((b) => (
                 <button
                   key={b}
                   type="button"
                   onClick={() => setBoardFilter(b)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`btn-press h-8 rounded-md px-3 text-xs font-bold ${
                     boardFilter === b
-                      ? 'bg-[var(--brand-blue)] text-white dark:text-[#0d131c]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                      ? 'bg-[var(--brand-blue)] text-white shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {b === 'ALL' ? 'All Boards' : b}
@@ -61,15 +71,15 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
           <div>
             <label
               htmlFor="course-grade-filter"
-              className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
             >
-              Standard
+              Class / Standard
             </label>
             <select
               id="course-grade-filter"
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
-              className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
+              className="input-field h-10 min-w-[175px]"
             >
               <option value="ALL">All Classes (7th–12th)</option>
               {[12, 11, 10, 9, 8, 7].map((g) => (
@@ -83,7 +93,7 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
           <div>
             <label
               htmlFor="course-subject-filter"
-              className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]"
+              className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
             >
               Subject
             </label>
@@ -91,7 +101,7 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
               id="course-subject-filter"
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold"
+              className="input-field h-10 min-w-[175px]"
             >
               <option value="ALL">All Subjects</option>
               {allSubjects.map((s) => (
@@ -103,20 +113,18 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="font-mono-num text-xs text-[var(--text-muted)]">
-            Showing {filtered.length} of {offerings.length} programs
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--border-rule)] pt-3 lg:border-0 lg:pt-0">
+          <span className="font-mono-num text-xs font-medium text-[var(--text-muted)]">
+            Showing <strong className="text-[var(--text-primary)]">{filtered.length}</strong> of{' '}
+            {offerings.length} programs
           </span>
-          {(boardFilter !== 'ALL' || gradeFilter !== 'ALL' || subjectFilter !== 'ALL') && (
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => {
-                setBoardFilter('ALL');
-                setGradeFilter('ALL');
-                setSubjectFilter('ALL');
-              }}
-              className="text-xs font-bold text-[var(--brand-crimson)] hover:underline"
+              onClick={resetAll}
+              className="btn-press inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-bold text-[var(--brand-crimson)] hover:bg-[var(--brand-crimson-soft)]"
             >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset
             </button>
           )}
@@ -125,9 +133,20 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
 
       {/* Results Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--border-rule)] bg-[var(--bg-surface)] p-10 text-center text-sm text-[var(--text-secondary)]">
-          No batches match that filter combination. Try resetting filters or message us on WhatsApp.
-        </div>
+        <EmptyState
+          icon={BookOpen}
+          title="No batches match those filters"
+          description="Try resetting your board, grade, or subject filter — or message our Ambattur centre directly for custom batch enquiries."
+          action={
+            <button
+              type="button"
+              onClick={resetAll}
+              className="btn-press inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+            >
+              Show All Programs
+            </button>
+          }
+        />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((course) => (
@@ -135,15 +154,25 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
               key={course.id}
               className="surface-card surface-card-interactive flex flex-col overflow-hidden rounded-2xl"
             >
-              <div className="h-1.5 bg-[var(--brand-blue)]" />
+              <div className="h-1 bg-[var(--brand-blue)]" />
               <div className="flex flex-1 flex-col p-6">
-                <span className="inline-block w-fit rounded-md bg-[var(--brand-gold-soft)] px-2.5 py-1 font-mono-num text-[11px] font-bold text-[var(--brand-gold)]">
-                  {course.batchHint}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge tone="gold" mono>
+                    {course.boards.join(' · ')}
+                  </Badge>
+                  <span className="inline-flex items-center gap-1 font-mono-num text-[11px] text-[var(--text-muted)]">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {course.batchHint}
+                  </span>
+                </div>
+
                 <h2 className="mt-4 font-display text-xl font-extrabold text-[var(--text-primary)]">
                   {course.gradeLabel}
                 </h2>
-                <p className="mt-2 flex-1 text-sm text-[var(--text-secondary)]">{course.note}</p>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {course.note}
+                </p>
+
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {course.subjects.map((subject) => (
                     <span
@@ -154,10 +183,11 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
                     </span>
                   ))}
                 </div>
-                <div className="mt-6 flex gap-2 border-t border-[var(--border-rule)] pt-4">
+
+                <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-[var(--border-rule)] pt-4">
                   <Link
                     href="/contact"
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                    className="btn-press inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     Enquire
                   </Link>
@@ -167,7 +197,7 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-crimson)] px-3 text-xs font-bold text-white transition-colors hover:bg-[var(--brand-crimson-hover)]"
+                    className="btn-press inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-crimson)] px-3 text-xs font-bold text-white hover:bg-[var(--brand-crimson-hover)]"
                   >
                     <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     WhatsApp

@@ -1,5 +1,10 @@
+import { Award, BarChart3, CheckSquare, TrendingUp } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
+import { Badge } from '@/components/ui/badge';
+import { MetricBar } from '@/components/ui/data-viz';
+import { EmptyState } from '@/components/ui/empty-state';
+import { StatCard } from '@/components/ui/stat-card';
 import { requireRole } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/d1';
 
@@ -31,7 +36,6 @@ export default async function StudentResultsPage() {
   let attendancePct: number | null = null;
 
   if (db) {
-    // Anonymized numeric batch average & rank computed strictly inside SQL (never leaks peer names/scores)
     const [res, schRes, attRes] = await Promise.all([
       db
         .prepare(
@@ -82,7 +86,6 @@ export default async function StudentResultsPage() {
     }
   }
 
-  // Subject-wise Tuition averages
   const tuitionBySubject = new Map<string, number[]>();
   for (const r of results) {
     if (r.is_absent || !r.max_marks || r.obtained_marks === null) continue;
@@ -119,133 +122,136 @@ export default async function StudentResultsPage() {
       navItems={STUDENT_NAV}
     >
       <div className="space-y-6">
-        {/* Personal Analytics Summary Strip */}
-        <div className="grid gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Overall Tuition Avg</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold">
-              {overallTuitionPct !== null ? `${overallTuitionPct}%` : '—'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Attendance Rate</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--brand-blue)]">
-              {attendancePct !== null ? `${attendancePct}%` : '—'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Strongest Subject</p>
-            <p className="mt-1 text-sm font-bold text-[var(--status-ok)]">
-              {strongest ? `${strongest.subject_name} (${strongest.avg_pct}%)` : '—'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Needs Focus</p>
-            <p className="mt-1 text-sm font-bold text-[var(--brand-gold)]">
-              {weakest ? `${weakest.subject_name} (${weakest.avg_pct}%)` : '—'}
-            </p>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Overall Tuition Avg"
+            value={overallTuitionPct !== null ? `${overallTuitionPct}%` : '—'}
+            icon={BarChart3}
+            tone="blue"
+            progressPct={overallTuitionPct}
+          />
+          <StatCard
+            label="Attendance Rate"
+            value={attendancePct !== null ? `${attendancePct}%` : '—'}
+            icon={CheckSquare}
+            tone="green"
+            progressPct={attendancePct}
+          />
+          <StatCard
+            label="Strongest Subject"
+            value={strongest ? `${strongest.subject_name}` : '—'}
+            note={strongest ? `${strongest.avg_pct}% average` : 'Awaiting published tests'}
+            icon={Award}
+            tone="green"
+          />
+          <StatCard
+            label="Needs Focus"
+            value={weakest ? `${weakest.subject_name}` : '—'}
+            note={weakest ? `${weakest.avg_pct}% average` : 'Compare across 2+ subjects'}
+            icon={TrendingUp}
+            tone="gold"
+          />
         </div>
 
-        {/* School vs Tuition Comparison Bars */}
         {allCompareSubjects.length > 0 && (
-          <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-4 font-display text-base font-semibold">
+          <section className="surface-card rounded-2xl p-6">
+            <h2 className="mb-4 font-display text-lg font-extrabold text-[var(--text-primary)]">
               Tuition vs. Verified School Performance
             </h2>
-            <div className="space-y-4">
+            <div className="space-y-5">
               {allCompareSubjects.map((sub) => {
                 const tPct = tuitionAvgs.find((x) => x.subject_name === sub)?.avg_pct ?? null;
                 const sPct = schoolMap.get(sub) ?? null;
                 return (
-                  <div key={sub} className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[var(--text-primary)]">{sub}</span>
-                      <span className="font-mono-num text-[var(--text-muted)]">
-                        Tuition {tPct !== null ? `${tPct}%` : '—'} &middot; School{' '}
-                        {sPct !== null ? `${sPct}%` : '—'}
-                      </span>
-                    </div>
+                  <div key={sub} className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                      {sub}
+                    </p>
                     {tPct !== null && (
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--brand-blue)]"
-                          style={{ width: `${tPct}%` }}
-                        />
-                      </div>
+                      <MetricBar
+                        label="Tuition Tests"
+                        valueLabel={`${tPct}%`}
+                        percentage={tPct}
+                        tone="blue"
+                      />
                     )}
                     {sPct !== null && (
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                        <div
-                          className="h-full rounded-full bg-[var(--brand-gold)]"
-                          style={{ width: `${sPct}%` }}
-                        />
-                      </div>
+                      <MetricBar
+                        label="Verified School Marks"
+                        valueLabel={`${sPct}%`}
+                        percentage={sPct}
+                        tone="gold"
+                      />
                     )}
                   </div>
                 );
               })}
             </div>
-            <p className="mt-3 text-[11px] text-[var(--text-muted)]">
-              Blue bar = Tuition tests &middot; Gold bar = Verified school exams.
-            </p>
           </section>
         )}
 
-        {/* Results Table with Anonymized Rank */}
-        <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Test / Subject</th>
-                  <th className="px-5 py-3">Your Score</th>
-                  <th className="px-5 py-3">Batch Avg (Anon)</th>
-                  <th className="px-5 py-3">Anon Rank</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-rule)]">
-                {results.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
-                      {r.exam_date}
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="font-medium">{r.exam_title}</div>
-                      <div className="text-xs text-[var(--text-muted)]">{r.subject_name}</div>
-                    </td>
-                    <td className="px-5 py-3 font-mono-num font-semibold">
-                      {r.is_absent ? (
-                        <span className="text-[var(--brand-crimson)]">ABSENT</span>
-                      ) : (
-                        `${r.obtained_marks ?? 0} / ${r.max_marks}`
-                      )}
-                    </td>
-                    <td className="px-5 py-3 font-mono-num text-xs text-[var(--text-secondary)]">
-                      {r.batch_avg !== null ? `${r.batch_avg} / ${r.max_marks}` : '—'}
-                    </td>
-                    <td className="px-5 py-3 font-mono-num text-xs font-semibold text-[var(--brand-blue)]">
-                      {!r.is_absent && r.anon_rank && r.peer_count
-                        ? `#${r.anon_rank} of ${r.peer_count}`
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
-                {results.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
-                    >
-                      Published tuition test results and anonymized batch comparisons will appear
-                      here.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+        <section className="surface-card overflow-hidden rounded-2xl">
+          <div className="border-b border-[var(--border-rule)] px-6 py-4">
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Published Test Results ({results.length})
+            </h2>
           </div>
+
+          {results.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                icon={BarChart3}
+                title="No published test results yet"
+                description="Once faculty publish tuition test scores for your cohort, your scores, anonymized batch average, and rank will appear here."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <tr>
+                    <th className="px-5 py-3">Date</th>
+                    <th className="px-5 py-3">Test / Subject</th>
+                    <th className="px-5 py-3">Your Score</th>
+                    <th className="px-5 py-3">Batch Avg (Anon)</th>
+                    <th className="px-5 py-3">Anon Rank</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-rule)]">
+                  {results.map((r) => (
+                    <tr key={r.id} className="hover:bg-[var(--bg-subtle)]/30">
+                      <td className="px-5 py-3.5 font-mono-num text-xs whitespace-nowrap">
+                        {r.exam_date}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          {r.exam_title}
+                        </div>
+                        <div className="text-xs text-[var(--text-muted)]">{r.subject_name}</div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono-num font-bold">
+                        {r.is_absent ? (
+                          <Badge tone="crimson" mono>
+                            ABSENT
+                          </Badge>
+                        ) : (
+                          `${r.obtained_marks ?? 0} / ${r.max_marks}`
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
+                        {r.batch_avg !== null ? `${r.batch_avg} / ${r.max_marks}` : '—'}
+                      </td>
+                      <td className="px-5 py-3.5 font-mono-num text-xs font-bold text-[var(--brand-blue)] dark:text-[#93c5fd]">
+                        {!r.is_absent && r.anon_rank && r.peer_count
+                          ? `#${r.anon_rank} of ${r.peer_count}`
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </PortalShell>

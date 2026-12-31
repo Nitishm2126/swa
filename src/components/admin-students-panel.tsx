@@ -7,6 +7,7 @@ import { ArrowRightLeft, FileSpreadsheet, KeyRound, Search, UserPlus, Users } fr
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
 
 interface StudentRow {
@@ -58,7 +59,7 @@ export function AdminStudentsPanel() {
   const [gradeFilter, setGradeFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // Modals (replacing window.prompt)
+  // Modals
   const [resetTarget, setResetTarget] = useState<StudentRow | null>(null);
   const [resetTempPw, setResetTempPw] = useState('');
   const [transferTarget, setTransferTarget] = useState<StudentRow | null>(null);
@@ -265,12 +266,15 @@ export function AdminStudentsPanel() {
       {importMsg && <AlertBanner tone="success">{importMsg}</AlertBanner>}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-      {/* Tabbed Onboarding Card: Single Student + Bulk CSV */}
+      {/* Tabbed Onboarding Card */}
       <section className="surface-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] px-6 py-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {onboardTab === 'single' ? (
-              <UserPlus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+              <UserPlus
+                className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
+                aria-hidden="true"
+              />
             ) : (
               <FileSpreadsheet className="h-4 w-4 text-[var(--brand-crimson)]" aria-hidden="true" />
             )}
@@ -279,11 +283,11 @@ export function AdminStudentsPanel() {
             </h2>
           </div>
 
-          <div className="inline-flex rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-0.5">
+          <div className="inline-flex rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-1">
             <button
               type="button"
               onClick={() => setOnboardTab('single')}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`btn-press rounded-md px-3.5 py-1.5 text-xs font-bold ${
                 onboardTab === 'single'
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -294,7 +298,7 @@ export function AdminStudentsPanel() {
             <button
               type="button"
               onClick={() => setOnboardTab('csv')}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`btn-press rounded-md px-3.5 py-1.5 text-xs font-bold ${
                 onboardTab === 'csv'
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -306,110 +310,142 @@ export function AdminStudentsPanel() {
         </div>
 
         {onboardTab === 'single' ? (
-          <form onSubmit={handleSingleCreate} className="space-y-4 p-6">
-            <div className="grid gap-4 sm:grid-cols-4">
-              <input
-                required
-                placeholder="Student Full Name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="input-field"
-              />
-              <input
-                required
-                placeholder="Admission No (SWA-2026-001)"
-                value={admissionNo}
-                onChange={(e) => setAdmissionNo(e.target.value.toUpperCase())}
-                className="input-field font-mono-num"
-              />
-              <input
-                required
-                placeholder="Username (e.g. arjun.10a)"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                className="input-field font-mono-num"
-              />
-              <input
-                required
-                minLength={6}
-                placeholder="Temp Password (min 6)"
-                value={tempPassword}
-                onChange={(e) => setTempPassword(e.target.value)}
-                className="input-field font-mono-num"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-5">
-              <select
-                value={grade}
-                onChange={(e) => setGrade(Number(e.target.value))}
-                className="input-field"
-              >
-                {[7, 8, 9, 10, 11, 12].map((g) => (
-                  <option key={g} value={g}>
-                    {g}th Standard
-                  </option>
-                ))}
-              </select>
-              <select
-                value={boardCode}
-                onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
-                className="input-field"
-              >
-                <option value="MATRIC">Matric</option>
-                <option value="CBSE">CBSE</option>
-              </select>
-              <input
-                required
-                placeholder="Parent / Guardian Name"
-                value={parentName}
-                onChange={(e) => setParentName(e.target.value)}
-                className="input-field"
-              />
-              <input
-                required
-                placeholder="Parent Phone (siblings ok)"
-                value={parentPhone}
-                onChange={(e) => setParentPhone(e.target.value)}
-                className="input-field font-mono-num"
-              />
-              <select
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                className="input-field"
-              >
-                <option value="">Assign Batch (optional)</option>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4">
+          <form onSubmit={handleSingleCreate} className="space-y-5 p-6">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <FormField id="stu-name" label="Student Full Name" required>
                 <input
-                  placeholder="School Name (optional)"
+                  id="stu-name"
+                  required
+                  placeholder="e.g., Arjun Kumar"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="input-field"
+                />
+              </FormField>
+              <FormField id="stu-adm" label="Admission Number" required>
+                <input
+                  id="stu-adm"
+                  required
+                  placeholder="SWA-2026-001"
+                  value={admissionNo}
+                  onChange={(e) => setAdmissionNo(e.target.value.toUpperCase())}
+                  className="input-field font-mono-num"
+                />
+              </FormField>
+              <FormField id="stu-user" label="Username" required>
+                <input
+                  id="stu-user"
+                  required
+                  placeholder="arjun.10a"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                  className="input-field font-mono-num"
+                />
+              </FormField>
+              <FormField id="stu-pw" label="Temp Password" hint="Min 6 chars" required>
+                <input
+                  id="stu-pw"
+                  required
+                  minLength={6}
+                  placeholder="TempPass@2026"
+                  value={tempPassword}
+                  onChange={(e) => setTempPassword(e.target.value)}
+                  className="input-field font-mono-num"
+                />
+              </FormField>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <FormField id="stu-grade" label="Standard">
+                <select
+                  id="stu-grade"
+                  value={grade}
+                  onChange={(e) => setGrade(Number(e.target.value))}
+                  className="input-field"
+                >
+                  {[7, 8, 9, 10, 11, 12].map((g) => (
+                    <option key={g} value={g}>
+                      {g}th Standard
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField id="stu-board" label="Board Track">
+                <select
+                  id="stu-board"
+                  value={boardCode}
+                  onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
+                  className="input-field"
+                >
+                  <option value="MATRIC">Matric (State Board)</option>
+                  <option value="CBSE">CBSE</option>
+                </select>
+              </FormField>
+              <FormField id="stu-batch" label="Assign Batch" hint="Optional">
+                <select
+                  id="stu-batch"
+                  value={batchId}
+                  onChange={(e) => setBatchId(e.target.value)}
+                  className="input-field"
+                >
+                  <option value="">Select batch later</option>
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <FormField id="stu-pname" label="Parent / Guardian Name" required>
+                <input
+                  id="stu-pname"
+                  required
+                  placeholder="e.g., Kumar S"
+                  value={parentName}
+                  onChange={(e) => setParentName(e.target.value)}
+                  className="input-field"
+                />
+              </FormField>
+              <FormField id="stu-pphone" label="Parent Phone" hint="Siblings ok" required>
+                <input
+                  id="stu-pphone"
+                  required
+                  placeholder="+91 98765 43210"
+                  value={parentPhone}
+                  onChange={(e) => setParentPhone(e.target.value)}
+                  className="input-field font-mono-num"
+                />
+              </FormField>
+              <FormField id="stu-school" label="School Name" hint="Optional">
+                <input
+                  id="stu-school"
+                  placeholder="e.g., DAV Public School"
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
-                  className="input-field sm:w-64"
+                  className="input-field"
                 />
-                <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={consentConfirmed}
-                    onChange={(e) => setConsentConfirmed(e.target.checked)}
-                    className="h-4 w-4 rounded border-[var(--border-strong)]"
-                  />
-                  Parent/guardian DPDP consent verified
-                </label>
-              </div>
+              </FormField>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-rule)] pt-4">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  required
+                  checked={consentConfirmed}
+                  onChange={(e) => setConsentConfirmed(e.target.checked)}
+                  className="h-4 w-4 rounded border-[var(--border-strong)]"
+                />
+                Parent/guardian DPDP consent verified for minor portal access
+              </label>
+
               <button
                 type="submit"
                 disabled={creatingSingle}
-                className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 dark:text-[#080e18]"
+                className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
               >
                 {creatingSingle ? 'Creating…' : 'Create Student Account'}
               </button>
@@ -417,16 +453,15 @@ export function AdminStudentsPanel() {
           </form>
         ) : (
           <div className="space-y-4 p-6">
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Creates custom-username accounts with temporary passwords (forced change on first
-              login) and DPDP parental consent records. Multiple siblings may share the same parent
-              phone.
+              login) and DPDP parental consent records. Siblings may share the same parent phone.
             </p>
             <textarea
               rows={5}
               value={csv}
               onChange={(e) => setCsv(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 font-mono-num text-xs"
+              className="textarea-field font-mono-num text-xs"
             />
             <div className="flex flex-wrap gap-3">
               <button
@@ -463,13 +498,15 @@ export function AdminStudentsPanel() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, username, phone..."
+                placeholder="Search name or phone..."
+                aria-label="Search students"
                 className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-9 pr-3 text-xs sm:w-56"
               />
             </div>
             <select
               value={boardFilter}
               onChange={(e) => setBoardFilter(e.target.value)}
+              aria-label="Filter by board"
               className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="ALL">All Boards</option>
@@ -479,6 +516,7 @@ export function AdminStudentsPanel() {
             <select
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
+              aria-label="Filter by grade"
               className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="ALL">All Classes</option>
@@ -491,6 +529,7 @@ export function AdminStudentsPanel() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
               className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="ALL">All Status</option>
@@ -522,14 +561,17 @@ export function AdminStudentsPanel() {
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
                 {filteredStudents.map((s) => (
-                  <tr key={s.profile_id} className="hover:bg-[var(--bg-subtle)]/40">
+                  <tr
+                    key={s.profile_id}
+                    className="list-virtual-row hover:bg-[var(--bg-subtle)]/40"
+                  >
                     <td className="px-5 py-3.5 font-mono-num text-xs font-semibold">
                       {s.admission_no}
                     </td>
                     <td className="px-5 py-3.5">
                       <Link
                         href={`/admin/students/${s.profile_id}`}
-                        className="font-bold text-[var(--brand-blue)] hover:underline"
+                        className="font-bold text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
                       >
                         {s.profiles?.full_name}
                       </Link>
@@ -541,7 +583,7 @@ export function AdminStudentsPanel() {
                       {s.grade}th {s.boards?.code}
                     </td>
                     <td className="px-5 py-3.5">
-                      <Badge tone={s.profiles?.status === 'ACTIVE' ? 'green' : 'crimson'} mono>
+                      <Badge tone={s.profiles?.status === 'ACTIVE' ? 'green' : 'crimson'} dot mono>
                         {s.profiles?.status}
                       </Badge>
                     </td>
@@ -599,10 +641,7 @@ export function AdminStudentsPanel() {
         maxWidth="sm"
       >
         <form onSubmit={submitResetPassword} className="space-y-4">
-          <div>
-            <label htmlFor="stu-reset-pw" className="mb-1.5 block text-xs font-bold uppercase">
-              Temporary Password (min 6 chars)
-            </label>
+          <FormField id="stu-reset-pw" label="Temporary Password" hint="Min 6 chars" required>
             <input
               id="stu-reset-pw"
               type="text"
@@ -614,7 +653,7 @@ export function AdminStudentsPanel() {
               placeholder="e.g., TempPass@2026"
               className="input-field font-mono-num"
             />
-          </div>
+          </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -626,7 +665,7 @@ export function AdminStudentsPanel() {
             <button
               type="submit"
               disabled={modalBusy}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               {modalBusy ? 'Saving…' : 'Set Temp Password'}
             </button>
@@ -642,13 +681,7 @@ export function AdminStudentsPanel() {
         maxWidth="sm"
       >
         <form onSubmit={submitTransferBatch} className="space-y-4">
-          <div>
-            <label
-              htmlFor="stu-transfer-batch"
-              className="mb-1.5 block text-xs font-bold uppercase"
-            >
-              Target Batch
-            </label>
+          <FormField id="stu-transfer-batch" label="Target Batch" required>
             <select
               id="stu-transfer-batch"
               required
@@ -663,7 +696,7 @@ export function AdminStudentsPanel() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -675,7 +708,7 @@ export function AdminStudentsPanel() {
             <button
               type="submit"
               disabled={modalBusy || !transferBatchId}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
             >
               {modalBusy ? 'Transferring…' : 'Confirm Transfer'}
             </button>

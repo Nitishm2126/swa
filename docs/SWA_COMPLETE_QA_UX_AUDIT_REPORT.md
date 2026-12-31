@@ -135,12 +135,46 @@
 
 ---
 
-## Section 7 — UI/UX Transformation
+## Section 7 — UI/UX Transformation (Design System v2.0)
 
-- **Design System (`src/app/globals.css` + `src/components/ui/*`):** Established consistent semantic color tokens (Alabaster `#F5F7FB` / Deep Slate `#080E18` canvases, Crest Navy `#133B70`, Action Crimson `#D91E3A`, Laurel Gold `#9A6B13`), `Plus Jakarta Sans` + `IBM Plex Mono` (`tabular-nums`) typography scale, 4px/8px spacing rhythm, focus ring tokens, hover-gated card elevations (`@media (hover: hover) and (pointer: fine)`), custom `cubic-bezier(0.23, 1, 0.32, 1)` motion curves, and `@media (prefers-reduced-motion: reduce)` parity. Created reusable primitives: `StatCard`, `Badge`, `AlertBanner`, `EmptyState`, and `Modal`.
-- **Portal Navigation (`src/components/portal-shell.tsx`):** Added `usePathname()` active route indicators, Lucide icons per nav item, user avatar initials badge, and an accessible slide-in mobile drawer (`<1024px`) so mobile users reach dashboard content immediately without scrolling past 14 links.
-- **Pages Redesigned:** Public header/home/login/change-password, Admin Overview (`ADM-01` complete KPIs), Admin Students/Staff/Batches/Sessions/Academics/Fees/Materials/Enquiries/Audit Logs/Settings/QR Display, Staff Workspace + new Scoped Students Directory (`STF-08`) + Roster/Marks/Progress/Verify/Quizzes, Student Dashboard + Quizzes (with policy-gated answer review) + Materials + School Marks, and Buyer Protected Library (active + expired/revoked tabs).
-- **Responsive & Accessibility Verification:** Verified zero horizontal overflow at `320px`, `375px`, `390px`, `430px`, `768px`, `1024px`, `1366px`, `1440px`, and `1920px` across all 10 public/auth pages and at `320px`, `375px`, `768px`, `1440px` across all 34 portal pages; replaced native `window.prompt()` calls with ARIA `role="dialog"` modals supporting `Escape` and backdrop dismissal.
+### 1. Design System Architecture (`src/app/globals.css` & `src/components/ui/*`)
+
+- **Dual-Theme Surface & Brand Palette:**
+  - **Light Mode (Studio Porcelain):** `#F6F8FC` canvas, `#FFFFFF` elevated cards with hairline `#E2E8F2` borders, Crest Royal Blue `#15468A`, Primary Action Crimson `#D91E3A`, Laurel Gold `#9A6B13`, Success `#0E7446`, Primary Text `#0F172A`, Secondary Text `#334155`, Muted `#64748B`.
+  - **Dark Mode (Deep Obsidian Slate):** `#070B12` canvas, `#0E1522` surface, `#141D2E` elevated surface with specular top hairline (`rgba(255,255,255,0.06)`), luminous Royal Indigo `#2563EB` primary buttons with `#FFFFFF` text, translucent `#93C5FD` active sidebar pills (`rgba(59,130,246,0.16)` with left indicator bar), Crimson `#F43F5E`, Gold `#EAB354`, Emerald `#34D399`.
+- **Typography Scale:** `Plus Jakarta Sans` for crisp UI/display headings (`letter-spacing: -0.025em`), `Source Serif 4` italic editorial accents on Hero & Login headlines, and `IBM Plex Mono` (`font-variant-numeric: tabular-nums`) for fee amounts (`₹`), admission numbers, scores, and countdown timers.
+- **Reusable Component Primitives:**
+  - Upgraded `StatCard` (`src/components/ui/stat-card.tsx`), `Badge` (`src/components/ui/badge.tsx` with dot indicators), `Modal` (`src/components/ui/modal.tsx` scrollable body on mobile), `EmptyState` (`src/components/ui/empty-state.tsx` with dot-matrix architectural backdrop), and `AlertBanner` (`src/components/ui/alert-banner.tsx`).
+  - Added `FormField` (`src/components/ui/form-field.tsx`), `TableShell`, `AttendanceRing`, and `MetricBar` (`src/components/ui/data-viz.tsx`), plus loading `SkeletonCard` / `SkeletonRows` (`src/components/ui/skeleton.tsx`).
+
+### 2. Branding & Global Shell Upgrades
+
+- **Academy Crest (`src/components/brand-seal.tsx`):** Replaced dull `#c9c9c9` logo backing with a luminous white circle + Laurel Gold border ring so the academy emblem reads cleanly in both dark and light headers.
+- **Public Navigation & Footer (`src/components/site-header.tsx`, `src/components/site-footer.tsx`):** Added sleek admissions top bar, frosted sticky header with segmented desktop pill navigation (`lg:`), accessible mobile drawer (`<1024px`), and structured 12-column dark navy footer.
+- **Workspace Rail (`src/components/portal-shell.tsx`, `src/components/{admin,staff,student}-nav.ts`):** Transformed flat sidebar links into a full-height sticky Workspace Rail with grouped sections (`Command`, `Academics`, `People & Attendance`, `Finance & Library`, `Communications`, `Governance` for Admin; `Workspace`, `Daily Ops`, `Teaching & Marks`, `Notices` for Staff; `My Academy`, `Assessments`, `Library & Fees`, `Notices` for Student), left accent indicators, top breadcrumb bar, and user profile switcher footer. Added custom `sidebarFooter` card for Buyer `/library` DRM session status & support actions.
+
+### 3. Pages & Components Redesigned
+
+- **Public Website (`src/app/page.tsx`, `courses/page.tsx`, `materials/page.tsx`, `about/page.tsx`, `contact/page.tsx`, `courses-catalog.tsx`, `enquiry-form.tsx`):** Added editorial Hero with serif accent, non-wrapping `7th–12th` / `Matric & CBSE` / `6–8 PM` stats strip, Bento Platform Experience showcase (`study-desk.jpg` spotlight + QR Attendance, Timed MCQ Quizzes, Verified School Marks, Watermarked Notes & Non-GST Receipts cards), left-accented faculty cards, upgraded course filter bar, and explicit `FormField`-labelled enquiry controls.
+- **Authentication (`src/app/login/page.tsx`, `change-password-form.tsx`):** Split studio layout with dot-grid backdrop, role routing showcase cards, and labelled inputs with password visibility toggles.
+- **Admin Console (`src/app/admin/page.tsx`, `admin/progress/page.tsx`, and all `admin-*.tsx` panels):** Added **Academy Health & Collections** band (`AttendanceRing` + `MetricBar` driven strictly by real D1 counts), non-truncated StatCards, collection progress bars on fee records, and explicit `FormField` labels across Students, Staff, Fees, Batches, and Settings.
+- **Staff Portal (`src/app/staff/page.tsx`, `staff/students/page.tsx`, and all `staff-*.tsx` panels):** Added Daily QR Check-In callout banner, non-truncated `"Pending Scan"` KPI card, Step 1 / Step 2 flow cards, and empty-state cards.
+- **Student & Buyer Portals (`src/app/student/page.tsx`, `student/{results,attendance,fees,timetable,materials}/page.tsx`, `src/app/library/page.tsx`, `student-*.tsx`):** Added Cohort Snapshot banner with `AttendanceRing` (`src/app/student/page.tsx`), `MetricBar` School-vs-Tuition comparisons (`student/results`), elevated `EmptyState`s, and Buyer library KPI cards + DRM sidebar panel.
+
+### 4. Before-and-After Screenshot Comparison Summary
+
+Headless Chrome screenshots (`1440×900` desktop & `375×812` mobile) were captured across Public, Login, Admin, Staff, Student, and Buyer screens before and after the redesign in both **Dark** and **Light** themes:
+
+- **Fixed Truncation Defects:** Eliminated clipped `StatCard` titles/subtitles seen in before-screenshots (`"Not chec..."` -> `"Pending Scan"`, `"0 late check-in(s) tod..."` -> full legible lines).
+- **Fixed Form Labelling & Clipping:** Replaced placeholder-only narrow inputs in `AdminStudentsPanel` (`"Parent / Guardian Nan"`) and `AdminFeesPanel` with full explicit `<FormField>` uppercase labels and spacious responsive grids.
+- **Fixed Dark-Mode Contrast:** Removed `dark:text-[#080e18]` / `dark:text-[#0d131c]` overrides across 16 components and `admin/progress/page.tsx` so primary Royal Blue buttons always pair `#FFFFFF` text cleanly on `#15468A` / `#2563EB`, and active dark-mode sidebar items use crisp luminous blue pills instead of heavy neon blocks.
+- **Eliminated 1-Link Buyer Void & Admin Sidebar Overflow:** Added Buyer DRM sidebar card and tightened Admin grouped rail vertical spacing so all 14 navigation links remain visible without scrolling on `1440×900`.
+
+### 5. Interaction, Responsive & Accessibility Verification
+
+- **Motion Discipline (`src/app/globals.css`):** Strictly GPU-composited `transform` and `opacity` transitions (`cubic-bezier(0.23, 1, 0.32, 1)` under `280ms`), pointer-gating (`@media (hover: hover) and (pointer: fine)`), and `@media (prefers-reduced-motion: reduce)` parity.
+- **Responsive Sweep (9 Viewports × 4 Roles):** Verified zero console errors and zero horizontal overflow at `320px`, `375px`, `390px`, `430px`, `768px`, `1024px`, `1280px`, `1440px`, and `1920px` (resolved a `320px` CSS Grid intrinsic-width overflow in `StaffQuizzesPanel` by adding `min-width: 0` globally to `.input-field` and responsive grid classes).
+- **Accessibility:** Explicit `<label htmlFor>` pairings via `FormField`, ARIA `role="dialog"` modals with `Escape` handling, focus-visible outlines, and `aria-current="page"` navigation links.
 
 ---
 
@@ -202,4 +236,21 @@
 
 **Assessment: Ready with minor issues** _(for v1 WhatsApp-assisted launch once deployed and smoke-tested with live demo credentials)_.
 
-All 26 automated unit/API/hygiene tests, TypeScript checks, ESLint, Prettier, production build, and local 4-role Chrome E2E + 44-route responsive checks passed with zero console errors or horizontal overflow. All critical and high functional/security bugs found during the audit (`405` on settings & attendance, flat roster mismatch, missing QR check-in payload, `must_change_password` API bypass, quiz batch-enrollment bypass, and `768px` header overflow) have been fixed and verified locally. Before marking final production sign-off on the live Cloudflare Worker, deploy these changes (with user approval) and execute one authenticated smoke pass using the live `admin.demo`, `staff.demo`, `student.demo`, and `buyer.demo` credentials.
+All 26 automated unit/API/hygiene tests, TypeScript checks, ESLint, Prettier, production build, and local 4-role Chrome E2E + 9-viewport responsive checks (`0` console errors, `0` horizontal overflows in both light & dark modes) passed. All critical and high functional/security bugs found during the audit have been fixed and the complete UI/UX transformation across all public, auth, Admin, Staff, Student, and Buyer screens has been verified locally. Before marking final production sign-off on the live Cloudflare Worker, deploy these changes (with user approval) and execute one authenticated smoke pass using the live `admin.demo`, `staff.demo`, `student.demo`, and `buyer.demo` credentials.
+
+---
+
+## Section 13 — Modified & Created Files Inventory
+
+- **Created UI & Test Files:**
+  - `src/components/ui/data-viz.tsx`, `src/components/ui/form-field.tsx`, `src/components/ui/skeleton.tsx`, `src/components/ui/alert-banner.tsx`, `src/components/ui/badge.tsx`, `src/components/ui/empty-state.tsx`, `src/components/ui/modal.tsx`, `src/components/ui/stat-card.tsx`
+  - `src/app/api/staff/students/route.ts`, `src/app/staff/students/page.tsx`
+  - `src/components/change-password-form.tsx`
+  - `tests/api-security-regression.test.ts`
+  - `docs/SWA_COMPLETE_QA_UX_AUDIT_REPORT.md`
+- **Modified Application & Component Files:**
+  - Styles & Config: `src/app/globals.css`, `.gitignore`, `eslint.config.mjs`, `.markdownlint-cli2.jsonc`, `src/lib/auth/api-guard.ts`
+  - Public & Auth Pages: `src/app/page.tsx`, `src/app/courses/page.tsx`, `src/app/materials/page.tsx`, `src/app/about/page.tsx`, `src/app/contact/page.tsx`, `src/app/login/page.tsx`, `src/app/change-password/page.tsx`, `src/components/site-header.tsx`, `src/components/site-footer.tsx`, `src/components/brand-seal.tsx`, `src/components/theme-toggle.tsx`, `src/components/courses-catalog.tsx`, `src/components/enquiry-form.tsx`
+  - Portal Shells & Navs: `src/components/portal-shell.tsx`, `src/components/admin-nav.ts`, `src/components/staff-nav.ts`, `src/components/student-nav.ts`, `src/components/announcements-panel.tsx`, `src/components/material-reader-button.tsx`, `src/components/receipt-print-button.tsx`
+  - Admin Console & APIs: `src/app/admin/page.tsx`, `src/app/admin/progress/page.tsx`, `src/components/admin-academics-panel.tsx`, `src/components/admin-audit-logs-panel.tsx`, `src/components/admin-batches-panel.tsx`, `src/components/admin-enquiries-panel.tsx`, `src/components/admin-fees-panel.tsx`, `src/components/admin-materials-panel.tsx`, `src/components/admin-qr-display.tsx`, `src/components/admin-sessions-panel.tsx`, `src/components/admin-settings-form.tsx`, `src/components/admin-staff-panel.tsx`, `src/components/admin-students-panel.tsx`, `src/app/api/admin/fees/route.ts`, `src/app/api/admin/fees/[id]/payments/route.ts`, `src/app/api/admin/materials/route.ts`, `src/app/api/admin/payments/refund/route.ts`, `src/app/api/admin/settings/route.ts`, `src/app/api/admin/staff/route.ts`, `src/app/api/admin/staff-qr/token/route.ts`
+  - Staff, Student & Buyer Portals & APIs: `src/app/staff/page.tsx`, `src/components/staff-attendance-roster.tsx`, `src/components/staff-checkin-scanner.tsx`, `src/components/staff-marks-panel.tsx`, `src/components/staff-progress-panel.tsx`, `src/components/staff-quizzes-panel.tsx`, `src/components/staff-verify-panel.tsx`, `src/app/api/staff/exams/[id]/marks/route.ts`, `src/app/api/staff/sessions/[id]/attendance/route.ts`, `src/app/student/page.tsx`, `src/app/student/attendance/page.tsx`, `src/app/student/fees/page.tsx`, `src/app/student/materials/page.tsx`, `src/app/student/results/page.tsx`, `src/app/student/timetable/page.tsx`, `src/components/student-quizzes-panel.tsx`, `src/components/student-school-marks-panel.tsx`, `src/app/api/student/quizzes/[id]/attempt/route.ts`, `src/app/api/student/school-marks/[id]/proof/route.ts`, `src/app/library/page.tsx`

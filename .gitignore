@@ -58,3 +58,7 @@ ehthumbs.db
 *.tmp
 *.bak
 *.bundle
+
+# Local AI agents and skills
+.agents/
+.skills

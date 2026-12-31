@@ -16,6 +16,8 @@ import {
 import { ADMIN_NAV } from '@/components/admin-nav';
 import { PortalShell } from '@/components/portal-shell';
 import { Badge } from '@/components/ui/badge';
+import { AttendanceRing, MetricBar } from '@/components/ui/data-viz';
+import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
 import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireRole } from '@/lib/auth/session';
@@ -50,7 +52,6 @@ export default async function AdminDashboardPage() {
   const todayIst = getIstDateAndTime(new Date()).dateStr;
   const monthStart = `${todayIst.slice(0, 7)}-01`;
   const thirtyDaysAgoIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  // Approximate IST day bounds in UTC for today's sessions query
   const todayStartUtc = new Date(`${todayIst}T00:00:00+05:30`).toISOString();
   const todayEndUtc = new Date(`${todayIst}T23:59:59+05:30`).toISOString();
 
@@ -183,6 +184,10 @@ export default async function AdminDashboardPage() {
     }
   }
 
+  const feeTotalPool = monthlyCollected + pendingFees;
+  const collectionSharePct =
+    feeTotalPool > 0 ? Math.round((monthlyCollected / feeTotalPool) * 100) : 100;
+
   return (
     <PortalShell
       role={profile.role}
@@ -217,6 +222,7 @@ export default async function AdminDashboardPage() {
           icon={CheckSquare}
           tone="blue"
           href="/admin/sessions"
+          progressPct={thirtyDayAttPct}
         />
         <StatCard
           label="Pending Fees"
@@ -225,11 +231,91 @@ export default async function AdminDashboardPage() {
           icon={IndianRupee}
           tone="gold"
           href="/admin/fees"
+          progressPct={collectionSharePct}
         />
       </div>
 
-      {/* Attention Queue + Quick Actions */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+      {/* Operations Health & Live Visualization Strip */}
+      <section className="surface-card mt-6 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] pb-4">
+          <div>
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Academy Health &amp; Collections
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Real-time metrics calculated directly from D1 records ({todayIst} IST)
+            </p>
+          </div>
+          <Link
+            href="/admin/settings"
+            className="btn-press rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            Edit Timing &amp; Cutoff
+          </Link>
+        </div>
+
+        <div className="mt-5 grid gap-6 md:grid-cols-[auto_1fr_1fr] md:items-center">
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4">
+            <AttendanceRing percentage={thirtyDayAttPct} label="30-day attendance" size={76} />
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                30-Day Attendance
+              </p>
+              <p className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                {thirtyDayAttPct !== null
+                  ? `${thirtyDayAttPct}% Present/Late`
+                  : 'No attendance yet'}
+              </p>
+              <p className="mt-0.5 font-mono-num text-xs text-[var(--text-secondary)]">
+                Default batch: {defaultBatchSlot}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4">
+            <MetricBar
+              label="Monthly Collected vs Pending Pool"
+              valueLabel={`₹${monthlyCollected.toLocaleString('en-IN')} / ₹${feeTotalPool.toLocaleString('en-IN')}`}
+              percentage={collectionSharePct}
+              tone="green"
+            />
+            <MetricBar
+              label="Staff Cutoff Threshold (IST)"
+              valueLabel={`${staffCutoff} IST`}
+              percentage={lateStaffToday === 0 ? 100 : Math.max(15, 100 - lateStaffToday * 20)}
+              tone={lateStaffToday === 0 ? 'blue' : 'gold'}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/admin/enquiries"
+              className="rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-3.5 transition-colors hover:border-[var(--border-strong)]"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                New Enquiries
+              </p>
+              <p className="mt-1 font-mono-num text-xl font-bold text-[var(--brand-crimson)]">
+                {newEnquiries}
+              </p>
+            </Link>
+            <Link
+              href="/admin/progress"
+              className="rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-3.5 transition-colors hover:border-[var(--border-strong)]"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                Pending Marks
+              </p>
+              <p className="mt-1 font-mono-num text-xl font-bold text-[var(--brand-gold)]">
+                {pendingVerifications}
+              </p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Quick Operations + Recent Quiz Submissions */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="surface-card rounded-2xl p-6">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-4">
             <div>
@@ -237,17 +323,9 @@ export default async function AdminDashboardPage() {
                 Quick Operations
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                Default batch slot:{' '}
-                <span className="font-mono-num font-semibold">{defaultBatchSlot}</span> &middot;
-                Staff cutoff: <span className="font-mono-num font-semibold">{staffCutoff} IST</span>
+                Jump directly into daily workflows and CSV exports
               </p>
             </div>
-            <Link
-              href="/admin/settings"
-              className="text-xs font-bold text-[var(--brand-blue)] hover:underline"
-            >
-              Edit Settings
-            </Link>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -256,8 +334,8 @@ export default async function AdminDashboardPage() {
                 href: '/admin/staff-qr',
                 icon: QrCode,
                 title: 'Desk QR Display',
-                desc: 'Rotating 15s staff check-in QR',
-                tone: 'text-[var(--brand-blue)] bg-[var(--brand-blue-soft)]',
+                desc: 'Rotating 15s staff check-in token',
+                tone: 'text-[var(--brand-blue)] dark:text-[#93c5fd] bg-[var(--brand-blue-soft)]',
               },
               {
                 href: '/admin/students',
@@ -270,7 +348,7 @@ export default async function AdminDashboardPage() {
                 href: '/admin/enquiries',
                 icon: MessageSquareMore,
                 title: 'Admissions Enquiries',
-                desc: `${newEnquiries} new enquiry awaiting follow-up`,
+                desc: `${newEnquiries} new awaiting callback`,
                 tone: 'text-[var(--brand-crimson)] bg-[var(--brand-crimson-soft)]',
               },
               {
@@ -284,22 +362,22 @@ export default async function AdminDashboardPage() {
               <Link
                 key={href}
                 href={href}
-                className="group flex items-start gap-3 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-3.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
+                className="group flex items-start gap-3 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
               >
                 <span
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone}`}
+                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center justify-between text-sm font-bold text-[var(--text-primary)]">
+                  <p className="flex items-center justify-between gap-2 text-sm font-bold text-[var(--text-primary)]">
                     <span>{title}</span>
                     <ArrowRight
-                      className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{desc}</p>
+                  <p className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">{desc}</p>
                 </div>
               </Link>
             ))}
@@ -308,10 +386,7 @@ export default async function AdminDashboardPage() {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-rule)] pt-4">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
               <ClipboardCheck className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
-              Pending school mark verifications:{' '}
-              <Badge tone={pendingVerifications > 0 ? 'gold' : 'green'} mono>
-                {pendingVerifications}
-              </Badge>
+              CSV Reports:
             </span>
 
             <div className="flex flex-wrap gap-1.5">
@@ -319,7 +394,7 @@ export default async function AdminDashboardPage() {
                 <a
                   key={type}
                   href={`/api/admin/exports?type=${type}`}
-                  className="btn-press inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 font-mono-num text-[11px] font-semibold capitalize text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  className="btn-press inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-[11px] font-semibold capitalize text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   <Download className="h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
                   {type}
@@ -333,20 +408,27 @@ export default async function AdminDashboardPage() {
         <section className="surface-card rounded-2xl p-6">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-4">
             <div className="flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+              <HelpCircle
+                className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
+                aria-hidden="true"
+              />
               <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
                 Recent Quiz Submissions
               </h2>
             </div>
-            <Badge tone="neutral" mono>
+            <Badge tone="green" dot mono>
               Live
             </Badge>
           </div>
 
           {recentQuizzes.length === 0 ? (
-            <p className="mt-6 text-sm text-[var(--text-muted)]">
-              No student quiz submissions recorded yet.
-            </p>
+            <div className="mt-4">
+              <EmptyState
+                icon={HelpCircle}
+                title="No quiz submissions yet"
+                description="Student quiz attempts will appear here automatically once batches complete published assessments."
+              />
+            </div>
           ) : (
             <ul className="mt-3 divide-y divide-[var(--border-rule)]">
               {recentQuizzes.map((q) => (

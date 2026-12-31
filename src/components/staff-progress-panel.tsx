@@ -210,7 +210,7 @@ export function StaffProgressPanel() {
         <button
           type="submit"
           disabled={saving || !batchId || !subjectId}
-          className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save Progress Update'}
         </button>

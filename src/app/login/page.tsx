@@ -20,14 +20,15 @@ import {
 import { BrandSeal } from '@/components/brand-seal';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AlertBanner } from '@/components/ui/alert-banner';
+import { FormField } from '@/components/ui/form-field';
 import { ACADEMY, buildWhatsAppUrl } from '@/lib/constants';
 import { loginSchema } from '@/lib/validation';
 
 const PORTAL_ROLES = [
-  { label: 'Admin', icon: ShieldCheck, hint: 'Operations & Fees' },
-  { label: 'Staff', icon: UserCheck, hint: 'QR & Marks' },
-  { label: 'Student', icon: GraduationCap, hint: 'Attendance & Quizzes' },
-  { label: 'Buyer', icon: BookOpen, hint: 'E-Materials' },
+  { label: 'Admin', icon: ShieldCheck, hint: 'Operations, Fees & Audit' },
+  { label: 'Staff', icon: UserCheck, hint: 'QR Check-In & Marks' },
+  { label: 'Student', icon: GraduationCap, hint: 'Rosters, Quizzes & Results' },
+  { label: 'Buyer', icon: BookOpen, hint: 'Protected Study Library' },
 ];
 
 export default function LoginPage() {
@@ -75,18 +76,18 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[0.95fr_1.05fr]">
-      {/* Left Brand Panel */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#081529] p-12 text-white lg:flex">
+      {/* Left Studio Brand Panel */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#071326] p-12 text-white lg:flex">
         <img
           src="/images/modern-library.jpg"
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#071324]/92 via-[#0b1f3b]/84 to-[#071324]/96"
+          className="absolute inset-0 bg-gradient-to-b from-[#061022]/92 via-[#091a36]/84 to-[#060f1f]/96"
         />
 
         <Link href="/" className="relative z-10 w-fit">
@@ -95,15 +96,19 @@ export default function LoginPage() {
 
         <div className="relative z-10 max-w-md space-y-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f3cf7a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#f3cf7a]">
               Unified Academy Portal
-            </p>
-            <h2 className="mt-2 font-display text-4xl font-extrabold leading-[1.12]">
-              One sign-in for every role at Skill Wings.
+            </span>
+            <h2 className="mt-3 font-display text-4xl font-extrabold leading-[1.1] tracking-tight">
+              One sign-in for{' '}
+              <span className="font-serif-accent font-semibold italic text-[#f6d586]">
+                every role
+              </span>{' '}
+              at Skill Wings.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-white/80">
-              Enter your academy-issued username and password. We automatically route you to your
-              role workspace.
+              Sign in with your academy-issued username and password. Access routes automatically to
+              your assigned workspace.
             </p>
           </div>
 
@@ -111,40 +116,40 @@ export default function LoginPage() {
             {PORTAL_ROLES.map(({ label, icon: Icon, hint }) => (
               <div
                 key={label}
-                className="rounded-xl border border-white/15 bg-white/8 px-3.5 py-2.5 backdrop-blur-xs"
+                className="rounded-xl border border-white/15 bg-white/8 px-3.5 py-3 backdrop-blur-xs"
               >
                 <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <Icon className="h-3.5 w-3.5 text-[#f3cf7a]" aria-hidden="true" />
+                  <Icon className="h-4 w-4 text-[#f3cf7a]" aria-hidden="true" />
                   {label}
                 </div>
-                <p className="mt-0.5 text-[11px] text-white/70">{hint}</p>
+                <p className="mt-1 text-[11px] text-white/70">{hint}</p>
               </div>
             ))}
           </div>
 
           <ul className="space-y-2.5 border-t border-white/15 pt-5 text-sm text-white/85">
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#7fe3af]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6ee7b7]" aria-hidden="true" />
               Single-device session protection for learners &amp; buyers
             </li>
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#7fe3af]" aria-hidden="true" />
-              Rotating QR staff check-in, marks, quizzes &amp; receipts
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6ee7b7]" aria-hidden="true" />
+              Rotating QR staff check-in, marks, quizzes &amp; sequential receipts
             </li>
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#7fe3af]" aria-hidden="true" />
-              Forced temporary-password reset on first sign-in
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6ee7b7]" aria-hidden="true" />
+              Mandatory first-login password change for temporary credentials
             </li>
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-white/60">
+        <p className="relative z-10 text-xs text-white/55">
           &copy; {new Date().getFullYear()} {ACADEMY.name}, Ambattur, Chennai.
         </p>
       </aside>
 
       {/* Right Sign-In Form */}
-      <div className="flex flex-col bg-[var(--bg-canvas)]">
+      <div className="bg-dot-grid flex flex-col bg-[var(--bg-canvas)]">
         <div className="flex items-center justify-between px-4 py-4 sm:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="lg:hidden">
@@ -152,7 +157,7 @@ export default function LoginPage() {
             </Link>
             <Link
               href="/"
-              className="hidden items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] lg:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] lg:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back to Website
@@ -162,19 +167,19 @@ export default function LoginPage() {
         </div>
 
         <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8">
-          <div className="surface-card w-full max-w-md rounded-2xl p-6 sm:p-9">
-            <div className="inline-flex items-center gap-2 rounded-md bg-[var(--brand-crimson-soft)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--brand-crimson)]">
+          <div className="surface-card animate-hero-reveal w-full max-w-md rounded-2xl p-6 sm:p-9">
+            <div className="inline-flex items-center gap-2 rounded-md border border-[var(--brand-crimson)]/25 bg-[var(--brand-crimson-soft)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--brand-crimson)]">
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
               Portal Sign In
             </div>
-            <h1 className="mt-3 font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
+            <h1 className="mt-3.5 font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
               Welcome back
             </h1>
             <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-              Sign in with the username &amp; password issued by {ACADEMY.name}.
+              Enter your academy username &amp; password to open your portal.
             </p>
 
-            {/* Mobile compact role pills */}
+            {/* Mobile role badges */}
             <div className="mt-4 flex flex-wrap gap-1.5 lg:hidden">
               {PORTAL_ROLES.map(({ label }) => (
                 <span
@@ -189,13 +194,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
               {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-              <div>
-                <label
-                  htmlFor="login-username"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]"
-                >
-                  Username
-                </label>
+              <FormField id="login-username" label="Username" required>
                 <input
                   id="login-username"
                   type="text"
@@ -208,15 +207,9 @@ export default function LoginPage() {
                   placeholder="e.g., praveen.10a"
                   className="input-field h-12 font-mono-num"
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--text-primary)]"
-                >
-                  Password
-                </label>
+              <FormField id="login-password" label="Password" required>
                 <div className="relative">
                   <input
                     id="login-password"
@@ -241,7 +234,7 @@ export default function LoginPage() {
                     )}
                   </button>
                 </div>
-              </div>
+              </FormField>
 
               <button
                 type="submit"
@@ -249,17 +242,17 @@ export default function LoginPage() {
                 className="btn-press mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-4 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {submitting ? 'Signing in…' : 'Sign In to Portal'}
+                {submitting ? 'Signing In…' : 'Sign In to Portal'}
               </button>
             </form>
 
-            <div className="mt-6 space-y-2.5 border-t border-[var(--border-rule)] pt-4 text-xs text-[var(--text-muted)]">
+            <div className="mt-6 space-y-2.5 border-t border-[var(--border-rule)] pt-5 text-xs text-[var(--text-muted)]">
               <p>Accounts are provisioned only by administration (no public self-signup).</p>
               <a
                 href={resetWa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-blue)] hover:underline"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Forgot password? Request a one-time reset from admin

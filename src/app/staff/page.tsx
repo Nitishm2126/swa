@@ -11,6 +11,7 @@ import {
 import { PortalShell } from '@/components/portal-shell';
 import { STAFF_NAV } from '@/components/staff-nav';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
 import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireRole } from '@/lib/auth/session';
@@ -23,8 +24,10 @@ export default async function StaffDashboardPage() {
   const todayStartUtc = new Date(`${todayIst}T00:00:00+05:30`).toISOString();
   const todayEndUtc = new Date(`${todayIst}T23:59:59+05:30`).toISOString();
 
-  let checkedInLabel = 'Not checked in yet';
+  let checkedInLabel = 'Pending Scan';
+  let checkedInNote = 'Scan desk QR to log today';
   let checkedInTone: 'green' | 'gold' | 'crimson' = 'gold';
+  let isCheckedIn = false;
   let assignedBatchCount = 0;
   let pendingVerifications = 0;
   let todaySessions: Array<{
@@ -87,16 +90,19 @@ export default async function StaffDashboardPage() {
     ]);
 
     if (todayRec) {
+      isCheckedIn = true;
       const timeStr = new Date(todayRec.checked_in_at).toLocaleTimeString('en-IN', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
         minute: '2-digit',
       });
       if (todayRec.is_late) {
-        checkedInLabel = `Late (${todayRec.minutes_late}m) at ${timeStr}`;
+        checkedInLabel = `Late (+${todayRec.minutes_late}m)`;
+        checkedInNote = `Checked in at ${timeStr} IST`;
         checkedInTone = 'crimson';
       } else {
-        checkedInLabel = `On time at ${timeStr}`;
+        checkedInLabel = 'On Time';
+        checkedInNote = `Checked in at ${timeStr} IST`;
         checkedInTone = 'green';
       }
     }
@@ -114,10 +120,37 @@ export default async function StaffDashboardPage() {
       subtitle="Check in via Admin QR once daily, manage assigned batch rosters, marks, progress logs, and quizzes."
       navItems={STAFF_NAV}
     >
+      {!isCheckedIn && (
+        <div className="surface-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-l-4 border-l-[var(--brand-gold)] p-5">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]">
+              <QrCode className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                Daily QR Check-In Pending ({todayIst})
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Scan the Admin desk QR once when you arrive to log attendance before opening batch
+                rosters.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/staff/check-in"
+            className="btn-press inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
+          >
+            Scan Desk QR
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Today's Check-In"
           value={checkedInLabel}
+          note={checkedInNote}
           icon={QrCode}
           tone={checkedInTone}
           href="/staff/check-in"
@@ -150,23 +183,28 @@ export default async function StaffDashboardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="surface-card rounded-2xl p-6">
-          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-            Daily Classroom Flow
-          </h2>
+          <div className="border-b border-[var(--border-rule)] pb-3.5">
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Daily Classroom Flow
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Recommended daily sequence for assigned cohorts
+            </p>
+          </div>
           <div className="mt-4 space-y-3">
             <Link
               href="/staff/check-in"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--brand-blue)]"
+              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-blue-soft)] text-[var(--brand-blue)]">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] dark:text-[#93c5fd]">
                   <QrCode className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
                   <Badge tone="gold" mono>
                     Step 1
                   </Badge>
-                  <h3 className="mt-1 font-display text-base font-bold text-[var(--text-primary)]">
+                  <h3 className="mt-1.5 font-display text-base font-bold text-[var(--text-primary)]">
                     Scan Desk QR Check-In
                   </h3>
                   <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
@@ -182,17 +220,17 @@ export default async function StaffDashboardPage() {
 
             <Link
               href="/staff/attendance"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--brand-blue)]"
+              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--status-ok-soft)] text-[var(--status-ok)]">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-ok-soft)] text-[var(--status-ok)]">
                   <CheckSquare className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
                   <Badge tone="blue" mono>
                     Step 2
                   </Badge>
-                  <h3 className="mt-1 font-display text-base font-bold text-[var(--text-primary)]">
+                  <h3 className="mt-1.5 font-display text-base font-bold text-[var(--text-primary)]">
                     Mark Student Attendance
                   </h3>
                   <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
@@ -208,10 +246,10 @@ export default async function StaffDashboardPage() {
 
             <Link
               href="/staff/students"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--brand-blue)]"
+              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]">
                   <Users className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -232,13 +270,31 @@ export default async function StaffDashboardPage() {
         </section>
 
         <section className="surface-card rounded-2xl p-6">
-          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-            Today&apos;s Scheduled Sessions
-          </h2>
+          <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3.5">
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Today&apos;s Scheduled Sessions
+            </h2>
+            <Badge tone="neutral" mono>
+              {todayIst}
+            </Badge>
+          </div>
+
           {todaySessions.length === 0 ? (
-            <p className="mt-4 text-sm text-[var(--text-muted)]">
-              No sessions scheduled for you today ({todayIst}).
-            </p>
+            <div className="mt-4">
+              <EmptyState
+                icon={CalendarClock}
+                title="No classes scheduled today"
+                description="Your upcoming teaching sessions appear here automatically once scheduled by administration."
+                action={
+                  <Link
+                    href="/staff/attendance"
+                    className="btn-press inline-flex h-9 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    Open Attendance Module
+                  </Link>
+                }
+              />
+            </div>
           ) : (
             <ul className="mt-4 divide-y divide-[var(--border-rule)]">
               {todaySessions.map((s) => (
@@ -264,7 +320,7 @@ export default async function StaffDashboardPage() {
                   </div>
                   <Link
                     href="/staff/attendance"
-                    className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-bold text-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
+                    className="btn-press rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-bold text-[var(--brand-blue)] hover:bg-[var(--bg-subtle)] dark:text-[#93c5fd]"
                   >
                     Open Roster
                   </Link>

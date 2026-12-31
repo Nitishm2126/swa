@@ -215,7 +215,7 @@ export function AdminSettingsForm() {
       <button
         type="submit"
         disabled={saving}
-        className="btn-press inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 dark:text-[#080e18]"
+        className="btn-press inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
       >
         {saving ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

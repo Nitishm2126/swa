@@ -101,7 +101,7 @@ export function AdminEnquiriesPanel() {
               onClick={() => setStatusFilter(tab)}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === tab
-                  ? 'bg-[var(--brand-blue)] text-white dark:text-[#080e18]'
+                  ? 'bg-[var(--brand-blue)] text-white'
                   : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >

@@ -256,7 +256,7 @@ export function AdminMaterialsPanel() {
           </div>
           <button
             type="submit"
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] dark:text-[#080e18]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)]"
           >
             Publish Material
           </button>
@@ -302,7 +302,7 @@ export function AdminMaterialsPanel() {
           <button
             type="submit"
             disabled={!grantMaterialId}
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white disabled:opacity-50"
           >
             Grant Time-Limited Access
           </button>

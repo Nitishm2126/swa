@@ -138,7 +138,7 @@ export function AdminAcademicsPanel() {
           />
           <button
             type="submit"
-            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
           >
             Add Year
           </button>
@@ -208,7 +208,7 @@ export function AdminAcademicsPanel() {
             />
             <button
               type="submit"
-              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               Add
             </button>
@@ -257,7 +257,7 @@ export function AdminAcademicsPanel() {
             />
             <button
               type="submit"
-              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               Add
             </button>

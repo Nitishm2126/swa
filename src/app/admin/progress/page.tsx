@@ -90,10 +90,7 @@ export default async function AdminProgressPage({
       navItems={ADMIN_NAV}
     >
       <div className="space-y-6">
-        <form
-          method="get"
-          className="flex flex-wrap items-end gap-3 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4"
-        >
+        <form method="get" className="surface-card flex flex-wrap items-end gap-3 rounded-2xl p-5">
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-[var(--text-muted)]">
               Batch
@@ -130,7 +127,7 @@ export default async function AdminProgressPage({
           </div>
           <button
             type="submit"
-            className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+            className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
           >
             Filter
           </button>
@@ -145,7 +142,7 @@ export default async function AdminProgressPage({
         </form>
 
         {syllabusSummaries.length > 0 && (
-          <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5">
+          <section className="surface-card rounded-2xl p-6">
             <h2 className="mb-4 font-display text-base font-semibold">
               Latest Syllabus Completion
             </h2>

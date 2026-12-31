@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Menu, Phone, X } from 'lucide-react';
+import { ArrowRight, Menu, Phone, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ACADEMY } from '@/lib/constants';
 import { BrandSeal } from './brand-seal';
@@ -34,18 +34,22 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40">
-      {/* Slim EdTech Announcement Bar */}
-      <div className="bg-[var(--bg-navy)] text-white">
+      {/* Slim Admissions Banner */}
+      <div className="border-b border-white/10 bg-[var(--bg-navy)] text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-[11px] sm:px-6">
-          <p className="truncate font-medium">
-            <span className="mr-2 rounded bg-[var(--brand-crimson)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+          <p className="flex min-w-0 items-center gap-2 truncate font-medium text-white/90">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand-crimson)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
               2026–27
             </span>
-            Admissions Open &middot; Matric &amp; CBSE &middot; Classes 7th to 12th
+            <span className="truncate">
+              Admissions Open &middot; Separate Matric &amp; CBSE Batches &middot; Classes 7th to
+              12th
+            </span>
           </p>
           <a
             href={`tel:${ACADEMY.phoneDisplay.replace(/\s+/g, '')}`}
-            className="hidden shrink-0 items-center gap-1.5 font-mono-num text-[11px] font-medium text-white/90 hover:text-white sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 font-mono-num text-[11px] font-medium text-white/90 transition-colors hover:text-white sm:inline-flex"
           >
             <Phone className="h-3 w-3 text-[#f3cf7a]" aria-hidden="true" />
             {ACADEMY.phoneDisplay}
@@ -53,14 +57,17 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Main Sticky Nav */}
-      <div className="border-b border-[var(--border-rule)] bg-[var(--bg-surface)]/92 backdrop-blur-md">
+      {/* Main Frosted Navigation Bar */}
+      <div className="border-b border-[var(--border-rule)] bg-[var(--bg-surface)]/88 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="shrink-0" onClick={() => setMenuOpen(false)}>
             <BrandSeal size="sm" />
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+          <nav
+            aria-label="Main navigation"
+            className="hidden items-center gap-1 rounded-full border border-[var(--border-rule)] bg-[var(--bg-subtle)]/70 p-1 lg:flex"
+          >
             {NAV_LINKS.map((item) => {
               const active = pathname === item.href;
               return (
@@ -68,10 +75,10 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`btn-press rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap ${
+                  className={`btn-press rounded-full px-4 py-1.5 text-[13px] font-semibold whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {item.label}
@@ -84,13 +91,13 @@ export function SiteHeader() {
             <ThemeToggle />
             <Link
               href="/login"
-              className="btn-press hidden h-10 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:inline-flex"
+              className="btn-press hidden h-10 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold whitespace-nowrap text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] sm:inline-flex"
             >
-              Sign In
+              Portal Sign In
             </Link>
             <Link
               href="/contact"
-              className="btn-press hidden h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-crimson)] px-3.5 text-sm font-bold whitespace-nowrap text-white shadow-xs hover:bg-[var(--brand-crimson-hover)] sm:inline-flex"
+              className="btn-press hidden h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-crimson)] px-4 text-xs font-bold whitespace-nowrap text-white shadow-xs hover:bg-[var(--brand-crimson-hover)] sm:inline-flex"
             >
               Enquire Now
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -100,7 +107,7 @@ export function SiteHeader() {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
-              className="btn-press inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
+              className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
             >
               {menuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />

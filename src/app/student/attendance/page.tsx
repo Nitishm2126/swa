@@ -16,7 +16,7 @@ const BADGE_STYLE: Record<string, string> = {
   PRESENT: 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]',
   LATE: 'bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]',
   ABSENT: 'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]',
-  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)]',
+  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] dark:text-[#93c5fd]',
 };
 
 const CELL_STYLE: Record<string, string> = {
@@ -108,28 +108,34 @@ export default async function StudentAttendancePage() {
       navItems={STUDENT_NAV}
     >
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Attendance %</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold">
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div className="surface-card rounded-2xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Attendance %
+            </p>
+            <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
               {pct !== null ? `${pct}%` : '—'}
             </p>
           </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Present</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--status-ok)]">
+          <div className="surface-card rounded-2xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Present
+            </p>
+            <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--status-ok)]">
               {present}
             </p>
           </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Late</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--brand-gold)]">
-              {late}
+          <div className="surface-card rounded-2xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Late
             </p>
+            <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--brand-gold)]">{late}</p>
           </div>
-          <div className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs uppercase text-[var(--text-muted)]">Absent</p>
-            <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--brand-crimson)]">
+          <div className="surface-card rounded-2xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Absent
+            </p>
+            <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--brand-crimson)]">
               {absent}
             </p>
           </div>
@@ -137,7 +143,7 @@ export default async function StudentAttendancePage() {
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Monthly Calendar View */}
-          <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5">
+          <section className="surface-card rounded-2xl p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">{monthLabel}</h2>
               <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
@@ -187,7 +193,7 @@ export default async function StudentAttendancePage() {
           </section>
 
           {/* Subject-Wise Breakdown */}
-          <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5">
+          <section className="surface-card rounded-2xl p-6">
             <h2 className="mb-4 font-display text-base font-semibold">Subject-Wise Attendance</h2>
             {subjectBreakdown.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
@@ -218,7 +224,7 @@ export default async function StudentAttendancePage() {
           </section>
         </div>
 
-        <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+        <section className="surface-card overflow-hidden rounded-2xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">

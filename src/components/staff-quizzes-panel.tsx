@@ -229,13 +229,13 @@ export function StaffQuizzesPanel() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Quiz title (e.g., Optics Quick Check)"
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <select
             required
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {batches.length === 0 && <option value="">No batches</option>}
             {batches.map((b) => (
@@ -248,7 +248,7 @@ export function StaffQuizzesPanel() {
             required
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {subjects.length === 0 && <option value="">No subjects</option>}
             {subjects.map((s) => (
@@ -263,10 +263,10 @@ export function StaffQuizzesPanel() {
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
           placeholder="Instructions shown to students (optional)"
-          className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+          className="input-field"
         />
 
-        <div className="grid gap-3 sm:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <input
             type="number"
             min={5}
@@ -274,26 +274,26 @@ export function StaffQuizzesPanel() {
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(Number(e.target.value))}
             placeholder="Mins"
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            className="input-field font-mono-num"
           />
           <input
             type="datetime-local"
             required
             value={opensAt}
             onChange={(e) => setOpensAt(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <input
             type="datetime-local"
             required
             value={closesAt}
             onChange={(e) => setClosesAt(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <select
             value={revealPolicy}
             onChange={(e) => setRevealPolicy(e.target.value as typeof revealPolicy)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+            className="input-field text-xs"
           >
             <option value="AFTER_DEADLINE">Reveal: After Deadline</option>
             <option value="IMMEDIATE">Reveal: Immediate</option>
@@ -302,7 +302,7 @@ export function StaffQuizzesPanel() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as typeof status)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+            className="input-field text-xs"
           >
             <option value="PUBLISHED">Published</option>
             <option value="DRAFT">Draft</option>
@@ -312,7 +312,7 @@ export function StaffQuizzesPanel() {
         <button
           type="submit"
           disabled={!batchId || !subjectId}
-          className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
         >
           Create Quiz
         </button>
@@ -451,7 +451,7 @@ export function StaffQuizzesPanel() {
 
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               Add Question
             </button>

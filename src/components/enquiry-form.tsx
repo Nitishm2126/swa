@@ -2,7 +2,9 @@
 
 import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { FormField } from '@/components/ui/form-field';
 import { buildWhatsAppUrl } from '@/lib/constants';
 import { enquirySchema } from '@/lib/validation';
 
@@ -82,24 +84,24 @@ export function EnquiryForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-lg border border-[var(--status-ok)]/40 bg-[var(--status-ok-soft)] p-6">
+      <div className="rounded-xl border border-[var(--status-ok)]/35 bg-[var(--status-ok-soft)] p-6">
         <div className="flex items-start gap-3">
           <CheckCircle2
             className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-ok)]"
             aria-hidden="true"
           />
           <div>
-            <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            <h3 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
               Enquiry Received
             </h3>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Thank you for contacting Skill Wings Academy. Our team will reach out shortly with
-              batch timings and availability.
+              batch timings and seat availability.
             </p>
             <button
               type="button"
               onClick={() => setSubmitted(false)}
-              className="mt-4 inline-flex h-11 items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="btn-press mt-4 inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Send another enquiry
             </button>
@@ -110,16 +112,16 @@ export function EnquiryForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {errorEntries.length > 0 && (
         <div
           ref={summaryRef}
           tabIndex={-1}
           role="alert"
-          className="rounded-md border border-[var(--brand-crimson)]/40 bg-[var(--brand-crimson-soft)] p-4 text-sm text-[var(--brand-crimson)]"
+          className="rounded-xl border border-[var(--brand-crimson)]/35 bg-[var(--brand-crimson-soft)] p-4 text-xs text-[var(--brand-crimson)]"
         >
-          <p className="font-semibold">Please fix the following before submitting:</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
+          <p className="font-bold">Please fix the following before submitting:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {errorEntries.map(([field, text]) => (
               <li key={field}>
                 <a href={`#enquiry-${field}`} className="underline">
@@ -132,21 +134,18 @@ export function EnquiryForm() {
       )}
 
       {formError && (
-        <div
-          role="alert"
-          className="rounded-md border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] p-4 text-sm text-[var(--text-primary)]"
-        >
+        <AlertBanner tone="error">
           <p>{formError}</p>
           <a
             href={waFallback}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-2 font-semibold text-[var(--brand-blue)] underline"
+            className="mt-1.5 inline-flex items-center gap-1.5 font-bold underline"
           >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Send on WhatsApp instead
           </a>
-        </div>
+        </AlertBanner>
       )}
 
       {/* Honeypot field — hidden from real visitors */}
@@ -163,14 +162,8 @@ export function EnquiryForm() {
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="enquiry-name"
-            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
-          >
-            Student or Parent Name <span className="text-[var(--brand-crimson)]">*</span>
-          </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="enquiry-name" label="Student or Parent Name" required>
           <input
             id="enquiry-name"
             type="text"
@@ -184,19 +177,13 @@ export function EnquiryForm() {
             placeholder="e.g., Priya Raman"
           />
           {errors.name && (
-            <p id="enquiry-name-err" className="mt-1 text-xs text-[var(--brand-crimson)]">
+            <p id="enquiry-name-err" className="text-xs font-medium text-[var(--brand-crimson)]">
               {errors.name}
             </p>
           )}
-        </div>
+        </FormField>
 
-        <div>
-          <label
-            htmlFor="enquiry-phone"
-            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
-          >
-            Phone / WhatsApp Number <span className="text-[var(--brand-crimson)]">*</span>
-          </label>
+        <FormField id="enquiry-phone" label="Phone / WhatsApp" required>
           <input
             id="enquiry-phone"
             type="tel"
@@ -210,26 +197,20 @@ export function EnquiryForm() {
             placeholder="+91 98765 43210"
           />
           {errors.phone && (
-            <p id="enquiry-phone-err" className="mt-1 text-xs text-[var(--brand-crimson)]">
+            <p id="enquiry-phone-err" className="text-xs font-medium text-[var(--brand-crimson)]">
               {errors.phone}
             </p>
           )}
-        </div>
+        </FormField>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="enquiry-grade"
-            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
-          >
-            Class / Standard
-          </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="enquiry-grade" label="Class / Standard">
           <select
             id="enquiry-grade"
             value={grade}
             onChange={(e) => setGrade(e.target.value as typeof grade)}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+            className="input-field"
           >
             {(['7th', '8th', '9th', '10th', '11th', '12th', 'Other'] as const).map((g) => (
               <option key={g} value={g}>
@@ -237,35 +218,23 @@ export function EnquiryForm() {
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
 
-        <div>
-          <label
-            htmlFor="enquiry-board"
-            className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
-          >
-            Board
-          </label>
+        <FormField id="enquiry-board" label="Board">
           <select
             id="enquiry-board"
             value={board}
             onChange={(e) => setBoard(e.target.value as typeof board)}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+            className="input-field"
           >
             <option value="Matric">Matric (State Board)</option>
             <option value="CBSE">CBSE</option>
             <option value="Other">Other</option>
           </select>
-        </div>
+        </FormField>
       </div>
 
-      <div>
-        <label
-          htmlFor="enquiry-message"
-          className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
-        >
-          Subjects or Question <span className="text-[var(--brand-crimson)]">*</span>
-        </label>
+      <FormField id="enquiry-message" label="Subjects or Question" required>
         <textarea
           id="enquiry-message"
           rows={3}
@@ -274,32 +243,33 @@ export function EnquiryForm() {
           onChange={(e) => setMessage(e.target.value)}
           aria-invalid={Boolean(errors.message)}
           aria-describedby={errors.message ? 'enquiry-message-err' : undefined}
-          className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm text-[var(--text-primary)]"
+          className="textarea-field"
           placeholder="Ask about evening batches, subjects covered, or study materials..."
         />
         {errors.message && (
-          <p id="enquiry-message-err" className="mt-1 text-xs text-[var(--brand-crimson)]">
+          <p id="enquiry-message-err" className="text-xs font-medium text-[var(--brand-crimson)]">
             {errors.message}
           </p>
         )}
-      </div>
+      </FormField>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid gap-2.5 pt-1 sm:grid-cols-2">
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
+          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white shadow-xs hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
         >
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitting ? 'Submitting…' : 'Submit Enquiry'}
         </button>
         <a
           href={waFallback}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-11 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
         >
           <MessageCircle className="h-4 w-4 text-[var(--status-ok)]" aria-hidden="true" />
-          Message on WhatsApp
+          WhatsApp Chat
         </a>
       </div>
     </form>

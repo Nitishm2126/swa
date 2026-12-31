@@ -6,6 +6,7 @@ import { KeyRound, Plus, Search, UserCheck } from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
 
 interface StaffRow {
@@ -45,7 +46,6 @@ export function AdminStaffPanel() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // Modals
   const [resetTarget, setResetTarget] = useState<StaffRow | null>(null);
   const [resetTempPw, setResetTempPw] = useState('');
   const [assignTarget, setAssignTarget] = useState<StaffRow | null>(null);
@@ -217,82 +217,108 @@ export function AdminStaffPanel() {
       {status && <AlertBanner tone="success">{status}</AlertBanner>}
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-      <form onSubmit={handleSubmit} className="surface-card space-y-4 rounded-2xl p-6">
+      <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <Plus
+            className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
+            aria-hidden="true"
+          />
           <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Add Faculty Member
           </h2>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <input
-            required
-            placeholder="Full name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="input-field"
-          />
-          <input
-            required
-            placeholder="Username (e.g. kavitha.math)"
-            value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase())}
-            className="input-field font-mono-num"
-          />
-          <input
-            required
-            type="text"
-            minLength={6}
-            placeholder="Temp password (min 6)"
-            value={tempPassword}
-            onChange={(e) => setTempPassword(e.target.value)}
-            className="input-field font-mono-num"
-          />
+          <FormField id="stf-name" label="Full Name" required>
+            <input
+              id="stf-name"
+              required
+              placeholder="e.g., Kavitha Raman"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="input-field"
+            />
+          </FormField>
+          <FormField id="stf-user" label="Username" required>
+            <input
+              id="stf-user"
+              required
+              placeholder="kavitha.math"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              className="input-field font-mono-num"
+            />
+          </FormField>
+          <FormField id="stf-pw" label="Temp Password" hint="Min 6 chars" required>
+            <input
+              id="stf-pw"
+              required
+              type="text"
+              minLength={6}
+              placeholder="TempPass@2026"
+              value={tempPassword}
+              onChange={(e) => setTempPassword(e.target.value)}
+              className="input-field font-mono-num"
+            />
+          </FormField>
         </div>
-        <div className="grid gap-4 sm:grid-cols-4">
-          <input
-            required
-            placeholder="Phone number"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="input-field font-mono-num"
-          />
-          <input
-            placeholder="Specialization (e.g. Maths)"
-            value={specialization}
-            onChange={(e) => setSpecialization(e.target.value)}
-            className="input-field"
-          />
-          <select
-            value={batchId}
-            onChange={(e) => setBatchId(e.target.value)}
-            className="input-field"
-          >
-            <option value="">Assign batch (optional)</option>
-            {batches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={subjectId}
-            onChange={(e) => setSubjectId(e.target.value)}
-            className="input-field"
-          >
-            <option value="">Assign subject (optional)</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField id="stf-phone" label="Phone Number" required>
+            <input
+              id="stf-phone"
+              required
+              placeholder="+91 98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="input-field font-mono-num"
+            />
+          </FormField>
+          <FormField id="stf-spec" label="Specialization" hint="Optional">
+            <input
+              id="stf-spec"
+              placeholder="e.g., Mathematics"
+              value={specialization}
+              onChange={(e) => setSpecialization(e.target.value)}
+              className="input-field"
+            />
+          </FormField>
+          <FormField id="stf-batch" label="Assign Batch" hint="Optional">
+            <select
+              id="stf-batch"
+              value={batchId}
+              onChange={(e) => setBatchId(e.target.value)}
+              className="input-field"
+            >
+              <option value="">Select batch</option>
+              {batches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField id="stf-subj" label="Assign Subject" hint="Optional">
+            <select
+              id="stf-subj"
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="input-field"
+            >
+              <option value="">Select subject</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
         </div>
+
         <button
           type="submit"
           disabled={submitting}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 dark:text-[#080e18]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
         >
           {submitting ? 'Creating…' : 'Create Staff Account'}
         </button>
@@ -313,12 +339,14 @@ export function AdminStaffPanel() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search faculty..."
+                aria-label="Search faculty"
                 className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-9 pr-3 text-xs sm:w-52"
               />
             </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter faculty status"
               className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="ALL">All Status</option>
@@ -364,7 +392,7 @@ export function AdminStaffPanel() {
                       {s.specialization ?? '—'}
                     </td>
                     <td className="px-5 py-3.5">
-                      <Badge tone={s.profiles?.status === 'ACTIVE' ? 'green' : 'crimson'} mono>
+                      <Badge tone={s.profiles?.status === 'ACTIVE' ? 'green' : 'crimson'} dot mono>
                         {s.profiles?.status}
                       </Badge>
                     </td>
@@ -421,10 +449,7 @@ export function AdminStaffPanel() {
         maxWidth="sm"
       >
         <form onSubmit={submitResetPassword} className="space-y-4">
-          <div>
-            <label htmlFor="staff-reset-pw" className="mb-1.5 block text-xs font-bold uppercase">
-              Temporary Password (min 6 chars)
-            </label>
+          <FormField id="staff-reset-pw" label="Temporary Password" hint="Min 6 chars" required>
             <input
               id="staff-reset-pw"
               type="text"
@@ -436,7 +461,7 @@ export function AdminStaffPanel() {
               placeholder="e.g., TempPass@2026"
               className="input-field font-mono-num"
             />
-          </div>
+          </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -448,7 +473,7 @@ export function AdminStaffPanel() {
             <button
               type="submit"
               disabled={modalBusy}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               {modalBusy ? 'Saving…' : 'Set Temp Password'}
             </button>
@@ -464,13 +489,7 @@ export function AdminStaffPanel() {
         maxWidth="sm"
       >
         <form onSubmit={submitAssignBatch} className="space-y-4">
-          <div>
-            <label
-              htmlFor="staff-assign-batch"
-              className="mb-1.5 block text-xs font-bold uppercase"
-            >
-              Batch
-            </label>
+          <FormField id="staff-assign-batch" label="Batch" required>
             <select
               id="staff-assign-batch"
               required
@@ -484,14 +503,8 @@ export function AdminStaffPanel() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label
-              htmlFor="staff-assign-subject"
-              className="mb-1.5 block text-xs font-bold uppercase"
-            >
-              Subject
-            </label>
+          </FormField>
+          <FormField id="staff-assign-subject" label="Subject" required>
             <select
               id="staff-assign-subject"
               required
@@ -505,7 +518,7 @@ export function AdminStaffPanel() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -517,7 +530,7 @@ export function AdminStaffPanel() {
             <button
               type="submit"
               disabled={modalBusy || !assignBatchId || !assignSubjectId}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
             >
               {modalBusy ? 'Assigning…' : 'Confirm Assignment'}
             </button>

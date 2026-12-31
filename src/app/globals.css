@@ -1,37 +1,42 @@
 @import 'tailwindcss';
 
 /* ============================================================================
-   Skill Wings Academy — Enterprise EdTech Design System
-   Palette: Crisp Alabaster / Deep Slate + Crest Navy (#133B70)
+   Skill Wings Academy — Design System v2.0 (Enterprise EdTech SaaS)
+   Palette: Studio Porcelain / Deep Obsidian Slate + Crest Royal (#15468A)
             + Action Crimson (#D91E3A) + Laurel Gold (#9A6B13)
-   Motion:  Emil Kowalski / Apple Fluid Principles (GPU-only, <300ms UI,
-            custom ease-out, hover-gated, reduced-motion compliant)
+   Motion:  Fluid & Emil Kowalski principles (GPU transform/opacity only,
+            <300ms UI, custom ease-out, hover-gated, reduced-motion parity)
    ============================================================================ */
 
 :root {
-  --bg-canvas: #f5f7fb;
+  --bg-canvas: #f6f8fc;
   --bg-surface: #ffffff;
-  --bg-subtle: #eef2f8;
-  --bg-muted: #e6ecf5;
-  --bg-navy: #0b1f3b;
-  --bg-navy-elevated: #122d54;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #eff3fa;
+  --bg-muted: #e5ecf6;
+  --bg-navy: #0a1b34;
+  --bg-navy-elevated: #11294d;
 
   --border-rule: #e2e8f2;
-  --border-strong: #c7d2e2;
+  --border-strong: #c8d3e4;
 
   --text-primary: #0f172a;
-  --text-secondary: #3f4d63;
-  --text-muted: #5d6b82;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
 
   /* Primary Action Crimson */
   --brand-crimson: #d91e3a;
-  --brand-crimson-hover: #b8152f;
+  --brand-crimson-hover: #b8142d;
   --brand-crimson-soft: #fdecef;
 
-  /* Crest Authority Blue */
-  --brand-blue: #133b70;
-  --brand-blue-hover: #0d2c56;
+  /* Crest Authority Royal Blue */
+  --brand-blue: #15468a;
+  --brand-blue-hover: #0f356b;
   --brand-blue-soft: #eaf1fb;
+  --brand-blue-fg: #ffffff;
+  --nav-active-bg: #15468a;
+  --nav-active-text: #ffffff;
+  --nav-active-border: transparent;
 
   /* Crest Laurel Gold */
   --brand-gold: #9a6b13;
@@ -40,12 +45,14 @@
   /* Semantic Status */
   --status-ok: #0e7446;
   --status-ok-soft: #e6f6ee;
+  --status-warn: #b45309;
+  --status-warn-soft: #fef3c7;
 
-  /* Elevation */
+  /* Elevation & Specular Hairlines */
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
-  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.07), 0 18px 36px -14px rgba(15, 23, 42, 0.14);
-  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.09);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.07), 0 20px 38px -16px rgba(15, 23, 42, 0.14);
+  --shadow-modal: 0 24px 56px -12px rgba(15, 23, 42, 0.28);
 
   /* Typography */
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -59,42 +66,54 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-fast: 140ms;
   --duration-base: 200ms;
-  --duration-slow: 280ms;
+  --duration-slow: 260ms;
 }
 
 .dark {
-  --bg-canvas: #080e18;
-  --bg-surface: #101927;
-  --bg-subtle: #172336;
-  --bg-muted: #1e2d44;
-  --bg-navy: #060b13;
-  --bg-navy-elevated: #0d1726;
+  --bg-canvas: #070b12;
+  --bg-surface: #0e1522;
+  --bg-elevated: #141d2e;
+  --bg-subtle: #162134;
+  --bg-muted: #1e2c44;
+  --bg-navy: #050911;
+  --bg-navy-elevated: #0c1627;
 
-  --border-rule: #1e2c40;
-  --border-strong: #2f425e;
+  --border-rule: #1c283c;
+  --border-strong: #2c3e5a;
 
-  --text-primary: #f1f5fb;
-  --text-secondary: #c0cad8;
-  --text-muted: #8f9eb5;
+  --text-primary: #f1f5f9;
+  --text-secondary: #b8c4d6;
+  --text-muted: #8b9bb4;
 
   --brand-crimson: #f43f5e;
-  --brand-crimson-hover: #fb7185;
-  --brand-crimson-soft: #311520;
+  --brand-crimson-hover: #fb5a75;
+  --brand-crimson-soft: rgba(244, 63, 94, 0.14);
 
-  --brand-blue: #75aeff;
-  --brand-blue-hover: #96c2ff;
-  --brand-blue-soft: #142744;
+  /* Refined Obsidian Royal Blue — avoids washed-out pastel fill */
+  --brand-blue: #2563eb;
+  --brand-blue-hover: #1d4ed8;
+  --brand-blue-soft: rgba(59, 130, 246, 0.15);
+  --brand-blue-fg: #ffffff;
+  --nav-active-bg: rgba(59, 130, 246, 0.16);
+  --nav-active-text: #93c5fd;
+  --nav-active-border: rgba(96, 165, 250, 0.38);
 
-  --brand-gold: #e6be67;
-  --brand-gold-soft: #2a2213;
+  --brand-gold: #eab354;
+  --brand-gold-soft: rgba(234, 179, 84, 0.14);
 
-  --status-ok: #46c98e;
-  --status-ok-soft: #102b20;
+  --status-ok: #34d399;
+  --status-ok-soft: rgba(52, 211, 153, 0.14);
+  --status-warn: #fbbf24;
+  --status-warn-soft: rgba(251, 191, 36, 0.14);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px -12px rgba(0, 0, 0, 0.5);
-  --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45), 0 18px 36px -12px rgba(0, 0, 0, 0.65);
-  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.72);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 12px 28px -14px rgba(0, 0, 0, 0.65);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 16px rgba(0, 0, 0, 0.55),
+    0 20px 40px -14px rgba(0, 0, 0, 0.78);
+  --shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 60px -12px rgba(0, 0, 0, 0.82);
 }
 
 html {
@@ -131,6 +150,15 @@ h3,
   font-variant-numeric: tabular-nums;
 }
 
+/* Architectural dot-matrix backdrop for subtle surface craft */
+.bg-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-strong) 55%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-rule);
@@ -165,10 +193,40 @@ h3,
 .input-field {
   height: 2.75rem;
   width: 100%;
-  border-radius: 0.5rem;
+  min-width: 0;
+  border-radius: 0.625rem;
   border: 1px solid var(--border-strong);
   background-color: var(--bg-surface);
-  padding-inline: 0.75rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.input-field::placeholder {
+  color: var(--text-muted);
+  opacity: 0.82;
+}
+
+.input-field:hover:not(:disabled):not(:focus) {
+  border-color: color-mix(in srgb, var(--brand-blue) 45%, var(--border-strong));
+}
+
+.input-field:focus {
+  border-color: var(--brand-blue);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 20%, transparent);
+}
+
+.textarea-field {
+  width: 100%;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  padding: 0.65rem 0.875rem;
   font-size: 0.875rem;
   color: var(--text-primary);
   transition:
@@ -176,10 +234,10 @@ h3,
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.input-field:focus {
+.textarea-field:focus {
   border-color: var(--brand-blue);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 20%, transparent);
 }
 
 :focus-visible {
@@ -187,10 +245,15 @@ h3,
   outline-offset: 2px;
 }
 
+.list-virtual-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 64px;
+}
+
 @keyframes modalEnter {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(4px);
+    transform: scale(0.96) translateY(6px);
   }
   to {
     opacity: 1;
@@ -209,12 +272,42 @@ h3,
   }
 }
 
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-modal-in {
   animation: modalEnter var(--duration-base) var(--ease-out) both;
 }
 
 .animate-drawer-in {
   animation: drawerEnter var(--duration-slow) var(--ease-drawer) both;
+}
+
+.animate-hero-reveal {
+  animation: heroReveal 280ms var(--ease-out) both;
+}
+
+.animate-toast-in {
+  animation: toastIn var(--duration-base) var(--ease-out) both;
 }
 
 /* Protected E-material & quiz view deterrents */

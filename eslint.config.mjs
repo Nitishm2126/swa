@@ -11,6 +11,8 @@ export default tseslint.config(
       '.wrangler/**',
       '.cloudflare/**',
       '.open-next/**',
+      '.agents/**',
+      '.skills/**',
       'coverage/**',
       'package-lock.json',
       'public/**',

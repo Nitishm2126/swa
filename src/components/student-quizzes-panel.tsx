@@ -292,7 +292,7 @@ export function StudentQuizzesPanel() {
             type="button"
             disabled={busy}
             onClick={() => void submitAttempt(activeQuiz.id, activeAttempt.id)}
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-bold text-white disabled:opacity-50"
           >
             {busy ? 'Submitting…' : 'Submit Quiz'}
           </button>
@@ -427,7 +427,7 @@ export function StudentQuizzesPanel() {
                       type="button"
                       disabled={busy}
                       onClick={() => void startQuiz(qz)}
-                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
                     >
                       {attempt ? 'Resume Quiz' : 'Start Quiz'}
                     </button>

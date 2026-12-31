@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Clock, LockKeyhole, MessageCircle } from 'lucide-react';
+import { Clock, LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
 import { PublicShell } from '@/components/public-shell';
+import { Badge } from '@/components/ui/badge';
 import { buildWhatsAppUrl, formatINRFromPaise } from '@/lib/constants';
 import { getPublicMaterials } from '@/lib/db/public-materials';
 
@@ -16,47 +17,62 @@ export default async function MaterialsPage() {
 
   return (
     <PublicShell>
-      <section className="relative overflow-hidden border-b border-[var(--border-rule)] bg-[#081529] text-white">
+      <section className="relative overflow-hidden border-b border-[var(--border-rule)] bg-[#061124] text-white">
         <img
           src="/images/books-stack.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#071324]/92 via-[#0b1f3b]/82 to-[#0b1f3b]/55"
+          className="absolute inset-0 bg-gradient-to-r from-[#050e1d]/94 via-[#081730]/84 to-[#091a36]/55"
         />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#f6d586]">
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16">
+          <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#f6d586]">
             E-Material Catalogue
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold text-white sm:text-5xl">
+          </span>
+          <h1 className="mt-3 font-display text-3xl font-extrabold text-white sm:text-5xl">
             Notes, Question Banks &amp; Model Papers
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-white/85">
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-white/85">
             Every material opens inside a{' '}
             <strong className="text-white">protected, watermarked view-only reader</strong> for a
-            fixed access window (no raw PDF downloads). Tap WhatsApp to purchase during launch.
+            fixed access window (raw PDF downloads disabled). Request via WhatsApp during launch.
           </p>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="rounded-xl border border-[var(--brand-gold)]/35 bg-[var(--brand-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]">
-          <strong>{isLiveCatalog ? 'How access works:' : 'Launch note:'}</strong>{' '}
-          {isLiveCatalog
-            ? 'All listed study materials are published by Skill Wings Academy and delivered inside our watermarked view-only reader.'
-            : 'Catalog items below are preview listings from Skill Wings Academy.'}{' '}
-          Review our{' '}
-          <Link href="/legal/delivery" className="font-semibold underline">
-            Digital Delivery Policy
-          </Link>{' '}
-          and{' '}
-          <Link href="/legal/refunds" className="font-semibold underline">
-            Refund Policy
-          </Link>{' '}
-          before purchasing.
+      <div className="bg-dot-grid mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="surface-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border-l-4 border-l-[var(--brand-gold)] p-5 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--brand-gold)]" />
+            <div>
+              <p className="font-bold text-[var(--text-primary)]">
+                {isLiveCatalog ? 'Live Academy Digital Store' : 'Digital Store Preview'}
+              </p>
+              <p className="mt-0.5">
+                {isLiveCatalog
+                  ? 'Published directly by Skill Wings Academy and delivered inside our watermarked view-only reader.'
+                  : 'Items below reflect upcoming Skill Wings Academy study material packs.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link
+              href="/legal/delivery"
+              className="text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
+            >
+              Digital Delivery Policy
+            </Link>
+            <span className="text-[var(--text-muted)]">&middot;</span>
+            <Link
+              href="/legal/refunds"
+              className="text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
+            >
+              Refund Policy
+            </Link>
+          </div>
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -70,9 +86,7 @@ export default async function MaterialsPage() {
                   {item.grade ? `${item.grade}th Std` : 'All Grades'} &middot; {item.board} &middot;{' '}
                   {item.subject}
                 </span>
-                <span className="rounded-md bg-[var(--brand-blue-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-blue)]">
-                  {item.category}
-                </span>
+                <Badge tone="blue">{item.category}</Badge>
               </div>
 
               <h2 className="mt-3 font-display text-xl font-extrabold text-[var(--text-primary)]">
@@ -83,11 +97,11 @@ export default async function MaterialsPage() {
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-                <span className="inline-flex items-center gap-1 font-medium text-[var(--brand-gold)]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--brand-gold)]">
                   <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
                   View-only, watermarked
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono-num">
+                <span className="inline-flex items-center gap-1.5 font-mono-num">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   {item.defaultAccessDays}-day access
                 </span>
@@ -104,7 +118,7 @@ export default async function MaterialsPage() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--brand-crimson-hover)]"
+                  className="btn-press inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-crimson-hover)]"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {item.isFree ? 'Request Free Access' : 'Buy on WhatsApp'}

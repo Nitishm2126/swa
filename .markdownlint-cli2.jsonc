@@ -1,5 +1,11 @@
 {
-  "globs": ["**/*.md", "!node_modules/**", "!1st setup with agent.txt"],
+  "globs": [
+    "**/*.md",
+    "!node_modules/**",
+    "!.agents/**",
+    "!.skills/**",
+    "!1st setup with agent.txt",
+  ],
   "config": {
     "default": true,
     "MD013": false,

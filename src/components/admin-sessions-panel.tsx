@@ -372,7 +372,7 @@ export function AdminSessionsPanel() {
             </button>
             <button
               type="submit"
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               Confirm {statusModal?.status}
             </button>

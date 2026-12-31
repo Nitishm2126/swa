@@ -36,15 +36,15 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'md', childre
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-heading"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#060b14]/65 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`animate-modal-in w-full ${WIDTH_CLASS[maxWidth]} overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-modal)]`}
+        className={`animate-modal-in flex max-h-[88dvh] w-full flex-col ${WIDTH_CLASS[maxWidth]} overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-[var(--shadow-modal)]`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-rule)] px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-rule)] px-6 py-4">
           <div className="min-w-0">
             <h2
               id="modal-heading"
@@ -63,7 +63,7 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'md', childre
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="overflow-y-auto p-6">{children}</div>
       </div>
     </div>
   );

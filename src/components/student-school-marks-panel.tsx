@@ -225,7 +225,7 @@ export function StudentSchoolMarksPanel() {
           <button
             type="submit"
             disabled={saving || !subjectId}
-            className="inline-flex h-11 items-center justify-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
           >
             {saving ? 'Submitting…' : 'Submit for Verification'}
           </button>
@@ -367,7 +367,7 @@ export function StudentSchoolMarksPanel() {
           <button
             type="submit"
             disabled={submittingCorrection}
-            className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+            className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
           >
             {submittingCorrection ? 'Sending…' : 'Send Correction Request'}
           </button>

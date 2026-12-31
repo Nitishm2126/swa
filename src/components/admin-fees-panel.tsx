@@ -10,6 +10,7 @@ import {
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
 
 interface FeePaymentRow {
@@ -67,7 +68,6 @@ export function AdminFeesPanel() {
   const [payRef, setPayRef] = useState('');
   const [receipt, setReceipt] = useState<PrintableReceiptSnapshot | null>(null);
 
-  // Void receipt modal
   const [voidTarget, setVoidTarget] = useState<{
     receiptId: string;
     receiptNumber: string;
@@ -186,48 +186,48 @@ export function AdminFeesPanel() {
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       {receipt && (
-        <section className="rounded-2xl border-2 border-[var(--brand-blue)] bg-white p-6 text-[#141a23] shadow-lg">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ded8cb] pb-4">
+        <section className="rounded-2xl border-2 border-[var(--brand-blue)] bg-white p-6 text-[#0f172a] shadow-lg">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#e2e8f2] pb-4">
             <div>
               <h2 className="font-display text-xl font-bold">{receipt.academy_name}</h2>
-              <p className="text-xs text-[#435061]">
+              <p className="text-xs text-[#475569]">
                 {receipt.address_line1}, {receipt.address_line2} &middot; {receipt.phone}
               </p>
             </div>
             <div className="text-right font-mono-num text-xs">
               <p className="font-bold">{receipt.receipt_number}</p>
-              <p className="text-[#606d7d]">Paid on {receipt.paid_on}</p>
+              <p className="text-[#64748b]">Paid on {receipt.paid_on}</p>
             </div>
           </div>
           <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-[#606d7d]">Student</dt>
+              <dt className="text-xs text-[#64748b]">Student</dt>
               <dd className="font-semibold">
                 {receipt.student_name} ({receipt.admission_no})
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[#606d7d]">Purpose</dt>
+              <dt className="text-xs text-[#64748b]">Purpose</dt>
               <dd>{receipt.purpose}</dd>
             </div>
             <div>
-              <dt className="text-xs text-[#606d7d]">Amount Paid ({receipt.method})</dt>
+              <dt className="text-xs text-[#64748b]">Amount Paid ({receipt.method})</dt>
               <dd className="font-mono-num text-base font-bold">₹{receipt.amount}</dd>
             </div>
             <div>
-              <dt className="text-xs text-[#606d7d]">Remaining Balance</dt>
+              <dt className="text-xs text-[#64748b]">Remaining Balance</dt>
               <dd className="font-mono-num">₹{receipt.balance_remaining}</dd>
             </div>
           </dl>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#ded8cb] pt-4 text-xs">
-            <span className="text-[#606d7d]">{receipt.footer_note}</span>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#e2e8f2] pt-4 text-xs">
+            <span className="text-[#64748b]">{receipt.footer_note}</span>
             <span className="font-semibold">Authorized Signatory: {receipt.founder_signatory}</span>
           </div>
-          <div className="mt-4 flex gap-2 no-print">
+          <div className="no-print mt-4 flex gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#133b70] px-4 text-xs font-bold text-white"
+              className="btn-press inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#15468a] px-4 text-xs font-bold text-white"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Print / Save PDF
@@ -235,7 +235,7 @@ export function AdminFeesPanel() {
             <button
               type="button"
               onClick={() => setReceipt(null)}
-              className="inline-flex h-10 items-center rounded-lg border border-[#c8c0af] px-4 text-xs font-semibold"
+              className="btn-press inline-flex h-10 items-center rounded-lg border border-[#cbd5e1] px-4 text-xs font-semibold"
             >
               Close
             </button>
@@ -243,71 +243,95 @@ export function AdminFeesPanel() {
         </section>
       )}
 
-      <form onSubmit={handleCreateFee} className="surface-card space-y-4 rounded-2xl p-6">
+      <form onSubmit={handleCreateFee} className="surface-card space-y-5 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
-          <h2 className="font-display text-lg font-extrabold">Create Fee Plan</h2>
+          <Plus
+            className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
+            aria-hidden="true"
+          />
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+            Create Fee Plan
+          </h2>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <select
-            required
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            className="input-field"
-          >
-            {students.length === 0 && <option value="">Add students first</option>}
-            {students.map((s) => (
-              <option key={s.profile_id} value={s.profile_id}>
-                {s.admission_no} — {s.profiles?.full_name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={planType}
-            onChange={(e) => setPlanType(e.target.value as typeof planType)}
-            className="input-field"
-          >
-            <option value="MONTHLY">Monthly</option>
-            <option value="TERM">Term-Wise</option>
-            <option value="COURSE">One-Time Course</option>
-            <option value="CUSTOM">Custom</option>
-          </select>
-          <input
-            required
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Fee label"
-            className="input-field"
-          />
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FormField id="fee-stu" label="Student" required>
+            <select
+              id="fee-stu"
+              required
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+              className="input-field"
+            >
+              {students.length === 0 && <option value="">Add students first</option>}
+              {students.map((s) => (
+                <option key={s.profile_id} value={s.profile_id}>
+                  {s.admission_no} — {s.profiles?.full_name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField id="fee-plan" label="Plan Type">
+            <select
+              id="fee-plan"
+              value={planType}
+              onChange={(e) => setPlanType(e.target.value as typeof planType)}
+              className="input-field"
+            >
+              <option value="MONTHLY">Monthly</option>
+              <option value="TERM">Term-Wise</option>
+              <option value="COURSE">One-Time Course</option>
+              <option value="CUSTOM">Custom</option>
+            </select>
+          </FormField>
+          <FormField id="fee-label" label="Fee Label" required>
+            <input
+              id="fee-label"
+              required
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="e.g., January Tuition Fee"
+              className="input-field"
+            />
+          </FormField>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <input
-            type="number"
-            min={0}
-            value={baseAmount}
-            onChange={(e) => setBaseAmount(Number(e.target.value))}
-            placeholder="Amount (₹)"
-            className="input-field font-mono-num"
-          />
-          <input
-            type="number"
-            min={0}
-            value={discountAmount}
-            onChange={(e) => setDiscountAmount(Number(e.target.value))}
-            placeholder="Discount (₹)"
-            className="input-field font-mono-num"
-          />
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="input-field font-mono-num"
-          />
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FormField id="fee-amt" label="Base Amount (₹)" required>
+            <input
+              id="fee-amt"
+              type="number"
+              min={0}
+              value={baseAmount}
+              onChange={(e) => setBaseAmount(Number(e.target.value))}
+              className="input-field font-mono-num"
+            />
+          </FormField>
+          <FormField id="fee-disc" label="Discount (₹)">
+            <input
+              id="fee-disc"
+              type="number"
+              min={0}
+              value={discountAmount}
+              onChange={(e) => setDiscountAmount(Number(e.target.value))}
+              className="input-field font-mono-num"
+            />
+          </FormField>
+          <FormField id="fee-due" label="Due Date" required>
+            <input
+              id="fee-due"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="input-field font-mono-num"
+            />
+          </FormField>
         </div>
+
         <button
           type="submit"
           disabled={!studentId}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-50 dark:text-[#080e18]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-50"
         >
           Add Fee Record
         </button>
@@ -316,47 +340,56 @@ export function AdminFeesPanel() {
       {activeFee && (
         <form
           onSubmit={handleRecordPayment}
-          className="space-y-3 rounded-2xl border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] p-5"
+          className="surface-card space-y-4 rounded-2xl border-l-4 border-l-[var(--brand-gold)] p-6"
         >
           <p className="text-sm font-bold text-[var(--text-primary)]">
             Record Payment — {activeFee.students?.profiles?.full_name} ({activeFee.label})
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              type="number"
-              min={1}
-              value={payAmount}
-              onChange={(e) => setPayAmount(Number(e.target.value))}
-              className="input-field font-mono-num"
-            />
-            <select
-              value={payMethod}
-              onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
-              className="input-field"
-            >
-              <option value="UPI">UPI</option>
-              <option value="CASH">Cash</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="CHEQUE">Cheque</option>
-            </select>
-            <input
-              value={payRef}
-              onChange={(e) => setPayRef(e.target.value)}
-              placeholder="Reference / UTR (optional)"
-              className="input-field font-mono-num text-xs"
-            />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField id="pay-amt" label="Amount (₹)" required>
+              <input
+                id="pay-amt"
+                type="number"
+                min={1}
+                value={payAmount}
+                onChange={(e) => setPayAmount(Number(e.target.value))}
+                className="input-field font-mono-num"
+              />
+            </FormField>
+            <FormField id="pay-method" label="Payment Method">
+              <select
+                id="pay-method"
+                value={payMethod}
+                onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}
+                className="input-field"
+              >
+                <option value="UPI">UPI</option>
+                <option value="CASH">Cash</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+                <option value="CHEQUE">Cheque</option>
+              </select>
+            </FormField>
+            <FormField id="pay-ref" label="Reference / UTR" hint="Optional">
+              <input
+                id="pay-ref"
+                value={payRef}
+                onChange={(e) => setPayRef(e.target.value)}
+                placeholder="UPI / UTR reference"
+                className="input-field font-mono-num text-xs"
+              />
+            </FormField>
           </div>
           <div className="flex gap-2">
             <button
               type="submit"
-              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
             >
               Save Payment &amp; Issue Receipt
             </button>
             <button
               type="button"
               onClick={() => setActiveFee(null)}
-              className="inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold"
+              className="btn-press inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold"
             >
               Cancel
             </button>
@@ -366,7 +399,7 @@ export function AdminFeesPanel() {
 
       <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-extrabold">
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Fee Ledger &amp; Issued Receipts ({fees.length})
           </h2>
         </div>
@@ -384,6 +417,7 @@ export function AdminFeesPanel() {
               const net = Number(f.base_amount) - Number(f.discount_amount);
               const paid = (f.fee_payments ?? []).reduce((s, p) => s + Number(p.amount), 0);
               const bal = Math.max(0, net - paid);
+              const paidRatio = net > 0 ? Math.min(100, Math.round((paid / net) * 100)) : 100;
               return (
                 <div key={f.id} className="p-5 hover:bg-[var(--bg-subtle)]/25">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -395,7 +429,7 @@ export function AdminFeesPanel() {
                         <Badge tone="neutral" mono>
                           {f.students?.admission_no}
                         </Badge>
-                        <Badge tone={FEE_STATUS_TONE[f.status] ?? 'neutral'} mono>
+                        <Badge tone={FEE_STATUS_TONE[f.status] ?? 'neutral'} dot mono>
                           {f.status}
                         </Badge>
                       </div>
@@ -419,12 +453,20 @@ export function AdminFeesPanel() {
                             setActiveFee(f);
                             setPayAmount(bal);
                           }}
-                          className="btn-press rounded-lg bg-[var(--brand-blue)] px-3 py-1.5 text-xs font-bold text-white dark:text-[#080e18]"
+                          className="btn-press rounded-lg bg-[var(--brand-blue)] px-3.5 py-2 text-xs font-bold text-white"
                         >
                           Record Payment
                         </button>
                       )}
                     </div>
+                  </div>
+
+                  {/* Collection ratio micro-bar */}
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--status-ok)]"
+                      style={{ width: `${paidRatio}%` }}
+                    />
                   </div>
 
                   {f.fee_payments && f.fee_payments.length > 0 && (
@@ -490,10 +532,7 @@ export function AdminFeesPanel() {
         maxWidth="sm"
       >
         <form onSubmit={handleVoidReceipt} className="space-y-4">
-          <div>
-            <label htmlFor="void-reason" className="mb-1.5 block text-xs font-bold uppercase">
-              Void / Reversal Reason (min 5 chars)
-            </label>
+          <FormField id="void-reason" label="Void / Reversal Reason" hint="Min 5 chars" required>
             <input
               id="void-reason"
               required
@@ -504,7 +543,7 @@ export function AdminFeesPanel() {
               placeholder="e.g., Duplicate payment entry / cheque bounced"
               className="input-field"
             />
-          </div>
+          </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
