@@ -142,9 +142,9 @@ export function StaffVerifyPanel() {
         </p>
       )}
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold">
             Pending Verification Queue ({pending.length})
           </h2>
         </div>

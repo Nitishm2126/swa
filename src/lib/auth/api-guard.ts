@@ -15,6 +15,19 @@ export async function requireApiRole(allowed: UserRole[]): Promise<GuardResult> 
       ),
     };
   }
+  if (session.profile.must_change_password) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          error: 'Password change required before accessing portal resources.',
+          redirectTo: '/change-password',
+        },
+        { status: 403 },
+      ),
+    };
+  }
   if (!allowed.includes(session.profile.role)) {
     return {
       ok: false,

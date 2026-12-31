@@ -34,17 +34,58 @@ export async function GET() {
          LIMIT 200`,
       )
       .all<Record<string, unknown>>(),
-    db.prepare('SELECT id, fee_record_id, amount FROM fee_payments').all<{
-      id: string;
-      fee_record_id: string;
-      amount: number;
-    }>(),
+    db
+      .prepare(
+        `SELECT fp.id, fp.fee_record_id, fp.amount, fp.method, fp.reference_no, fp.paid_on,
+                r.id AS receipt_id, r.receipt_number, r.voided_at, r.void_reason, r.snapshot_json
+         FROM fee_payments fp
+         LEFT JOIN receipts r ON r.fee_payment_id = fp.id
+         ORDER BY fp.paid_on DESC`,
+      )
+      .all<{
+        id: string;
+        fee_record_id: string;
+        amount: number;
+        method: string;
+        reference_no: string | null;
+        paid_on: string;
+        receipt_id: string | null;
+        receipt_number: string | null;
+        voided_at: string | null;
+        void_reason: string | null;
+        snapshot_json: string | null;
+      }>(),
   ]);
 
-  const payMap = new Map<string, Array<{ id: string; amount: number }>>();
+  const payMap = new Map<
+    string,
+    Array<{
+      id: string;
+      amount: number;
+      method: string;
+      reference_no: string | null;
+      paid_on: string;
+      receipt_id: string | null;
+      receipt_number: string | null;
+      voided_at: string | null;
+      void_reason: string | null;
+      snapshot_json: string | null;
+    }>
+  >();
   for (const pay of paymentsRes.results ?? []) {
     const arr = payMap.get(pay.fee_record_id) ?? [];
-    arr.push({ id: pay.id, amount: pay.amount });
+    arr.push({
+      id: pay.id,
+      amount: pay.amount,
+      method: pay.method,
+      reference_no: pay.reference_no,
+      paid_on: pay.paid_on,
+      receipt_id: pay.receipt_id,
+      receipt_number: pay.receipt_number,
+      voided_at: pay.voided_at,
+      void_reason: pay.void_reason,
+      snapshot_json: pay.snapshot_json,
+    });
     payMap.set(pay.fee_record_id, arr);
   }
 

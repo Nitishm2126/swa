@@ -60,14 +60,20 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id: markId } = await context.params;
   const mark = await db
     .prepare(
-      "SELECT id, student_id FROM student_marks WHERE id = ? AND student_id = ? AND origin = 'SCHOOL'",
+      "SELECT id, student_id, verification_status FROM student_marks WHERE id = ? AND student_id = ? AND origin = 'SCHOOL'",
     )
     .bind(markId, guard.session.userId)
-    .first<{ id: string; student_id: string }>();
+    .first<{ id: string; student_id: string; verification_status: string }>();
   if (!mark) {
     return NextResponse.json(
       { ok: false, error: 'School mark record not found.' },
       { status: 404 },
+    );
+  }
+  if (mark.verification_status === 'APPROVED') {
+    return NextResponse.json(
+      { ok: false, error: 'Verified school marks are locked and proofs cannot be overwritten.' },
+      { status: 403 },
     );
   }
 

@@ -2,6 +2,11 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { CalendarDays, Plus } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Modal } from '@/components/ui/modal';
 
 interface OptionItem {
   id: string;
@@ -20,6 +25,13 @@ interface SessionRow {
   batches: { name: string; code: string } | null;
   subjects: { name: string } | null;
 }
+
+const SESSION_TONE: Record<string, 'blue' | 'green' | 'gold' | 'crimson'> = {
+  SCHEDULED: 'blue',
+  COMPLETED: 'green',
+  RESCHEDULED: 'gold',
+  CANCELLED: 'crimson',
+};
 
 export function AdminSessionsPanel() {
   const [batches, setBatches] = useState<OptionItem[]>([]);
@@ -42,6 +54,13 @@ export function AdminSessionsPanel() {
   });
   const [room, setRoom] = useState('Room A');
   const [repeatWeeks, setRepeatWeeks] = useState(1);
+
+  // Reason modal replacing window.prompt
+  const [statusModal, setStatusModal] = useState<{
+    id: string;
+    status: 'CANCELLED' | 'RESCHEDULED';
+  } | null>(null);
+  const [statusNote, setStatusNote] = useState('');
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,13 +131,13 @@ export function AdminSessionsPanel() {
     await loadAll();
   }
 
-  async function updateStatus(id: string, status: 'COMPLETED' | 'CANCELLED' | 'RESCHEDULED') {
+  async function updateStatus(
+    id: string,
+    status: 'COMPLETED' | 'CANCELLED' | 'RESCHEDULED',
+    note?: string,
+  ) {
     setNotice(null);
     setError(null);
-    const note =
-      status === 'CANCELLED' || status === 'RESCHEDULED'
-        ? (window.prompt(`Reason for marking ${status}:`) ?? '')
-        : undefined;
     const res = await fetch('/api/staff/sessions', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -135,28 +154,21 @@ export function AdminSessionsPanel() {
 
   return (
     <div className="space-y-8">
-      {notice && (
-        <p className="rounded bg-[var(--status-ok-soft)] px-4 py-2 text-sm text-[var(--status-ok)]">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
-          {error}
-        </p>
-      )}
+      {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-      <form
-        onSubmit={handleCreate}
-        className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-      >
-        <h2 className="font-display text-lg font-semibold">Schedule Class Session</h2>
+      <form onSubmit={handleCreate} className="surface-card space-y-4 rounded-2xl p-6">
+        <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
+          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-extrabold">Schedule Class Session</h2>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-3">
           <select
             required
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {batches.length === 0 && <option value="">Create a batch first</option>}
             {batches.map((b) => (
@@ -169,7 +181,7 @@ export function AdminSessionsPanel() {
             required
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
@@ -181,7 +193,7 @@ export function AdminSessionsPanel() {
             required
             value={staffId}
             onChange={(e) => setStaffId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {staff.length === 0 && <option value="">Add faculty first</option>}
             {staff.map((f) => (
@@ -197,26 +209,26 @@ export function AdminSessionsPanel() {
             required
             value={startsAt}
             onChange={(e) => setStartsAt(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <input
             type="datetime-local"
             required
             value={endsAt}
             onChange={(e) => setEndsAt(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <input
             value={room}
             onChange={(e) => setRoom(e.target.value)}
             placeholder="Room (e.g., Room A)"
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <select
             value={repeatWeeks}
             onChange={(e) => setRepeatWeeks(Number(e.target.value))}
             aria-label="Repeat weekly"
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+            className="input-field text-xs font-semibold"
           >
             <option value={1}>Single session</option>
             <option value={4}>Repeat weekly (4 wks)</option>
@@ -228,95 +240,145 @@ export function AdminSessionsPanel() {
         <button
           type="submit"
           disabled={!batchId || !staffId}
-          className="inline-flex h-11 items-center rounded-md bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white disabled:opacity-50"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-crimson-hover)] disabled:opacity-50"
         >
           Schedule Session
         </button>
       </form>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold">
             Scheduled Sessions ({sessions.length})
           </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
-              <tr>
-                <th className="px-5 py-3">Date / Time (IST)</th>
-                <th className="px-5 py-3">Batch &amp; Subject</th>
-                <th className="px-5 py-3">Faculty / Room</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-rule)]">
-              {sessions.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
-                    {new Date(s.starts_at).toLocaleString('en-IN', {
-                      timeZone: 'Asia/Kolkata',
-                      day: '2-digit',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="font-medium">{s.batches?.name ?? '—'}</div>
-                    <div className="text-xs text-[var(--text-muted)]">{s.subjects?.name ?? ''}</div>
-                  </td>
-                  <td className="px-5 py-3 text-xs text-[var(--text-secondary)]">
-                    {s.staff_name ?? '—'} &middot; {s.room || '—'}
-                  </td>
-                  <td className="px-5 py-3 font-mono-num text-xs">
-                    {s.status}
-                    {s.status_note && (
-                      <div className="text-[11px] italic text-[var(--text-muted)]">
-                        {s.status_note}
-                      </div>
-                    )}
-                  </td>
-                  <td className="flex flex-wrap gap-1.5 px-5 py-3">
-                    <button
-                      type="button"
-                      onClick={() => void updateStatus(s.id, 'COMPLETED')}
-                      className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] font-medium"
-                    >
-                      Complete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void updateStatus(s.id, 'RESCHEDULED')}
-                      className="rounded border border-[var(--brand-gold)]/50 px-2 py-1 text-[11px] font-medium text-[var(--brand-gold)]"
-                    >
-                      Reschedule
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void updateStatus(s.id, 'CANCELLED')}
-                      className="rounded border border-[var(--brand-crimson)]/40 px-2 py-1 text-[11px] font-medium text-[var(--brand-crimson)]"
-                    >
-                      Cancel
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {sessions.length === 0 && (
+        {sessions.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={CalendarDays}
+              title="No sessions scheduled yet"
+              description="Schedule single or recurring weekly classes above with automatic faculty & room conflict checks."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
-                  >
-                    No sessions scheduled yet.
-                  </td>
+                  <th className="px-5 py-3">Date / Time (IST)</th>
+                  <th className="px-5 py-3">Batch &amp; Subject</th>
+                  <th className="px-5 py-3">Faculty / Room</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Actions</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-rule)]">
+                {sessions.map((s) => (
+                  <tr key={s.id} className="hover:bg-[var(--bg-subtle)]/30">
+                    <td className="px-5 py-3.5 font-mono-num text-xs whitespace-nowrap">
+                      {new Date(s.starts_at).toLocaleString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <div className="font-semibold">{s.batches?.name ?? '—'}</div>
+                      <div className="text-xs text-[var(--text-muted)]">
+                        {s.subjects?.name ?? ''}
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[var(--text-secondary)]">
+                      {s.staff_name ?? '—'} &middot; {s.room || '—'}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <Badge tone={SESSION_TONE[s.status] ?? 'blue'} mono>
+                        {s.status}
+                      </Badge>
+                      {s.status_note && (
+                        <div className="mt-1 text-[11px] italic text-[var(--text-muted)]">
+                          {s.status_note}
+                        </div>
+                      )}
+                    </td>
+                    <td className="flex flex-wrap gap-1.5 px-5 py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => void updateStatus(s.id, 'COMPLETED')}
+                        className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--bg-subtle)]"
+                      >
+                        Complete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusModal({ id: s.id, status: 'RESCHEDULED' });
+                          setStatusNote('');
+                        }}
+                        className="rounded-md border border-[var(--brand-gold)]/50 px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-gold)] hover:bg-[var(--brand-gold-soft)]"
+                      >
+                        Reschedule
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusModal({ id: s.id, status: 'CANCELLED' });
+                          setStatusNote('');
+                        }}
+                        className="rounded-md border border-[var(--brand-crimson)]/40 px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-crimson)] hover:bg-[var(--brand-crimson-soft)]"
+                      >
+                        Cancel
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
+
+      <Modal
+        open={Boolean(statusModal)}
+        onClose={() => setStatusModal(null)}
+        title={`Mark Session ${statusModal?.status ?? ''}`}
+        subtitle="Provide a brief note shown to faculty and students on their timetable."
+        maxWidth="sm"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!statusModal) return;
+            void updateStatus(statusModal.id, statusModal.status, statusNote.trim() || undefined);
+            setStatusModal(null);
+          }}
+          className="space-y-4"
+        >
+          <input
+            value={statusNote}
+            onChange={(e) => setStatusNote(e.target.value)}
+            placeholder="Reason (e.g., Public holiday / Moved to Saturday 4 PM)"
+            className="input-field"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setStatusModal(null)}
+              className="h-10 rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold"
+            >
+              Back
+            </button>
+            <button
+              type="submit"
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+            >
+              Confirm {statusModal?.status}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

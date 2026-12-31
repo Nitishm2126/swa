@@ -180,7 +180,7 @@ export function EnquiryForm() {
             onChange={(e) => setName(e.target.value)}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? 'enquiry-name-err' : undefined}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+            className="input-field"
             placeholder="e.g., Priya Raman"
           />
           {errors.name && (
@@ -206,7 +206,7 @@ export function EnquiryForm() {
             onChange={(e) => setPhone(e.target.value)}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'enquiry-phone-err' : undefined}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm text-[var(--text-primary)]"
+            className="input-field font-mono-num"
             placeholder="+91 98765 43210"
           />
           {errors.phone && (

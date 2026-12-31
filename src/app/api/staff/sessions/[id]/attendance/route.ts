@@ -131,6 +131,19 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
+  const { results: enrolledRows } = await db
+    .prepare('SELECT student_id FROM batch_enrollments WHERE batch_id = ? AND left_at IS NULL')
+    .bind(sessionRow.batch_id)
+    .all<{ student_id: string }>();
+  const enrolledSet = new Set((enrolledRows ?? []).map((r) => r.student_id));
+  const invalidStudent = parsed.data.entries.find((e) => !enrolledSet.has(e.student_id));
+  if (invalidStudent) {
+    return NextResponse.json(
+      { ok: false, error: 'One or more students are not actively enrolled in this batch.' },
+      { status: 403 },
+    );
+  }
+
   const now = nowIso();
   const statements = parsed.data.entries.map((entry) =>
     db
@@ -168,3 +181,5 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   return NextResponse.json({ ok: true, savedCount: parsed.data.entries.length });
 }
+
+export const PUT = POST;

@@ -26,7 +26,7 @@ export function MaterialReaderButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--brand-blue)] px-3 text-xs font-semibold text-white hover:bg-[var(--brand-blue-hover)] dark:text-[#0d131c]"
+        className="btn-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand-blue)] px-3 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)] dark:text-[#080e18]"
       >
         <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
         Open Reader
@@ -35,8 +35,13 @@ export function MaterialReaderButton({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6">
-      <div className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-xs sm:p-6"
+    >
+      <div className="animate-modal-in flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border-rule)] px-4 py-3">
           <h3 className="truncate font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
             {title}

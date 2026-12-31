@@ -35,6 +35,8 @@ export default async function HomePage() {
           src="/images/modern-library.jpg"
           alt=""
           aria-hidden="true"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-55"
         />
         <div

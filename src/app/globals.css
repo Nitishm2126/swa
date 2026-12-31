@@ -1,82 +1,100 @@
 @import 'tailwindcss';
 
 /* ============================================================================
-   Skill Wings Academy — Design Tokens (Elevated EdTech System)
-   Inspired by crisp modern EdTech hierarchy (bold crimson conversion CTAs,
-   pure white modular surfaces, sharp charcoal sans type) paired with the
-   authentic Skill Wings Academy Crest Blue & Laurel Gold identity.
+   Skill Wings Academy — Enterprise EdTech Design System
+   Palette: Crisp Alabaster / Deep Slate + Crest Navy (#133B70)
+            + Action Crimson (#D91E3A) + Laurel Gold (#9A6B13)
+   Motion:  Emil Kowalski / Apple Fluid Principles (GPU-only, <300ms UI,
+            custom ease-out, hover-gated, reduced-motion compliant)
    ============================================================================ */
 
 :root {
-  --bg-canvas: #f6f7fa;
+  --bg-canvas: #f5f7fb;
   --bg-surface: #ffffff;
-  --bg-subtle: #eef1f6;
-  --bg-navy: #0e2444;
-  --bg-navy-elevated: #14305a;
+  --bg-subtle: #eef2f8;
+  --bg-muted: #e6ecf5;
+  --bg-navy: #0b1f3b;
+  --bg-navy-elevated: #122d54;
 
-  --border-rule: #e2e6ee;
-  --border-strong: #c9d1df;
+  --border-rule: #e2e8f2;
+  --border-strong: #c7d2e2;
 
-  --text-primary: #111827;
-  --text-secondary: #424f63;
-  --text-muted: #5f6c80;
+  --text-primary: #0f172a;
+  --text-secondary: #3f4d63;
+  --text-muted: #5d6b82;
 
-  /* Primary conversion CTA (high-energy EdTech crimson) */
-  --brand-crimson: #df1e3a;
-  --brand-crimson-hover: #be162f;
+  /* Primary Action Crimson */
+  --brand-crimson: #d91e3a;
+  --brand-crimson-hover: #b8152f;
   --brand-crimson-soft: #fdecef;
 
-  /* Crest authority blue */
-  --brand-blue: #153e75;
-  --brand-blue-hover: #0f2f5b;
+  /* Crest Authority Blue */
+  --brand-blue: #133b70;
+  --brand-blue-hover: #0d2c56;
   --brand-blue-soft: #eaf1fb;
 
-  /* Crest laurel gold */
-  --brand-gold: #946814;
-  --brand-gold-soft: #fbf3e2;
+  /* Crest Laurel Gold */
+  --brand-gold: #9a6b13;
+  --brand-gold-soft: #fcf4e1;
 
-  --status-ok: #0f7648;
+  /* Semantic Status */
+  --status-ok: #0e7446;
   --status-ok-soft: #e6f6ee;
 
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.08);
-  --shadow-card-hover: 0 4px 10px rgba(16, 24, 40, 0.06), 0 18px 34px -14px rgba(16, 24, 40, 0.14);
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.07), 0 18px 36px -14px rgba(15, 23, 42, 0.14);
+  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
 
+  /* Typography */
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion Tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
 }
 
 .dark {
-  --bg-canvas: #0a1019;
-  --bg-surface: #111a28;
-  --bg-subtle: #182334;
-  --bg-navy: #070d16;
-  --bg-navy-elevated: #0e1827;
+  --bg-canvas: #080e18;
+  --bg-surface: #101927;
+  --bg-subtle: #172336;
+  --bg-muted: #1e2d44;
+  --bg-navy: #060b13;
+  --bg-navy-elevated: #0d1726;
 
-  --border-rule: #212e42;
-  --border-strong: #32445f;
+  --border-rule: #1e2c40;
+  --border-strong: #2f425e;
 
-  --text-primary: #f4f6fa;
-  --text-secondary: #c1cad8;
-  --text-muted: #93a1b7;
+  --text-primary: #f1f5fb;
+  --text-secondary: #c0cad8;
+  --text-muted: #8f9eb5;
 
   --brand-crimson: #f43f5e;
   --brand-crimson-hover: #fb7185;
-  --brand-crimson-soft: #311722;
+  --brand-crimson-soft: #311520;
 
-  --brand-blue: #6fa8ff;
-  --brand-blue-hover: #91bdff;
-  --brand-blue-soft: #152640;
+  --brand-blue: #75aeff;
+  --brand-blue-hover: #96c2ff;
+  --brand-blue-soft: #142744;
 
-  --brand-gold: #e4ba64;
-  --brand-gold-soft: #2a2315;
+  --brand-gold: #e6be67;
+  --brand-gold-soft: #2a2213;
 
   --status-ok: #46c98e;
-  --status-ok-soft: #112a20;
+  --status-ok-soft: #102b20;
 
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 26px -12px rgba(0, 0, 0, 0.5);
-  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.4), 0 18px 36px -12px rgba(0, 0, 0, 0.65);
+  --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45), 0 18px 36px -12px rgba(0, 0, 0, 0.65);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.72);
 }
 
 html {
@@ -93,6 +111,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 h1,
@@ -117,20 +136,85 @@ h3,
   border: 1px solid var(--border-rule);
   box-shadow: var(--shadow-card);
   transition:
-    box-shadow 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
 }
 
-.surface-card-interactive:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .surface-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-2px);
+  }
+}
+
+.btn-press {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.input-field {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.input-field:focus {
+  border-color: var(--brand-blue);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 18%, transparent);
 }
 
 :focus-visible {
   outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawerEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-modal-in {
+  animation: modalEnter var(--duration-base) var(--ease-out) both;
+}
+
+.animate-drawer-in {
+  animation: drawerEnter var(--duration-slow) var(--ease-drawer) both;
 }
 
 /* Protected E-material & quiz view deterrents */

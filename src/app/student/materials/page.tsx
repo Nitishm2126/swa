@@ -62,10 +62,7 @@ export default async function StudentMaterialsPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {entitlements.map((ent) => (
-                <article
-                  key={ent.id}
-                  className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-5"
-                >
+                <article key={ent.id} className="surface-card flex flex-col rounded-xl p-5">
                   <p className="font-mono-num text-[11px] uppercase tracking-wide text-[var(--brand-gold)]">
                     {ent.category_name ?? 'Study Material'} &middot; {ent.subject_name ?? 'General'}
                   </p>

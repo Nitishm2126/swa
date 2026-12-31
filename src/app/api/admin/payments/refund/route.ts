@@ -43,6 +43,18 @@ export async function POST(request: Request) {
   if (!order) {
     return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
   }
+  if (order.status === 'REFUNDED') {
+    return NextResponse.json(
+      { ok: false, error: 'This order has already been refunded.' },
+      { status: 409 },
+    );
+  }
+  if (order.status !== 'PAID') {
+    return NextResponse.json(
+      { ok: false, error: 'Only PAID orders can be refunded.' },
+      { status: 400 },
+    );
+  }
   if (parsed.data.amount_paise > order.amount_paise) {
     return NextResponse.json(
       { ok: false, error: 'Refund amount cannot exceed order amount.' },

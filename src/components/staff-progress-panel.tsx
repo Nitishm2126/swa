@@ -125,11 +125,8 @@ export function StaffProgressPanel() {
         </p>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-      >
-        <h2 className="font-display text-lg font-semibold">Log Today&apos;s Lesson</h2>
+      <form onSubmit={handleSubmit} className="surface-card space-y-4 rounded-2xl p-6">
+        <h2 className="font-display text-lg font-extrabold">Log Today&apos;s Lesson</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <select
             required

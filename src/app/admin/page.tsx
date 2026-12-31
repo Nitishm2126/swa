@@ -1,6 +1,22 @@
 import Link from 'next/link';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckSquare,
+  ClipboardCheck,
+  Download,
+  HelpCircle,
+  IndianRupee,
+  MessageSquareMore,
+  QrCode,
+  UserCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { ADMIN_NAV } from '@/components/admin-nav';
 import { PortalShell } from '@/components/portal-shell';
+import { Badge } from '@/components/ui/badge';
+import { StatCard } from '@/components/ui/stat-card';
 import { getIstDateAndTime } from '@/lib/attendance/late';
 import { requireRole } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/d1';
@@ -12,16 +28,48 @@ export default async function AdminDashboardPage() {
   let activeStudents = 0;
   let activeStaff = 0;
   let totalBatches = 0;
+  let todaySessionsCount = 0;
   let newEnquiries = 0;
   let pendingVerifications = 0;
   let lateStaffToday = 0;
   let pendingFees = 0;
+  let monthlyCollected = 0;
+  let todayAttPct: number | null = null;
+  let thirtyDayAttPct: number | null = null;
+  let recentQuizzes: Array<{
+    id: string;
+    quiz_title: string;
+    student_name: string;
+    score: number | null;
+    max_score: number | null;
+    submitted_at: string;
+  }> = [];
   let defaultBatchSlot = '6:00 PM – 8:00 PM';
   let staffCutoff = '18:10';
+
   const todayIst = getIstDateAndTime(new Date()).dateStr;
+  const monthStart = `${todayIst.slice(0, 7)}-01`;
+  const thirtyDaysAgoIso = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  // Approximate IST day bounds in UTC for today's sessions query
+  const todayStartUtc = new Date(`${todayIst}T00:00:00+05:30`).toISOString();
+  const todayEndUtc = new Date(`${todayIst}T23:59:59+05:30`).toISOString();
 
   if (db) {
-    const [stRow, sfRow, bRow, enqRow, verRow, lateRow, feeRes, settingsRow] = await Promise.all([
+    const [
+      stRow,
+      sfRow,
+      bRow,
+      todaySessRow,
+      enqRow,
+      verRow,
+      lateRow,
+      feeRes,
+      monthlyPayRow,
+      todayAttRows,
+      thirtyAttRows,
+      recentQuizRes,
+      settingsRow,
+    ] = await Promise.all([
       db
         .prepare(
           "SELECT COUNT(*) AS cnt FROM profiles WHERE role = 'STUDENT' AND status = 'ACTIVE'",
@@ -32,6 +80,12 @@ export default async function AdminDashboardPage() {
         .first<{ cnt: number }>(),
       db
         .prepare('SELECT COUNT(*) AS cnt FROM batches WHERE is_archived = 0')
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM sessions WHERE starts_at >= ? AND starts_at <= ? AND status != 'CANCELLED'",
+        )
+        .bind(todayStartUtc, todayEndUtc)
         .first<{ cnt: number }>(),
       db
         .prepare("SELECT COUNT(*) AS cnt FROM enquiries WHERE status = 'NEW'")
@@ -59,6 +113,41 @@ export default async function AdminDashboardPage() {
         .first<{ pending: number }>(),
       db
         .prepare(
+          'SELECT COALESCE(SUM(amount), 0) AS collected FROM fee_payments WHERE paid_on >= ?',
+        )
+        .bind(monthStart)
+        .first<{ collected: number }>(),
+      db
+        .prepare(
+          `SELECT status FROM attendance_records WHERE recorded_at >= ? AND recorded_at <= ?`,
+        )
+        .bind(todayStartUtc, todayEndUtc)
+        .all<{ status: string }>(),
+      db
+        .prepare('SELECT status FROM attendance_records WHERE recorded_at >= ?')
+        .bind(thirtyDaysAgoIso)
+        .all<{ status: string }>(),
+      db
+        .prepare(
+          `SELECT qa.id, q.title AS quiz_title, p.full_name AS student_name,
+                  qa.score, qa.max_score, qa.submitted_at
+           FROM quiz_attempts qa
+           JOIN quizzes q ON q.id = qa.quiz_id
+           JOIN profiles p ON p.id = qa.student_id
+           WHERE qa.submitted_at IS NOT NULL
+           ORDER BY qa.submitted_at DESC
+           LIMIT 5`,
+        )
+        .all<{
+          id: string;
+          quiz_title: string;
+          student_name: string;
+          score: number | null;
+          max_score: number | null;
+          submitted_at: string;
+        }>(),
+      db
+        .prepare(
           'SELECT default_batch_timing, default_staff_cutoff_time FROM academy_settings WHERE id = 1',
         )
         .first<{ default_batch_timing: string; default_staff_cutoff_time: string }>(),
@@ -67,10 +156,26 @@ export default async function AdminDashboardPage() {
     activeStudents = stRow?.cnt ?? 0;
     activeStaff = sfRow?.cnt ?? 0;
     totalBatches = bRow?.cnt ?? 0;
+    todaySessionsCount = todaySessRow?.cnt ?? 0;
     newEnquiries = enqRow?.cnt ?? 0;
     pendingVerifications = verRow?.cnt ?? 0;
     lateStaffToday = lateRow?.cnt ?? 0;
     pendingFees = Number(feeRes?.pending ?? 0);
+    monthlyCollected = Number(monthlyPayRow?.collected ?? 0);
+
+    const tAtt = todayAttRows.results ?? [];
+    if (tAtt.length > 0) {
+      const ok = tAtt.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length;
+      todayAttPct = Math.round((ok / tAtt.length) * 100);
+    }
+
+    const mAtt = thirtyAttRows.results ?? [];
+    if (mAtt.length > 0) {
+      const ok = mAtt.filter((r) => r.status === 'PRESENT' || r.status === 'LATE').length;
+      thirtyDayAttPct = Math.round((ok / mAtt.length) * 100);
+    }
+
+    recentQuizzes = recentQuizRes.results ?? [];
 
     if (settingsRow) {
       defaultBatchSlot = settingsRow.default_batch_timing || defaultBatchSlot;
@@ -78,84 +183,198 @@ export default async function AdminDashboardPage() {
     }
   }
 
-  const cards = [
-    {
-      label: 'Active Students',
-      value: String(activeStudents),
-      note: `${totalBatches} active batch(es)`,
-    },
-    {
-      label: 'Active Staff',
-      value: String(activeStaff),
-      note: `${lateStaffToday} late check-in(s) today`,
-    },
-    {
-      label: 'Pending Fees',
-      value: `₹${pendingFees.toLocaleString('en-IN')}`,
-      note: 'Due / partial / overdue',
-    },
-    {
-      label: 'New Enquiries',
-      value: String(newEnquiries),
-      note: `${pendingVerifications} school mark(s) pending`,
-    },
-  ];
-
   return (
     <PortalShell
       role={profile.role}
       fullName={profile.full_name}
       username={profile.username}
       title="Academy Overview"
-      subtitle="Live Skill Wings Academy overview — batches, students, staff check-in, fees, enquiries, and exports."
+      subtitle="Live operational snapshot across students, faculty check-ins, attendance, fees, enquiries, and assessments."
       navItems={ADMIN_NAV}
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5"
-          >
-            <p className="text-xs font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
-              {card.label}
-            </p>
-            <p className="mt-2 font-mono-num text-2xl font-semibold text-[var(--text-primary)]">
-              {card.value}
-            </p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">{card.note}</p>
-          </div>
-        ))}
+      {/* Primary KPI Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Active Students"
+          value={String(activeStudents)}
+          note={`${totalBatches} active batch(es)`}
+          icon={Users}
+          tone="blue"
+          href="/admin/students"
+        />
+        <StatCard
+          label="Active Staff"
+          value={String(activeStaff)}
+          note={`${lateStaffToday} late check-in(s) today`}
+          icon={UserCheck}
+          tone="green"
+          href="/admin/staff"
+        />
+        <StatCard
+          label="Attendance (30-Day)"
+          value={thirtyDayAttPct !== null ? `${thirtyDayAttPct}%` : '—'}
+          note={`Today: ${todayAttPct !== null ? `${todayAttPct}%` : 'No logs'} · ${todaySessionsCount} session(s) today`}
+          icon={CheckSquare}
+          tone="blue"
+          href="/admin/sessions"
+        />
+        <StatCard
+          label="Pending Fees"
+          value={`₹${pendingFees.toLocaleString('en-IN')}`}
+          note={`₹${monthlyCollected.toLocaleString('en-IN')} collected this month`}
+          icon={IndianRupee}
+          tone="gold"
+          href="/admin/fees"
+        />
       </div>
 
-      <section className="mt-6 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-              Operations Snapshot
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Default batch timing: <strong className="font-mono-num">{defaultBatchSlot}</strong>{' '}
-              &middot; Staff late cutoff:{' '}
-              <strong className="font-mono-num">{staffCutoff} IST</strong> (editable in{' '}
-              <Link href="/admin/settings" className="text-[var(--brand-blue)] underline">
-                Academy Settings
-              </Link>
-              ).
-            </p>
+      {/* Attention Queue + Quick Actions */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className="surface-card rounded-2xl p-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-4">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                Quick Operations
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Default batch slot:{' '}
+                <span className="font-mono-num font-semibold">{defaultBatchSlot}</span> &middot;
+                Staff cutoff: <span className="font-mono-num font-semibold">{staffCutoff} IST</span>
+              </p>
+            </div>
+            <Link
+              href="/admin/settings"
+              className="text-xs font-bold text-[var(--brand-blue)] hover:underline"
+            >
+              Edit Settings
+            </Link>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {(['students', 'enquiries', 'fees', 'attendance'] as const).map((type) => (
-              <a
-                key={type}
-                href={`/api/admin/exports?type=${type}`}
-                className="inline-flex h-9 items-center rounded-md border border-[var(--border-strong)] px-3 font-mono-num text-xs font-medium capitalize text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                href: '/admin/staff-qr',
+                icon: QrCode,
+                title: 'Desk QR Display',
+                desc: 'Rotating 15s staff check-in QR',
+                tone: 'text-[var(--brand-blue)] bg-[var(--brand-blue-soft)]',
+              },
+              {
+                href: '/admin/students',
+                icon: UserPlus,
+                title: 'Onboard Students',
+                desc: 'Single add or dry-run CSV import',
+                tone: 'text-[var(--status-ok)] bg-[var(--status-ok-soft)]',
+              },
+              {
+                href: '/admin/enquiries',
+                icon: MessageSquareMore,
+                title: 'Admissions Enquiries',
+                desc: `${newEnquiries} new enquiry awaiting follow-up`,
+                tone: 'text-[var(--brand-crimson)] bg-[var(--brand-crimson-soft)]',
+              },
+              {
+                href: '/admin/sessions',
+                icon: CalendarClock,
+                title: 'Class Schedule',
+                desc: `${todaySessionsCount} active session(s) today`,
+                tone: 'text-[var(--brand-gold)] bg-[var(--brand-gold-soft)]',
+              },
+            ].map(({ href, icon: Icon, title, desc, tone }) => (
+              <Link
+                key={href}
+                href={href}
+                className="group flex items-start gap-3 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-3.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]"
               >
-                Export {type} CSV
-              </a>
+                <span
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center justify-between text-sm font-bold text-[var(--text-primary)]">
+                    <span>{title}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{desc}</p>
+                </div>
+              </Link>
             ))}
           </div>
-        </div>
-      </section>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-rule)] pt-4">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+              <ClipboardCheck className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
+              Pending school mark verifications:{' '}
+              <Badge tone={pendingVerifications > 0 ? 'gold' : 'green'} mono>
+                {pendingVerifications}
+              </Badge>
+            </span>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['students', 'enquiries', 'fees', 'attendance'] as const).map((type) => (
+                <a
+                  key={type}
+                  href={`/api/admin/exports?type=${type}`}
+                  className="btn-press inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 font-mono-num text-[11px] font-semibold capitalize text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  <Download className="h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
+                  {type}
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Recent Quiz Submissions */}
+        <section className="surface-card rounded-2xl p-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-4">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                Recent Quiz Submissions
+              </h2>
+            </div>
+            <Badge tone="neutral" mono>
+              Live
+            </Badge>
+          </div>
+
+          {recentQuizzes.length === 0 ? (
+            <p className="mt-6 text-sm text-[var(--text-muted)]">
+              No student quiz submissions recorded yet.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-[var(--border-rule)]">
+              {recentQuizzes.map((q) => (
+                <li key={q.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                      {q.student_name}
+                    </p>
+                    <p className="truncate text-xs text-[var(--text-secondary)]">{q.quiz_title}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <Badge tone="blue" mono>
+                      {q.score ?? 0} / {q.max_score ?? 0}
+                    </Badge>
+                    <p className="mt-1 font-mono-num text-[10px] text-[var(--text-muted)]">
+                      {new Date(q.submitted_at).toLocaleDateString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        day: '2-digit',
+                        month: 'short',
+                      })}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </PortalShell>
   );
 }

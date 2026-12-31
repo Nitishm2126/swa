@@ -2,6 +2,8 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
 
 interface YearRow {
   id: string;
@@ -97,20 +99,11 @@ export function AdminAcademicsPanel() {
 
   return (
     <div className="space-y-6">
-      {notice && (
-        <p className="rounded bg-[var(--status-ok-soft)] px-4 py-2 text-sm text-[var(--status-ok)]">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
-          {error}
-        </p>
-      )}
+      {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
-      {/* Academic Years */}
-      <section className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
-        <h2 className="font-display text-lg font-semibold">Academic Years</h2>
+      <section className="surface-card space-y-4 rounded-2xl p-6">
+        <h2 className="font-display text-lg font-extrabold">Academic Years</h2>
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -127,25 +120,25 @@ export function AdminAcademicsPanel() {
             placeholder="Label (e.g., 2027-28)"
             value={yearLabel}
             onChange={(e) => setYearLabel(e.target.value)}
-            className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <input
             type="date"
             required
             value={yearStart}
             onChange={(e) => setYearStart(e.target.value)}
-            className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <input
             type="date"
             required
             value={yearEnd}
             onChange={(e) => setYearEnd(e.target.value)}
-            className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <button
             type="submit"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
           >
             Add Year
           </button>
@@ -154,15 +147,15 @@ export function AdminAcademicsPanel() {
           {years.map((y) => (
             <li key={y.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <span>
-                <span className="font-semibold">{y.label}</span>{' '}
+                <span className="font-bold">{y.label}</span>{' '}
                 <span className="font-mono-num text-xs text-[var(--text-muted)]">
                   ({y.starts_on} → {y.ends_on})
                 </span>
               </span>
               {y.is_current ? (
-                <span className="rounded bg-[var(--status-ok-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--status-ok)]">
+                <Badge tone="green" mono>
                   Current
-                </span>
+                </Badge>
               ) : (
                 <button
                   type="button"
@@ -172,7 +165,7 @@ export function AdminAcademicsPanel() {
                       `Set ${y.label} as current academic year.`,
                     )
                   }
-                  className="rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium"
+                  className="btn-press rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
                 >
                   Set Current
                 </button>
@@ -183,9 +176,8 @@ export function AdminAcademicsPanel() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Boards */}
-        <section className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
-          <h2 className="font-display text-lg font-semibold">Boards</h2>
+        <section className="surface-card space-y-4 rounded-2xl p-6">
+          <h2 className="font-display text-lg font-extrabold">Boards</h2>
           <form
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
@@ -205,35 +197,36 @@ export function AdminAcademicsPanel() {
               placeholder="Code (ICSE)"
               value={boardCode}
               onChange={(e) => setBoardCode(e.target.value.toUpperCase())}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-xs"
+              className="input-field font-mono-num text-xs"
             />
             <input
               required
               placeholder="Full board name"
               value={boardName}
               onChange={(e) => setBoardName(e.target.value)}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             />
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
             >
               Add
             </button>
           </form>
           <ul className="divide-y divide-[var(--border-rule)] text-sm">
             {boards.map((b) => (
-              <li key={b.id} className="flex items-center justify-between py-2">
-                <span className="font-medium">{b.name}</span>
-                <span className="font-mono-num text-xs text-[var(--text-muted)]">{b.code}</span>
+              <li key={b.id} className="flex items-center justify-between py-2.5">
+                <span className="font-semibold">{b.name}</span>
+                <Badge tone="neutral" mono>
+                  {b.code}
+                </Badge>
               </li>
             ))}
           </ul>
         </section>
 
-        {/* Subjects */}
-        <section className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
-          <h2 className="font-display text-lg font-semibold">Subjects</h2>
+        <section className="surface-card space-y-4 rounded-2xl p-6">
+          <h2 className="font-display text-lg font-extrabold">Subjects</h2>
           <form
             onSubmit={(e: FormEvent) => {
               e.preventDefault();
@@ -253,27 +246,27 @@ export function AdminAcademicsPanel() {
               placeholder="Code (CS)"
               value={subjectCode}
               onChange={(e) => setSubjectCode(e.target.value.toUpperCase())}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-xs"
+              className="input-field font-mono-num text-xs"
             />
             <input
               required
               placeholder="Subject name"
               value={subjectName}
               onChange={(e) => setSubjectName(e.target.value)}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             />
             <button
               type="submit"
-              className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white dark:text-[#0d131c]"
+              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
             >
               Add
             </button>
           </form>
           <ul className="divide-y divide-[var(--border-rule)] text-sm">
             {subjects.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+              <li key={s.id} className="flex items-center justify-between gap-2 py-2.5">
                 <span>
-                  <span className="font-medium">{s.name}</span>{' '}
+                  <span className="font-semibold">{s.name}</span>{' '}
                   <span className="font-mono-num text-xs text-[var(--text-muted)]">({s.code})</span>
                 </span>
                 <button
@@ -284,7 +277,7 @@ export function AdminAcademicsPanel() {
                       `${s.name} marked ${s.is_active ? 'inactive' : 'active'}.`,
                     )
                   }
-                  className="rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium"
+                  className="btn-press rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
                 >
                   {s.is_active ? 'Disable' : 'Enable'}
                 </button>

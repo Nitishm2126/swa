@@ -2,6 +2,10 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { FolderLock, Upload } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatINRFromPaise } from '@/lib/constants';
 
 interface MaterialRow {
@@ -12,6 +16,8 @@ interface MaterialRow {
   price_paise: number;
   default_access_days: number;
   is_published: boolean;
+  is_archived: boolean;
+  storage_object_key: string | null;
   boards: { code: string } | null;
 }
 
@@ -103,6 +109,26 @@ export function AdminMaterialsPanel() {
     await loadAll();
   }
 
+  async function toggleMaterialFlag(
+    id: string,
+    patch: { is_published?: boolean; is_archived?: boolean },
+    msg: string,
+  ) {
+    setNotice(null);
+    setError(null);
+    const res = await fetch('/api/admin/materials', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...patch }),
+    });
+    if (!res.ok) {
+      setError('Could not update material status.');
+      return;
+    }
+    setNotice(msg);
+    await loadAll();
+  }
+
   async function handleGrant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
@@ -161,23 +187,12 @@ export function AdminMaterialsPanel() {
 
   return (
     <div className="space-y-8">
-      {notice && (
-        <p className="rounded bg-[var(--status-ok-soft)] px-4 py-2 text-sm text-[var(--status-ok)]">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
-          {error}
-        </p>
-      )}
+      {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <form
-          onSubmit={handleCreateMaterial}
-          className="space-y-3 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-        >
-          <h2 className="font-display text-lg font-semibold">Add E-Material</h2>
+        <form onSubmit={handleCreateMaterial} className="surface-card space-y-3.5 rounded-2xl p-6">
+          <h2 className="font-display text-lg font-extrabold">Add E-Material</h2>
           <input
             required
             placeholder="Title (e.g. 10th CBSE Maths Formula Sheet)"
@@ -193,20 +208,20 @@ export function AdminMaterialsPanel() {
                 );
               }
             }}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <input
             required
             placeholder="slug-name"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase())}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-xs"
+            className="input-field font-mono-num text-xs"
           />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <select
               value={grade}
               onChange={(e) => setGrade(Number(e.target.value))}
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm"
+              className="input-field px-2"
             >
               {[7, 8, 9, 10, 11, 12].map((g) => (
                 <option key={g} value={g}>
@@ -217,7 +232,7 @@ export function AdminMaterialsPanel() {
             <select
               value={boardCode}
               onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-sm"
+              className="input-field px-2"
             >
               <option value="CBSE">CBSE</option>
               <option value="MATRIC">Matric</option>
@@ -228,7 +243,7 @@ export function AdminMaterialsPanel() {
               value={priceRupees}
               onChange={(e) => setPriceRupees(Number(e.target.value))}
               placeholder="₹ Price"
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+              className="input-field font-mono-num"
             />
             <input
               type="number"
@@ -236,34 +251,31 @@ export function AdminMaterialsPanel() {
               value={accessDays}
               onChange={(e) => setAccessDays(Number(e.target.value))}
               placeholder="Days"
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+              className="input-field font-mono-num"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white dark:text-[#0d131c]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] dark:text-[#080e18]"
           >
             Publish Material
           </button>
         </form>
 
-        <form
-          onSubmit={handleGrant}
-          className="space-y-3 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-        >
-          <h2 className="font-display text-lg font-semibold">Grant Access (WhatsApp Verified)</h2>
+        <form onSubmit={handleGrant} className="surface-card space-y-3.5 rounded-2xl p-6">
+          <h2 className="font-display text-lg font-extrabold">Grant Access (WhatsApp Verified)</h2>
           <input
             required
             placeholder="Account username (e.g. arjun.10a)"
             value={grantUsername}
             onChange={(e) => setGrantUsername(e.target.value.toLowerCase())}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            className="input-field font-mono-num"
           />
           <select
             required
             value={grantMaterialId}
             onChange={(e) => setGrantMaterialId(e.target.value)}
-            className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             {materials.length === 0 && <option value="">Add a material first</option>}
             {materials.map((m) => (
@@ -278,91 +290,131 @@ export function AdminMaterialsPanel() {
               min={1}
               value={grantDays}
               onChange={(e) => setGrantDays(Number(e.target.value))}
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+              className="input-field font-mono-num"
             />
             <input
               value={grantNotes}
               onChange={(e) => setGrantNotes(e.target.value)}
               placeholder="Verification note"
-              className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             />
           </div>
           <button
             type="submit"
             disabled={!grantMaterialId}
-            className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
           >
             Grant Time-Limited Access
           </button>
         </form>
       </div>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold">
             Catalog Materials ({materials.length})
           </h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
-              <tr>
-                <th className="px-5 py-3">Title</th>
-                <th className="px-5 py-3">Grade / Board</th>
-                <th className="px-5 py-3">Price</th>
-                <th className="px-5 py-3">Protected PDF</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-rule)]">
-              {materials.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-5 py-3 font-medium">{m.title}</td>
-                  <td className="px-5 py-3 font-mono-num text-xs">
-                    {m.grade ? `${m.grade}th` : 'All'} &middot; {m.boards?.code ?? 'ALL'}
-                  </td>
-                  <td className="px-5 py-3 font-mono-num text-xs">
-                    {formatINRFromPaise(m.price_paise)}
-                  </td>
-                  <td className="px-5 py-3">
-                    <label className="inline-flex cursor-pointer items-center rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]">
-                      Upload PDF
-                      <input
-                        type="file"
-                        accept="application/pdf"
-                        className="sr-only"
-                        onChange={(e) => {
-                          void handlePdfUpload(m.id, e.target.files?.[0]);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                  </td>
-                </tr>
-              ))}
-              {materials.length === 0 && (
+        {materials.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={FolderLock}
+              title="No materials created yet"
+              description="Publish your first E-material above and upload its protected PDF."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
-                  <td
-                    colSpan={4}
-                    className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
-                  >
-                    No materials created yet.
-                  </td>
+                  <th className="px-5 py-3">Title</th>
+                  <th className="px-5 py-3">Grade / Board</th>
+                  <th className="px-5 py-3">Price</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Protected PDF &amp; Controls</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-rule)]">
+                {materials.map((m) => (
+                  <tr key={m.id} className="hover:bg-[var(--bg-subtle)]/30">
+                    <td className="px-5 py-3.5 font-semibold">{m.title}</td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs">
+                      {m.grade ? `${m.grade}th` : 'All'} &middot; {m.boards?.code ?? 'ALL'}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs font-semibold">
+                      {formatINRFromPaise(m.price_paise)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex flex-wrap gap-1">
+                        <Badge tone={m.is_published ? 'green' : 'gold'} mono>
+                          {m.is_published ? 'Published' : 'Draft'}
+                        </Badge>
+                        {m.is_archived && (
+                          <Badge tone="crimson" mono>
+                            Archived
+                          </Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="flex flex-wrap items-center gap-2 px-5 py-3.5">
+                      <label className="btn-press inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]">
+                        <Upload className="h-3 w-3" aria-hidden="true" />
+                        {m.storage_object_key ? 'Replace PDF' : 'Upload PDF'}
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          className="sr-only"
+                          onChange={(e) => {
+                            void handlePdfUpload(m.id, e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void toggleMaterialFlag(
+                            m.id,
+                            { is_published: !m.is_published },
+                            m.is_published ? 'Material unpublished.' : 'Material published.',
+                          )
+                        }
+                        className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
+                      >
+                        {m.is_published ? 'Unpublish' : 'Publish'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void toggleMaterialFlag(
+                            m.id,
+                            { is_archived: !m.is_archived },
+                            m.is_archived ? 'Material restored.' : 'Material archived.',
+                          )
+                        }
+                        className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
+                      >
+                        {m.is_archived ? 'Restore' : 'Archive'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold">
             Active &amp; Past Entitlements ({entitlements.length})
           </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
+            <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <tr>
                 <th className="px-5 py-3">User</th>
                 <th className="px-5 py-3">Material</th>
@@ -376,19 +428,23 @@ export function AdminMaterialsPanel() {
               {entitlements.map((ent) => (
                 <tr key={ent.id}>
                   <td className="px-5 py-3 font-mono-num text-xs">@{ent.profiles?.username}</td>
-                  <td className="px-5 py-3">{ent.materials?.title}</td>
+                  <td className="px-5 py-3 font-medium">{ent.materials?.title}</td>
                   <td className="px-5 py-3 font-mono-num text-xs">{ent.source}</td>
                   <td className="px-5 py-3 font-mono-num text-xs">
                     {new Date(ent.expires_at).toLocaleDateString('en-IN', {
                       timeZone: 'Asia/Kolkata',
                     })}
                   </td>
-                  <td className="px-5 py-3 font-mono-num text-xs">{ent.status}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={ent.status === 'ACTIVE' ? 'green' : 'crimson'} mono>
+                      {ent.status}
+                    </Badge>
+                  </td>
                   <td className="flex gap-2 px-5 py-3">
                     <button
                       type="button"
                       onClick={() => void patchEntitlement(ent.id, 'EXTEND')}
-                      className="rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium"
+                      className="rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
                     >
                       +30d
                     </button>
@@ -396,7 +452,7 @@ export function AdminMaterialsPanel() {
                       <button
                         type="button"
                         onClick={() => void patchEntitlement(ent.id, 'REVOKE')}
-                        className="rounded border border-[var(--brand-crimson)]/40 px-2.5 py-1 text-xs font-medium text-[var(--brand-crimson)]"
+                        className="rounded-md border border-[var(--brand-crimson)]/40 px-2.5 py-1 text-xs font-semibold text-[var(--brand-crimson)] hover:bg-[var(--brand-crimson-soft)]"
                       >
                         Revoke
                       </button>
@@ -419,9 +475,9 @@ export function AdminMaterialsPanel() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold">
             Recent Reader Activity ({views.length})
           </h2>
         </div>

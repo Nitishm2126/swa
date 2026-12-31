@@ -80,3 +80,5 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({ ok: true, settings: updated });
 }
+
+export const PUT = PATCH;

@@ -134,6 +134,39 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: 'Batch not assigned to you.' }, { status: 403 });
   }
 
+  if (exam.batch_id) {
+    const { results: enrolledRows } = await db
+      .prepare('SELECT student_id FROM batch_enrollments WHERE batch_id = ? AND left_at IS NULL')
+      .bind(exam.batch_id)
+      .all<{ student_id: string }>();
+    const enrolledSet = new Set((enrolledRows ?? []).map((r) => r.student_id));
+    if (parsed.data.entries.some((e) => !enrolledSet.has(e.student_id))) {
+      return NextResponse.json(
+        { ok: false, error: 'One or more students are not actively enrolled in this batch.' },
+        { status: 403 },
+      );
+    }
+  }
+
+  for (const entry of parsed.data.entries) {
+    if (!entry.is_absent && entry.obtained_marks === null) {
+      return NextResponse.json(
+        { ok: false, error: 'Enter marks or mark the student as absent.' },
+        { status: 400 },
+      );
+    }
+    if (
+      !entry.is_absent &&
+      entry.obtained_marks !== null &&
+      (entry.obtained_marks < 0 || entry.obtained_marks > exam.max_marks)
+    ) {
+      return NextResponse.json(
+        { ok: false, error: `Obtained marks must be between 0 and ${exam.max_marks}.` },
+        { status: 400 },
+      );
+    }
+  }
+
   const now = nowIso();
   const statements = parsed.data.entries.map((entry) =>
     db

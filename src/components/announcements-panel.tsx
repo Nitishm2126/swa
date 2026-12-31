@@ -82,22 +82,22 @@ export function AnnouncementsPanel({ canPublish }: { canPublish: boolean }) {
   return (
     <div className="space-y-6">
       {notice && (
-        <p className="rounded bg-[var(--status-ok-soft)] px-4 py-2 text-sm text-[var(--status-ok)]">
+        <p className="rounded-xl border border-[var(--status-ok)]/35 bg-[var(--status-ok-soft)] px-4 py-3 text-sm font-medium text-[var(--status-ok)]">
           {notice}
         </p>
       )}
       {error && (
-        <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
+        <p
+          role="alert"
+          className="rounded-xl border border-[var(--brand-crimson)]/35 bg-[var(--brand-crimson-soft)] px-4 py-3 text-sm font-medium text-[var(--brand-crimson)]"
+        >
           {error}
         </p>
       )}
 
       {canPublish && (
-        <form
-          onSubmit={handlePublish}
-          className="space-y-3 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-        >
-          <h2 className="font-display text-lg font-semibold">Publish Announcement</h2>
+        <form onSubmit={handlePublish} className="surface-card space-y-3 rounded-2xl p-6">
+          <h2 className="font-display text-lg font-extrabold">Publish Announcement</h2>
           <input
             required
             minLength={3}

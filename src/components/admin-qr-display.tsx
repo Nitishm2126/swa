@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Clock, RefreshCw } from 'lucide-react';
+import { Clock, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
 
 interface CheckInRecord {
   id: string;
@@ -25,7 +27,7 @@ interface TokenResponse {
 }
 
 export function AdminQrDisplay() {
-  const [svgMarkup, setSvgMarkup] = useState<string>('');
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [label, setLabel] = useState('Main Academy Desk');
   const [cutoff, setCutoff] = useState('18:10');
   const [dateIst, setDateIst] = useState('');
@@ -51,13 +53,12 @@ export function AdminQrDisplay() {
       setSecondsLeft(rot);
       setCheckIns(data.todayCheckIns || []);
 
-      const svg = await QRCode.toString(data.token, {
-        type: 'svg',
+      const url = await QRCode.toDataURL(data.token, {
         width: 280,
         margin: 2,
-        color: { dark: '#141a23', light: '#ffffff' },
+        color: { dark: '#0f172a', light: '#ffffff' },
       });
-      setSvgMarkup(svg);
+      setQrDataUrl(url);
     } catch {
       setError('Network error while refreshing QR code.');
     }
@@ -82,23 +83,37 @@ export function AdminQrDisplay() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6 text-center">
-        <p className="font-mono-num text-xs uppercase tracking-[0.08em] text-[var(--brand-gold)]">
-          {label}
-        </p>
-        <p className="mt-1 text-xs text-[var(--text-muted)]">
-          Staff scan this code once daily to check in and open their student batch roster.
+      <section className="surface-card rounded-2xl p-6 text-center">
+        <div className="flex items-center justify-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
+          <p className="font-mono-num text-xs font-bold uppercase tracking-[0.08em] text-[var(--brand-gold)]">
+            {label}
+          </p>
+        </div>
+        <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+          Staff scan this rotating HMAC token once daily to check in and open their roster.
         </p>
 
         {error ? (
-          <div className="mt-6 rounded-md border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] p-4 text-sm text-[var(--text-primary)]">
+          <AlertBanner tone="error" className="mt-5 text-left">
             {error}
-          </div>
+          </AlertBanner>
         ) : (
-          <div
-            className="mx-auto mt-6 inline-block rounded-lg border border-[var(--border-strong)] bg-white p-3"
-            dangerouslySetInnerHTML={{ __html: svgMarkup }}
-          />
+          <div className="mx-auto mt-6 inline-flex items-center justify-center rounded-2xl border border-[var(--border-strong)] bg-white p-3.5 shadow-sm">
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt={`Rotating staff check-in QR for ${label}`}
+                width={260}
+                height={260}
+                className="h-[260px] w-[260px]"
+              />
+            ) : (
+              <div className="flex h-[260px] w-[260px] items-center justify-center text-xs text-slate-500">
+                Generating QR…
+              </div>
+            )}
+          </div>
         )}
 
         <div className="mt-5 flex items-center justify-between border-t border-[var(--border-rule)] pt-4 text-xs text-[var(--text-secondary)]">
@@ -109,7 +124,7 @@ export function AdminQrDisplay() {
           <button
             type="button"
             onClick={() => void refreshToken()}
-            className="inline-flex items-center gap-1 font-mono-num font-medium text-[var(--brand-blue)] hover:underline"
+            className="btn-press inline-flex items-center gap-1.5 rounded-md border border-[var(--border-rule)] px-2.5 py-1 font-mono-num font-semibold text-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             {secondsLeft}s
@@ -117,12 +132,19 @@ export function AdminQrDisplay() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6">
-        <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3">
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Today’s Staff Check-Ins
-          </h2>
-          <span className="font-mono-num text-xs text-[var(--text-muted)]">{dateIst || 'IST'}</span>
+      <section className="surface-card rounded-2xl p-6">
+        <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-4">
+          <div>
+            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+              Today&apos;s Staff Check-Ins ({checkIns.length})
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Live check-ins verified against rotating desk QR tokens.
+            </p>
+          </div>
+          <Badge tone="neutral" mono>
+            {dateIst || 'IST'}
+          </Badge>
         </div>
 
         {checkIns.length === 0 ? (
@@ -130,11 +152,11 @@ export function AdminQrDisplay() {
             No staff check-ins recorded yet today.
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--border-rule)]">
+          <div className="mt-3 divide-y divide-[var(--border-rule)]">
             {checkIns.map((rec) => (
               <div key={rec.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
                     {rec.staff?.profiles?.full_name || 'Staff Member'}
                   </p>
                   <p className="font-mono-num text-xs text-[var(--text-muted)]">
@@ -146,15 +168,9 @@ export function AdminQrDisplay() {
                     })}
                   </p>
                 </div>
-                <span
-                  className={`rounded px-2 py-0.5 font-mono-num text-xs font-semibold ${
-                    rec.is_late
-                      ? 'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]'
-                      : 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]'
-                  }`}
-                >
+                <Badge tone={rec.is_late ? 'crimson' : 'green'} mono>
                   {rec.is_late ? `LATE (+${rec.minutes_late}m)` : 'ON TIME'}
-                </span>
+                </Badge>
               </div>
             ))}
           </div>

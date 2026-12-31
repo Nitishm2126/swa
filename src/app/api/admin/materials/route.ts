@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordAuditLog } from '@/lib/audit';
 import { requireApiRole } from '@/lib/auth/api-guard';
-import { getDb, newId } from '@/lib/db/d1';
+import { getDb, newId, nowIso } from '@/lib/db/d1';
 import { z } from 'zod';
 
 const createMaterialSchema = z.object({
@@ -129,4 +129,87 @@ export async function POST(request: Request) {
   });
 
   return NextResponse.json({ ok: true, material: created }, { status: 201 });
+}
+
+const patchMaterialSchema = z.object({
+  id: z.string().min(1),
+  is_published: z.boolean().optional(),
+  is_archived: z.boolean().optional(),
+  default_access_days: z.coerce.number().int().min(1).max(730).optional(),
+});
+
+export async function PATCH(request: Request) {
+  const guard = await requireApiRole(['ADMIN']);
+  if (!guard.ok) return guard.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid JSON.' }, { status: 400 });
+  }
+
+  const parsed = patchMaterialSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, error: parsed.error.issues[0]?.message || 'Invalid material update.' },
+      { status: 400 },
+    );
+  }
+
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const existing = await db
+    .prepare(
+      'SELECT id, is_published, is_archived, default_access_days FROM materials WHERE id = ?',
+    )
+    .bind(parsed.data.id)
+    .first<{
+      id: string;
+      is_published: number;
+      is_archived: number;
+      default_access_days: number;
+    }>();
+
+  if (!existing) {
+    return NextResponse.json({ ok: false, error: 'Material not found.' }, { status: 404 });
+  }
+
+  const nextPublished =
+    parsed.data.is_published !== undefined
+      ? parsed.data.is_published
+        ? 1
+        : 0
+      : existing.is_published;
+  const nextArchived =
+    parsed.data.is_archived !== undefined
+      ? parsed.data.is_archived
+        ? 1
+        : 0
+      : existing.is_archived;
+  const nextDays = parsed.data.default_access_days ?? existing.default_access_days;
+
+  await db
+    .prepare(
+      'UPDATE materials SET is_published = ?, is_archived = ?, default_access_days = ?, updated_at = ? WHERE id = ?',
+    )
+    .bind(nextPublished, nextArchived, nextDays, nowIso(), existing.id)
+    .run();
+
+  await recordAuditLog({
+    actorId: guard.session.userId,
+    action: 'UPDATE_MATERIAL',
+    entityType: 'materials',
+    entityId: existing.id,
+    newValues: {
+      is_published: Boolean(nextPublished),
+      is_archived: Boolean(nextArchived),
+      default_access_days: nextDays,
+    },
+  });
+
+  return NextResponse.json({ ok: true });
 }

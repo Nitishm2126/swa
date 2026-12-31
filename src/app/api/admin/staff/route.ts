@@ -112,5 +112,59 @@ export async function POST(request: Request) {
     newValues: { username: parsed.data.username, full_name: parsed.data.full_name },
   });
 
-  return NextResponse.json({ ok: true, id: profileId }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, id: profileId, username: parsed.data.username },
+    { status: 201 },
+  );
+}
+
+export async function PATCH(request: Request) {
+  const guard = await requireApiRole(['ADMIN']);
+  if (!guard.ok) return guard.response;
+
+  let body: { staff_id?: string; batch_id?: string; subject_id?: string };
+  try {
+    body = (await request.json()) as {
+      staff_id?: string;
+      batch_id?: string;
+      subject_id?: string;
+    };
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid JSON.' }, { status: 400 });
+  }
+
+  if (!body.staff_id || !body.batch_id || !body.subject_id) {
+    return NextResponse.json(
+      { ok: false, error: 'Select faculty member, batch, and subject.' },
+      { status: 400 },
+    );
+  }
+
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    await db
+      .prepare(
+        `INSERT INTO staff_assignments (id, staff_id, batch_id, subject_id, assigned_from)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(newId(), body.staff_id, body.batch_id, body.subject_id, today)
+      .run();
+  } catch (err) {
+    return NextResponse.json({ ok: false, error: String(err) }, { status: 400 });
+  }
+
+  await recordAuditLog({
+    actorId: guard.session.userId,
+    action: 'ASSIGN_STAFF_BATCH',
+    entityType: 'staff_assignments',
+    entityId: body.staff_id,
+    newValues: { batch_id: body.batch_id, subject_id: body.subject_id },
+  });
+
+  return NextResponse.json({ ok: true });
 }

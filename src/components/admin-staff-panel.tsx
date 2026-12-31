@@ -2,6 +2,11 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { KeyRound, Plus, Search, UserCheck } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Modal } from '@/components/ui/modal';
 
 interface StaffRow {
   profile_id: string;
@@ -33,10 +38,20 @@ export function AdminStaffPanel() {
   const [specialization, setSpecialization] = useState('');
   const [batchId, setBatchId] = useState('');
   const [subjectId, setSubjectId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+
+  // Modals
+  const [resetTarget, setResetTarget] = useState<StaffRow | null>(null);
+  const [resetTempPw, setResetTempPw] = useState('');
+  const [assignTarget, setAssignTarget] = useState<StaffRow | null>(null);
+  const [assignBatchId, setAssignBatchId] = useState('');
+  const [assignSubjectId, setAssignSubjectId] = useState('');
+  const [modalBusy, setModalBusy] = useState(false);
 
   const filteredStaff = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -64,10 +79,14 @@ export function AdminStaffPanel() {
     };
     if (sJson.ok && sJson.staff) setStaffList(sJson.staff);
     if (oJson.ok) {
-      setBatches(oJson.batches ?? []);
-      setSubjects(oJson.subjects ?? []);
+      const nb = oJson.batches ?? [];
+      const ns = oJson.subjects ?? [];
+      setBatches(nb);
+      setSubjects(ns);
+      if (!assignBatchId && nb[0]) setAssignBatchId(nb[0].id);
+      if (!assignSubjectId && ns[0]) setAssignSubjectId(ns[0].id);
     }
-  }, []);
+  }, [assignBatchId, assignSubjectId]);
 
   useEffect(() => {
     void loadData();
@@ -77,49 +96,49 @@ export function AdminStaffPanel() {
     event.preventDefault();
     setStatus(null);
     setError(null);
-    const res = await fetch('/api/admin/staff', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        full_name: fullName,
-        username,
-        temp_password: tempPassword,
-        phone,
-        specialization,
-        batch_id: batchId || undefined,
-        subject_id: subjectId || undefined,
-      }),
-    });
-    const data = (await res.json()) as { ok?: boolean; error?: string; username?: string };
-    if (!res.ok) {
-      setError(data.error || 'Could not create staff account.');
-      return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: fullName,
+          username,
+          temp_password: tempPassword,
+          phone,
+          specialization,
+          batch_id: batchId || undefined,
+          subject_id: subjectId || undefined,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string; username?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not create staff account.');
+        return;
+      }
+      setStatus(
+        `Created staff account @${data.username ?? username} (forced password change on first login).`,
+      );
+      setFullName('');
+      setUsername('');
+      setTempPassword('');
+      setPhone('');
+      setSpecialization('');
+      await loadData();
+    } catch {
+      setError('Network error while creating staff account.');
+    } finally {
+      setSubmitting(false);
     }
-    setStatus(`Created staff account @${data.username} (forced password change on first login).`);
-    setFullName('');
-    setUsername('');
-    setTempPassword('');
-    setPhone('');
-    setSpecialization('');
-    await loadData();
   }
 
-  async function manageStaff(
-    profileId: string,
-    action: 'DEACTIVATE' | 'REACTIVATE' | 'RESET_PASSWORD',
-  ) {
+  async function toggleStatus(profileId: string, action: 'DEACTIVATE' | 'REACTIVATE') {
     setStatus(null);
     setError(null);
-    let payload: Record<string, unknown> = { action, profile_id: profileId };
-    if (action === 'RESET_PASSWORD') {
-      const tempPassword = window.prompt('Enter new one-time temporary password (min 6 chars):');
-      if (!tempPassword) return;
-      payload = { ...payload, temp_password: tempPassword };
-    }
     const res = await fetch('/api/admin/users', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ action, profile_id: profileId }),
     });
     const data = (await res.json()) as { ok?: boolean; error?: string };
     if (!res.ok) {
@@ -128,55 +147,107 @@ export function AdminStaffPanel() {
     }
     setStatus(
       action === 'DEACTIVATE'
-        ? 'Staff account deactivated and active sessions revoked.'
-        : action === 'REACTIVATE'
-          ? 'Staff account reactivated.'
-          : 'Temporary password reset (forced change on next login).',
+        ? 'Staff account deactivated and active sessions revoked immediately.'
+        : 'Staff account reactivated.',
     );
     await loadData();
   }
 
+  async function submitResetPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!resetTarget) return;
+    setModalBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'RESET_PASSWORD',
+          profile_id: resetTarget.profile_id,
+          temp_password: resetTempPw,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not reset password.');
+        return;
+      }
+      setStatus(
+        `Temporary password updated for @${resetTarget.profiles?.username ?? 'staff'} (forced change on next login).`,
+      );
+      setResetTarget(null);
+      setResetTempPw('');
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function submitAssignBatch(event: FormEvent) {
+    event.preventDefault();
+    if (!assignTarget || !assignBatchId || !assignSubjectId) return;
+    setModalBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const res = await fetch('/api/admin/staff', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          staff_id: assignTarget.profile_id,
+          batch_id: assignBatchId,
+          subject_id: assignSubjectId,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not assign batch.');
+        return;
+      }
+      setStatus(`Assigned batch & subject to ${assignTarget.profiles?.full_name ?? 'faculty'}.`);
+      setAssignTarget(null);
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-8">
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-      >
-        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-          Add Faculty Member
-        </h2>
-        {status && (
-          <p className="rounded bg-[var(--status-ok-soft)] px-3 py-2 text-sm text-[var(--status-ok)]">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p className="rounded bg-[var(--brand-crimson-soft)] px-3 py-2 text-sm text-[var(--brand-crimson)]">
-            {error}
-          </p>
-        )}
+      {status && <AlertBanner tone="success">{status}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+      <form onSubmit={handleSubmit} className="surface-card space-y-4 rounded-2xl p-6">
+        <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
+          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+            Add Faculty Member
+          </h2>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-3">
           <input
             required
             placeholder="Full name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <input
             required
             placeholder="Username (e.g. kavitha.math)"
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase())}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            className="input-field font-mono-num"
           />
           <input
             required
             type="text"
+            minLength={6}
             placeholder="Temp password (min 6)"
             value={tempPassword}
             onChange={(e) => setTempPassword(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            className="input-field font-mono-num"
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-4">
@@ -185,18 +256,18 @@ export function AdminStaffPanel() {
             placeholder="Phone number"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+            className="input-field font-mono-num"
           />
           <input
-            placeholder="Specialization"
+            placeholder="Specialization (e.g. Maths)"
             value={specialization}
             onChange={(e) => setSpecialization(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           />
           <select
             value={batchId}
             onChange={(e) => setBatchId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             <option value="">Assign batch (optional)</option>
             {batches.map((b) => (
@@ -208,7 +279,7 @@ export function AdminStaffPanel() {
           <select
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="h-11 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+            className="input-field"
           >
             <option value="">Assign subject (optional)</option>
             {subjects.map((s) => (
@@ -220,28 +291,35 @@ export function AdminStaffPanel() {
         </div>
         <button
           type="submit"
-          className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white dark:text-[#0d131c]"
+          disabled={submitting}
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 dark:text-[#080e18]"
         >
-          Create Staff Account
+          {submitting ? 'Creating…' : 'Create Staff Account'}
         </button>
       </form>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Faculty ({filteredStaff.length} / {staffList.length})
           </h2>
           <div className="flex flex-wrap gap-2">
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search faculty..."
-              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs sm:w-48"
-            />
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-muted)]"
+                aria-hidden="true"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search faculty..."
+                className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-9 pr-3 text-xs sm:w-52"
+              />
+            </div>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 text-xs"
+              className="h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold"
             >
               <option value="ALL">All Status</option>
               <option value="ACTIVE">Active</option>
@@ -250,13 +328,17 @@ export function AdminStaffPanel() {
           </div>
         </div>
         {filteredStaff.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
-            No faculty members match the current filter.
-          </p>
+          <div className="p-6">
+            <EmptyState
+              icon={UserCheck}
+              title="No faculty members found"
+              description="Create a faculty account above or clear your search/status filter."
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
                   <th className="px-5 py-3">Name</th>
                   <th className="px-5 py-3">Username</th>
@@ -268,33 +350,56 @@ export function AdminStaffPanel() {
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
                 {filteredStaff.map((s) => (
-                  <tr key={s.profile_id}>
-                    <td className="px-5 py-3 font-medium">{s.profiles?.full_name}</td>
-                    <td className="px-5 py-3 font-mono-num text-xs">@{s.profiles?.username}</td>
-                    <td className="px-5 py-3 font-mono-num text-xs">{s.profiles?.phone ?? '—'}</td>
-                    <td className="px-5 py-3 text-xs">{s.specialization ?? '—'}</td>
-                    <td className="px-5 py-3 font-mono-num text-xs">{s.profiles?.status}</td>
-                    <td className="flex flex-wrap gap-1.5 px-5 py-3">
+                  <tr key={s.profile_id} className="hover:bg-[var(--bg-subtle)]/40">
+                    <td className="px-5 py-3.5 font-semibold text-[var(--text-primary)]">
+                      {s.profiles?.full_name}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
+                      @{s.profiles?.username}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs">
+                      {s.profiles?.phone ?? '—'}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-[var(--text-secondary)]">
+                      {s.specialization ?? '—'}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <Badge tone={s.profiles?.status === 'ACTIVE' ? 'green' : 'crimson'} mono>
+                        {s.profiles?.status}
+                      </Badge>
+                    </td>
+                    <td className="flex flex-wrap gap-1.5 px-5 py-3.5">
                       <button
                         type="button"
-                        onClick={() => void manageStaff(s.profile_id, 'RESET_PASSWORD')}
-                        className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] font-medium"
+                        onClick={() => setAssignTarget(s)}
+                        className="btn-press rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--bg-subtle)]"
                       >
+                        Assign Batch
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResetTarget(s);
+                          setResetTempPw('');
+                        }}
+                        className="btn-press inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold hover:bg-[var(--bg-subtle)]"
+                      >
+                        <KeyRound className="h-3 w-3" aria-hidden="true" />
                         Reset PW
                       </button>
                       {s.profiles?.status === 'ACTIVE' ? (
                         <button
                           type="button"
-                          onClick={() => void manageStaff(s.profile_id, 'DEACTIVATE')}
-                          className="rounded border border-[var(--brand-crimson)]/40 px-2 py-1 text-[11px] font-medium text-[var(--brand-crimson)]"
+                          onClick={() => void toggleStatus(s.profile_id, 'DEACTIVATE')}
+                          className="btn-press rounded-md border border-[var(--brand-crimson)]/40 px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-crimson)] hover:bg-[var(--brand-crimson-soft)]"
                         >
                           Deactivate
                         </button>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => void manageStaff(s.profile_id, 'REACTIVATE')}
-                          className="rounded border border-[var(--status-ok)]/40 px-2 py-1 text-[11px] font-medium text-[var(--status-ok)]"
+                          onClick={() => void toggleStatus(s.profile_id, 'REACTIVATE')}
+                          className="btn-press rounded-md border border-[var(--status-ok)]/40 px-2.5 py-1 text-[11px] font-semibold text-[var(--status-ok)] hover:bg-[var(--status-ok-soft)]"
                         >
                           Reactivate
                         </button>
@@ -307,6 +412,118 @@ export function AdminStaffPanel() {
           </div>
         )}
       </section>
+
+      <Modal
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title="Reset Staff Password"
+        subtitle={`Set a one-time temporary password for @${resetTarget?.profiles?.username ?? ''}.`}
+        maxWidth="sm"
+      >
+        <form onSubmit={submitResetPassword} className="space-y-4">
+          <div>
+            <label htmlFor="staff-reset-pw" className="mb-1.5 block text-xs font-bold uppercase">
+              Temporary Password (min 6 chars)
+            </label>
+            <input
+              id="staff-reset-pw"
+              type="text"
+              required
+              minLength={6}
+              maxLength={64}
+              value={resetTempPw}
+              onChange={(e) => setResetTempPw(e.target.value)}
+              placeholder="e.g., TempPass@2026"
+              className="input-field font-mono-num"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setResetTarget(null)}
+              className="h-10 rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={modalBusy}
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white dark:text-[#080e18]"
+            >
+              {modalBusy ? 'Saving…' : 'Set Temp Password'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(assignTarget)}
+        onClose={() => setAssignTarget(null)}
+        title="Assign Batch & Subject"
+        subtitle={`Grant effective-dated access for ${assignTarget?.profiles?.full_name ?? ''}.`}
+        maxWidth="sm"
+      >
+        <form onSubmit={submitAssignBatch} className="space-y-4">
+          <div>
+            <label
+              htmlFor="staff-assign-batch"
+              className="mb-1.5 block text-xs font-bold uppercase"
+            >
+              Batch
+            </label>
+            <select
+              id="staff-assign-batch"
+              required
+              value={assignBatchId}
+              onChange={(e) => setAssignBatchId(e.target.value)}
+              className="input-field"
+            >
+              {batches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="staff-assign-subject"
+              className="mb-1.5 block text-xs font-bold uppercase"
+            >
+              Subject
+            </label>
+            <select
+              id="staff-assign-subject"
+              required
+              value={assignSubjectId}
+              onChange={(e) => setAssignSubjectId(e.target.value)}
+              className="input-field"
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAssignTarget(null)}
+              className="h-10 rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={modalBusy || !assignBatchId || !assignSubjectId}
+              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
+            >
+              {modalBusy ? 'Assigning…' : 'Confirm Assignment'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Clock, Eye, HelpCircle } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface QuizSummary {
   id: string;
@@ -32,6 +36,14 @@ interface QuizQuestion {
   quiz_options: Array<{ id: string; label: string; position: number }>;
 }
 
+interface ReviewQuestion {
+  id: string;
+  prompt: string;
+  marks: number;
+  selected_option_id: string | null;
+  quiz_options: Array<{ id: string; label: string; is_correct: boolean; position: number }>;
+}
+
 function formatCountdown(msLeft: number): string {
   const totalSec = Math.max(0, Math.floor(msLeft / 1000));
   const m = Math.floor(totalSec / 60);
@@ -48,6 +60,9 @@ export function StudentQuizzesPanel() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [msLeft, setMsLeft] = useState<number>(0);
+
+  const [reviewTitle, setReviewTitle] = useState<string | null>(null);
+  const [reviewQuestions, setReviewQuestions] = useState<ReviewQuestion[]>([]);
 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -132,6 +147,7 @@ export function StudentQuizzesPanel() {
     setBusy(true);
     setNotice(null);
     setError(null);
+    setReviewTitle(null);
     try {
       const res = await fetch(`/api/student/quizzes/${quiz.id}/attempt`, {
         method: 'POST',
@@ -184,26 +200,45 @@ export function StudentQuizzesPanel() {
     }
   }
 
+  async function loadReview(quiz: QuizSummary) {
+    setError(null);
+    setNotice(null);
+    const res = await fetch(`/api/student/quizzes/${quiz.id}/attempt`);
+    const data = (await res.json()) as {
+      ok?: boolean;
+      revealed?: boolean;
+      error?: string;
+      questions?: ReviewQuestion[];
+    };
+    if (!res.ok) {
+      setError(data.error || 'Could not load answer review.');
+      return;
+    }
+    if (!data.revealed) {
+      setNotice('Answer key remains hidden per teacher reveal policy.');
+      return;
+    }
+    setReviewTitle(quiz.title);
+    setReviewQuestions(data.questions ?? []);
+  }
+
   if (activeQuiz && activeAttempt) {
     return (
       <div className="space-y-6 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-rule)] pb-4">
           <div>
-            <h2 className="font-display text-xl font-semibold">{activeQuiz.title}</h2>
+            <h2 className="font-display text-xl font-extrabold">{activeQuiz.title}</h2>
             {activeQuiz.instructions && (
               <p className="mt-1 text-xs text-[var(--text-secondary)]">{activeQuiz.instructions}</p>
             )}
           </div>
-          <div className="rounded-md border border-[var(--brand-gold)] bg-[var(--brand-gold-soft)] px-4 py-2 font-mono-num text-sm font-semibold text-[var(--brand-gold)]">
-            Time left: {formatCountdown(msLeft)}
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--brand-gold)]/50 bg-[var(--brand-gold-soft)] px-4 py-2 font-mono-num text-sm font-bold text-[var(--brand-gold)]">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            {formatCountdown(msLeft)}
           </div>
         </div>
 
-        {error && (
-          <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
         {questions.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">
@@ -214,9 +249,9 @@ export function StudentQuizzesPanel() {
             {questions.map((q, idx) => (
               <li
                 key={q.id}
-                className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-5"
+                className="rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-5"
               >
-                <p className="font-medium text-[var(--text-primary)]">
+                <p className="font-semibold text-[var(--text-primary)]">
                   {idx + 1}. {q.prompt}{' '}
                   <span className="font-mono-num text-xs text-[var(--text-muted)]">
                     ({q.marks} mk)
@@ -232,9 +267,10 @@ export function StudentQuizzesPanel() {
                           key={opt.id}
                           type="button"
                           onClick={() => void saveAnswer(q.id, opt.id)}
-                          className={`min-h-11 rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                          aria-pressed={selected}
+                          className={`btn-press min-h-11 rounded-lg border px-3.5 py-2 text-left text-sm ${
                             selected
-                              ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] font-semibold text-[var(--brand-blue)]'
+                              ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] font-bold text-[var(--brand-blue)]'
                               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
                           }`}
                         >
@@ -256,7 +292,7 @@ export function StudentQuizzesPanel() {
             type="button"
             disabled={busy}
             onClick={() => void submitAttempt(activeQuiz.id, activeAttempt.id)}
-            className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-6 text-sm font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
           >
             {busy ? 'Submitting…' : 'Submit Quiz'}
           </button>
@@ -267,22 +303,65 @@ export function StudentQuizzesPanel() {
 
   return (
     <div className="space-y-4 p-6">
-      {notice && (
-        <p className="rounded bg-[var(--status-ok-soft)] px-4 py-2 text-sm text-[var(--status-ok)]">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p className="rounded bg-[var(--brand-crimson-soft)] px-4 py-2 text-sm text-[var(--brand-crimson)]">
-          {error}
-        </p>
+      {notice && <AlertBanner tone="success">{notice}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+      {reviewTitle && (
+        <section className="space-y-4 rounded-xl border border-[var(--brand-blue)]/40 bg-[var(--bg-canvas)] p-5">
+          <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3">
+            <h3 className="font-display text-base font-extrabold">
+              Answer Key Review — {reviewTitle}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setReviewTitle(null)}
+              className="text-xs font-bold text-[var(--text-secondary)] hover:underline"
+            >
+              Close Review
+            </button>
+          </div>
+          <ol className="space-y-3">
+            {reviewQuestions.map((q, idx) => (
+              <li
+                key={q.id}
+                className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4 text-sm"
+              >
+                <p className="font-semibold">
+                  {idx + 1}. {q.prompt}
+                </p>
+                <ul className="mt-2 grid gap-1.5 text-xs sm:grid-cols-2">
+                  {q.quiz_options.map((opt) => {
+                    const chosen = q.selected_option_id === opt.id;
+                    return (
+                      <li
+                        key={opt.id}
+                        className={`rounded-md border px-2.5 py-1.5 ${
+                          opt.is_correct
+                            ? 'border-[var(--status-ok)]/40 bg-[var(--status-ok-soft)] font-bold text-[var(--status-ok)]'
+                            : chosen
+                              ? 'border-[var(--brand-crimson)]/40 bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]'
+                              : 'border-[var(--border-rule)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {opt.is_correct ? '✓ ' : chosen ? '✕ ' : '• '}
+                        {opt.label}
+                        {chosen ? ' (Your answer)' : ''}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
 
       {quizzes.length === 0 ? (
-        <p className="text-sm text-[var(--text-secondary)]">
-          No published quizzes are assigned to your batch right now. Correct answers stay hidden per
-          quiz policy (default: revealed after the deadline).
-        </p>
+        <EmptyState
+          icon={HelpCircle}
+          title="No published quizzes yet"
+          description="Published quizzes for your batch appear here. Correct answers remain hidden per teacher reveal policy (default: after deadline)."
+        />
       ) : (
         <div className="divide-y divide-[var(--border-rule)]">
           {quizzes.map((qz) => {
@@ -302,7 +381,7 @@ export function StudentQuizzesPanel() {
                 className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="space-y-1">
-                  <p className="font-display text-base font-semibold text-[var(--text-primary)]">
+                  <p className="font-display text-base font-bold text-[var(--text-primary)]">
                     {qz.title}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
@@ -316,27 +395,39 @@ export function StudentQuizzesPanel() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {submitted ? (
-                    <span className="rounded bg-[var(--status-ok-soft)] px-3 py-1 font-mono-num text-xs font-medium text-[var(--status-ok)]">
-                      {canRevealScore
-                        ? `Score: ${attempt?.score ?? 0} / ${attempt?.max_score ?? 0}`
-                        : 'Submitted'}
-                    </span>
+                    <>
+                      <Badge tone="green" mono>
+                        {canRevealScore
+                          ? `Score: ${attempt?.score ?? 0} / ${attempt?.max_score ?? 0}`
+                          : 'Submitted'}
+                      </Badge>
+                      {canRevealScore && (
+                        <button
+                          type="button"
+                          onClick={() => void loadReview(qz)}
+                          className="btn-press inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          Answer Key
+                        </button>
+                      )}
+                    </>
                   ) : notOpen ? (
-                    <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                    <Badge tone="neutral" mono>
                       Opens soon
-                    </span>
+                    </Badge>
                   ) : closed ? (
-                    <span className="font-mono-num text-xs text-[var(--brand-crimson)]">
+                    <Badge tone="crimson" mono>
                       Closed
-                    </span>
+                    </Badge>
                   ) : (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void startQuiz(qz)}
-                      className="inline-flex h-10 items-center rounded-md bg-[var(--brand-blue)] px-4 text-xs font-semibold text-white disabled:opacity-50 dark:text-[#0d131c]"
+                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50 dark:text-[#080e18]"
                     >
                       {attempt ? 'Resume Quiz' : 'Start Quiz'}
                     </button>

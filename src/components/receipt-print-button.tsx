@@ -28,7 +28,7 @@ export function ReceiptPrintButton({ snapshot }: { snapshot: PrintableReceiptSna
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded border border-[var(--border-strong)] px-2.5 py-1 font-mono-num text-xs font-medium hover:bg-[var(--bg-subtle)]"
+        className="btn-press rounded-md border border-[var(--border-strong)] px-2.5 py-1 font-mono-num text-xs font-semibold hover:bg-[var(--bg-subtle)]"
       >
         View {snapshot.receipt_number}
       </button>
@@ -36,8 +36,13 @@ export function ReceiptPrintButton({ snapshot }: { snapshot: PrintableReceiptSna
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-lg border-2 border-[var(--brand-blue)] bg-white p-6 text-[#141a23]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Receipt ${snapshot.receipt_number}`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+    >
+      <div className="animate-modal-in w-full max-w-lg rounded-2xl border-2 border-[var(--brand-blue)] bg-white p-6 text-[#141a23] shadow-2xl">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ded8cb] pb-4">
           <div>
             <h2 className="font-display text-xl font-semibold">{snapshot.academy_name}</h2>

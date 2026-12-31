@@ -53,12 +53,45 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       label: string;
       base_amount: number;
       discount_amount: number;
+      status: string;
       admission_no: string;
       student_name: string;
     }>();
 
   if (!fee) {
     return NextResponse.json({ ok: false, error: 'Fee record not found.' }, { status: 404 });
+  }
+  if (fee.status === 'WAIVED') {
+    return NextResponse.json(
+      { ok: false, error: 'Cannot record payment on a waived fee record.' },
+      { status: 400 },
+    );
+  }
+
+  const preTotalRow = await db
+    .prepare(
+      'SELECT COALESCE(SUM(amount), 0) AS total_paid FROM fee_payments WHERE fee_record_id = ?',
+    )
+    .bind(fee.id)
+    .first<{ total_paid: number }>();
+
+  const alreadyPaid = Number(preTotalRow?.total_paid ?? 0);
+  const netDueCheck = Number(fee.base_amount) - Number(fee.discount_amount);
+  const remaining = Math.max(0, netDueCheck - alreadyPaid);
+  if (remaining <= 0) {
+    return NextResponse.json(
+      { ok: false, error: 'This fee record is already fully paid.' },
+      { status: 400 },
+    );
+  }
+  if (parsed.data.amount > remaining + 0.01) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Payment amount (₹${parsed.data.amount}) exceeds remaining balance (₹${remaining}).`,
+      },
+      { status: 400 },
+    );
   }
 
   const settings = await db

@@ -2,6 +2,10 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { Layers, Plus } from 'lucide-react';
+import { AlertBanner } from '@/components/ui/alert-banner';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface BatchRow {
   id: string;
@@ -63,70 +67,66 @@ export function AdminBatchesPanel() {
 
   return (
     <div className="space-y-8">
-      <form
-        onSubmit={handleCreate}
-        className="space-y-4 rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] p-6"
-      >
-        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-          Create Batch
-        </h2>
-        {status && (
-          <p className="rounded bg-[var(--status-ok-soft)] px-3 py-2 text-sm text-[var(--status-ok)]">
-            {status}
-          </p>
-        )}
-        {error && (
-          <p className="rounded bg-[var(--brand-crimson-soft)] px-3 py-2 text-sm text-[var(--brand-crimson)]">
-            {error}
-          </p>
-        )}
+      {status && <AlertBanner tone="success">{status}</AlertBanner>}
+      {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+      <form onSubmit={handleCreate} className="surface-card space-y-4 rounded-2xl p-6">
+        <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
+          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+            Create Batch
+          </h2>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="b-code" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-code" className="mb-1.5 block text-xs font-bold uppercase">
               Batch Code
             </label>
             <input
               id="b-code"
+              required
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+              className="input-field font-mono-num"
             />
           </div>
           <div>
-            <label htmlFor="b-name" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-name" className="mb-1.5 block text-xs font-bold uppercase">
               Batch Name
             </label>
             <input
               id="b-name"
+              required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             />
           </div>
           <div>
-            <label htmlFor="b-sched" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-sched" className="mb-1.5 block text-xs font-bold uppercase">
               Timing (Editable)
             </label>
             <input
               id="b-sched"
+              required
               value={schedule}
               onChange={(e) => setSchedule(e.target.value)}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             />
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="b-grade" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-grade" className="mb-1.5 block text-xs font-bold uppercase">
               Grade
             </label>
             <select
               id="b-grade"
               value={grade}
               onChange={(e) => setGrade(Number(e.target.value))}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             >
               {[7, 8, 9, 10, 11, 12].map((g) => (
                 <option key={g} value={g}>
@@ -136,55 +136,60 @@ export function AdminBatchesPanel() {
             </select>
           </div>
           <div>
-            <label htmlFor="b-board" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-board" className="mb-1.5 block text-xs font-bold uppercase">
               Board
             </label>
             <select
               id="b-board"
               value={boardCode}
               onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              className="input-field"
             >
               <option value="MATRIC">Matric</option>
               <option value="CBSE">CBSE</option>
             </select>
           </div>
           <div>
-            <label htmlFor="b-cap" className="mb-1 block text-xs font-medium">
+            <label htmlFor="b-cap" className="mb-1.5 block text-xs font-bold uppercase">
               Capacity
             </label>
             <input
               id="b-cap"
               type="number"
+              min={1}
               value={capacity}
               onChange={(e) => setCapacity(Number(e.target.value))}
-              className="h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 font-mono-num text-sm"
+              className="input-field font-mono-num"
             />
           </div>
         </div>
 
         <button
           type="submit"
-          className="inline-flex h-11 items-center rounded-md bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white dark:text-[#0d131c]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] dark:text-[#080e18]"
         >
           Add Batch
         </button>
       </form>
 
-      <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
+      <section className="surface-card overflow-hidden rounded-2xl">
         <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Active Batches ({batches.length})
           </h2>
         </div>
         {batches.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-[var(--text-muted)]">
-            No batches yet. Create your first batch above (default timing: 6:00 PM – 8:00 PM).
-          </p>
+          <div className="p-6">
+            <EmptyState
+              icon={Layers}
+              title="No batches created yet"
+              description="Create your first batch above (default timing: 6:00 PM – 8:00 PM)."
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
                   <th className="px-5 py-3">Code</th>
                   <th className="px-5 py-3">Name</th>
@@ -195,12 +200,20 @@ export function AdminBatchesPanel() {
               </thead>
               <tbody className="divide-y divide-[var(--border-rule)]">
                 {batches.map((b) => (
-                  <tr key={b.id}>
-                    <td className="px-5 py-3 font-mono-num text-xs font-medium">{b.code}</td>
-                    <td className="px-5 py-3">{b.name}</td>
-                    <td className="px-5 py-3">{b.boards?.code ?? '—'}</td>
-                    <td className="px-5 py-3 font-mono-num text-xs">{b.schedule_summary ?? '—'}</td>
-                    <td className="px-5 py-3 font-mono-num text-xs">{b.capacity}</td>
+                  <tr key={b.id} className="hover:bg-[var(--bg-subtle)]/30">
+                    <td className="px-5 py-3.5 font-mono-num text-xs font-bold">{b.code}</td>
+                    <td className="px-5 py-3.5 font-semibold">{b.name}</td>
+                    <td className="px-5 py-3.5">
+                      <Badge tone="gold" mono>
+                        {b.boards?.code ?? '—'}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
+                      {b.schedule_summary ?? '—'}
+                    </td>
+                    <td className="px-5 py-3.5 font-mono-num text-xs font-semibold">
+                      {b.capacity}
+                    </td>
                   </tr>
                 ))}
               </tbody>
