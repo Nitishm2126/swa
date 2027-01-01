@@ -53,7 +53,7 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/courses"
-                className="btn-press inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)]"
+                className="btn-press inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-6 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
               >
                 Explore Programs
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -438,7 +438,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/contact"
-                  className="btn-press inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)]"
+                  className="btn-press inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-6 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
                 >
                   Contact Academy
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

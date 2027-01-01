@@ -257,7 +257,7 @@ export function EnquiryForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
+          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-5 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-60"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitting ? 'Submitting…' : 'Submit Enquiry'}

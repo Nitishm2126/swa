@@ -62,7 +62,7 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
                   onClick={() => setBoardFilter(b)}
                   className={`btn-press h-9 rounded-md px-3 text-xs font-semibold ${
                     boardFilter === b
-                      ? 'bg-[var(--brand-blue)] text-white'
+                      ? 'bg-[var(--accent-btn)] text-[var(--accent-btn-fg)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -145,7 +145,7 @@ export function CoursesCatalog({ offerings }: CoursesCatalogProps) {
             <button
               type="button"
               onClick={resetAll}
-              className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white"
+              className="btn-press inline-flex h-11 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
             >
               Show All Programs
             </button>

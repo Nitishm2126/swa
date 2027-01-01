@@ -144,12 +144,12 @@
   --text-tertiary: #8a92a0;
   --text-muted: #8a92a0;
 
-  /* Accent & Status — Neutral Silver Accent + Muted Purposeful Status Hues */
-  --accent: #d1d5db;
-  --accent-btn: #e8eaee;
-  --accent-btn-fg: #111317;
-  --accent-btn-hover: #ffffff;
-  --accent-soft: rgba(255, 255, 255, 0.07);
+  /* Accent & Status — Restrained Graphite Surface + Muted Purposeful Status Hues */
+  --accent: #c8d0dc;
+  --accent-btn: #364152;
+  --accent-btn-fg: #f3f5f8;
+  --accent-btn-hover: #424f63;
+  --accent-soft: rgba(255, 255, 255, 0.08);
 
   --status-ok: #4fb286;
   --status-ok-soft: rgba(79, 178, 134, 0.12);
@@ -171,7 +171,7 @@
   --role-buyer-soft: rgba(217, 164, 65, 0.13);
 
   /* Compatibility aliases */
-  --brand-blue: var(--accent-btn);
+  --brand-blue: var(--accent);
   --brand-blue-hover: var(--accent-btn-hover);
   --brand-blue-soft: var(--accent-soft);
   --brand-blue-fg: var(--accent-btn-fg);
@@ -323,7 +323,18 @@ h4 {
   cursor: not-allowed;
 }
 
-.portal-btn:focus-visible {
+.portal-btn/* Native form control theming */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+select option {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -452,6 +463,17 @@ h4 {
 .portal-table tbody td {
   padding: 0.75rem 1rem;
   vertical-align: middle;
+  color: var(--text-primary);
+}
+
+/* Native form control theming */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+select option {
+  background-color: var(--bg-elevated);
   color: var(--text-primary);
 }
 

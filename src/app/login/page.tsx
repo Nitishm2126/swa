@@ -181,7 +181,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
+                className="btn-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {submitting ? 'Signing In…' : 'Sign In'}
@@ -194,7 +194,7 @@ export default function LoginPage() {
                 href={resetWa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-blue)] hover:underline"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent)] hover:underline"
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Forgot password? Request a one-time reset from admin

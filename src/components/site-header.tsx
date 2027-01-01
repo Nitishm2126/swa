@@ -112,7 +112,7 @@ export function SiteHeader() {
             </Link>
             <Link
               href="/contact"
-              className="btn-press hidden h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-semibold whitespace-nowrap text-white hover:bg-[var(--brand-blue-hover)] sm:inline-flex"
+              className="btn-press hidden h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-sm font-semibold whitespace-nowrap text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] sm:inline-flex"
             >
               Enquire Now
             </Link>
@@ -199,7 +199,7 @@ export function SiteHeader() {
                 <Link
                   href="/contact"
                   onClick={() => setMenuOpen(false)}
-                  className="flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] text-sm font-semibold text-white"
+                  className="flex h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] text-sm font-semibold text-[var(--accent-btn-fg)]"
                 >
                   Enquire Now
                 </Link>

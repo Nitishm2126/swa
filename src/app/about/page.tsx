@@ -63,7 +63,7 @@ export default function AboutPage() {
               <div className="pt-3">
                 <Link
                   href="/contact"
-                  className="btn-press inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)]"
+                  className="btn-press inline-flex h-12 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-6 text-sm font-semibold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
                 >
                   Speak with us
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
