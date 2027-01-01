@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Clock, Eye, HelpCircle } from 'lucide-react';
+import { Clock, Eye, HelpCircle, Maximize2, ShieldAlert } from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 
 interface QuizSummary {
@@ -64,9 +65,23 @@ export function StudentQuizzesPanel() {
   const [reviewTitle, setReviewTitle] = useState<string | null>(null);
   const [reviewQuestions, setReviewQuestions] = useState<ReviewQuestion[]>([]);
 
+  const [pendingStartQuiz, setPendingStartQuiz] = useState<QuizSummary | null>(null);
+  const [fullscreenWarning, setFullscreenWarning] = useState<string | null>(null);
+  const [fsExitCount, setFsExitCount] = useState(0);
+
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const exitFullscreenSafe = useCallback(() => {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => {});
+      }
+    } catch {
+      // Ignore browsers that block exitFullscreen.
+    }
+  }, []);
 
   const loadQuizzes = useCallback(async () => {
     const res = await fetch('/api/student/quizzes');
@@ -117,6 +132,9 @@ export function StudentQuizzesPanel() {
         setActiveAttempt(null);
         setQuestions([]);
         setAnswers({});
+        setFullscreenWarning(null);
+        setFsExitCount(0);
+        exitFullscreenSafe();
         await loadQuizzes();
       } catch {
         setError('Network error while submitting quiz.');
@@ -124,8 +142,27 @@ export function StudentQuizzesPanel() {
         setBusy(false);
       }
     },
-    [loadQuizzes],
+    [loadQuizzes, exitFullscreenSafe],
   );
+
+  useEffect(() => {
+    if (!activeAttempt || !activeQuiz || activeAttempt.submitted_at) return;
+    function onFullscreenChange() {
+      if (!document.fullscreenElement) {
+        setFsExitCount((prev) => {
+          const next = prev + 1;
+          setFullscreenWarning(
+            `Full-screen mode exited (warning ${next}). Stay in full-screen until you submit your quiz.`,
+          );
+          return next;
+        });
+      } else {
+        setFullscreenWarning(null);
+      }
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, [activeAttempt, activeQuiz]);
 
   useEffect(() => {
     if (!activeAttempt || !activeQuiz || activeAttempt.submitted_at) return;
@@ -144,6 +181,24 @@ export function StudentQuizzesPanel() {
   }, [activeAttempt, activeQuiz, submitAttempt]);
 
   async function startQuiz(quiz: QuizSummary) {
+    setPendingStartQuiz(null);
+    setFullscreenWarning(null);
+    setFsExitCount(0);
+    // Request fullscreen synchronously inside the user gesture; degrade gracefully if unsupported.
+    try {
+      const el = document.documentElement as HTMLElement & {
+        requestFullscreen?: () => Promise<void>;
+      };
+      if (el.requestFullscreen) {
+        await el.requestFullscreen().catch(() => {
+          setFullscreenWarning(
+            'Your browser declined full-screen mode. You may continue, and the server timer remains active.',
+          );
+        });
+      }
+    } catch {
+      // Mobile browsers without Fullscreen API continue smoothly.
+    }
     setBusy(true);
     setNotice(null);
     setError(null);
@@ -239,6 +294,29 @@ export function StudentQuizzesPanel() {
         </div>
 
         {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+        {fullscreenWarning && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--status-warn)]/40 bg-[var(--status-warn-soft)] px-4 py-3 text-xs text-[var(--status-warn)]"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {fullscreenWarning}
+              {fsExitCount > 0 ? ` (${fsExitCount} exit${fsExitCount === 1 ? '' : 's'})` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void document.documentElement.requestFullscreen?.().catch(() => {});
+              }}
+              className="portal-btn h-8 border border-[var(--status-warn)]/45 bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Re-enter Full Screen
+            </button>
+          </div>
+        )}
 
         {questions.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">
@@ -426,9 +504,10 @@ export function StudentQuizzesPanel() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void startQuiz(qz)}
-                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
+                      onClick={() => setPendingStartQuiz(qz)}
+                      className="btn-press inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-xs font-medium text-[var(--accent-btn-fg)] disabled:opacity-50"
                     >
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                       {attempt ? 'Resume Quiz' : 'Start Quiz'}
                     </button>
                   )}
@@ -438,6 +517,26 @@ export function StudentQuizzesPanel() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingStartQuiz)}
+        title={
+          pendingStartQuiz ? `Start "${pendingStartQuiz.title}" in Full Screen?` : 'Start Quiz?'
+        }
+        description={
+          pendingStartQuiz
+            ? `This ${pendingStartQuiz.duration_minutes}-minute assessment runs in full-screen mode with a server-enforced timer. Exiting full screen records a warning. Full-screen mode helps keep focus but cannot guarantee blocking screenshots or external devices.`
+            : ''
+        }
+        confirmLabel="Enter Full Screen & Start"
+        cancelLabel="Cancel"
+        tone="primary"
+        loading={busy}
+        onCancel={() => setPendingStartQuiz(null)}
+        onConfirm={() => {
+          if (pendingStartQuiz) void startQuiz(pendingStartQuiz);
+        }}
+      />
     </div>
   );
 }

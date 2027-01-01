@@ -2,9 +2,10 @@
 
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyRound, Plus, Search, UserCheck } from 'lucide-react';
+import { KeyRound, Plus, Search, Trash2, UserCheck } from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
@@ -51,6 +52,7 @@ export function AdminStaffPanel() {
   const [assignTarget, setAssignTarget] = useState<StaffRow | null>(null);
   const [assignBatchId, setAssignBatchId] = useState('');
   const [assignSubjectId, setAssignSubjectId] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<StaffRow | null>(null);
   const [modalBusy, setModalBusy] = useState(false);
 
   const filteredStaff = useMemo(() => {
@@ -207,6 +209,30 @@ export function AdminStaffPanel() {
       }
       setStatus(`Assigned batch & subject to ${assignTarget.profiles?.full_name ?? 'faculty'}.`);
       setAssignTarget(null);
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function confirmDeleteStaff() {
+    if (!deleteTarget) return;
+    setModalBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: deleteTarget.profile_id }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not delete staff account.');
+        return;
+      }
+      setStatus(`Permanently deleted staff account @${deleteTarget.profiles?.username ?? ''}.`);
+      setDeleteTarget(null);
+      await loadData();
     } finally {
       setModalBusy(false);
     }
@@ -429,6 +455,15 @@ export function AdminStaffPanel() {
                           Reactivate
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(s)}
+                        aria-label={`Delete staff ${s.profiles?.full_name ?? ''}`}
+                        className="btn-press inline-flex items-center gap-1 rounded-md border border-[var(--status-danger)]/45 px-2.5 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)]"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -534,6 +569,18 @@ export function AdminStaffPanel() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete Staff Account: ${deleteTarget?.profiles?.full_name ?? ''}?`}
+        description={`This will permanently delete the Staff account @${deleteTarget?.profiles?.username ?? ''}. This action cannot be undone. Accounts with linked attendance, sessions, marks, or quiz records cannot be deleted — use Deactivate instead.`}
+        confirmLabel="Delete Permanently"
+        cancelLabel="Cancel"
+        tone="danger"
+        loading={modalBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDeleteStaff()}
+      />
     </div>
   );
 }

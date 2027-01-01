@@ -8,8 +8,11 @@ import { AlertBanner } from '@/components/ui/alert-banner';
 
 interface CheckInResponse {
   ok: boolean;
+  mode?: 'IN' | 'OUT';
   error?: string;
   alreadyCheckedIn?: boolean;
+  alreadyCheckedOut?: boolean;
+  workMinutes?: number;
   redirectTo?: string;
   isLate?: boolean;
   minutesLate?: number;
@@ -18,6 +21,12 @@ interface CheckInResponse {
     is_late: boolean;
     minutes_late: number;
   };
+}
+
+function formatDuration(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
 export function StaffCheckInScanner() {
@@ -41,7 +50,7 @@ export function StaffCheckInScanner() {
         });
         const data = (await res.json()) as CheckInResponse;
         if (!res.ok || !data.ok) {
-          setError(data.error || 'Check-in failed.');
+          setError(data.error || 'QR scan failed.');
           return;
         }
         setResult(data);
@@ -51,9 +60,9 @@ export function StaffCheckInScanner() {
         }
         window.setTimeout(() => {
           router.push(data.redirectTo || '/staff/attendance');
-        }, 1400);
+        }, 1600);
       } catch {
-        setError('Network error while checking in.');
+        setError('Network error while scanning QR.');
       } finally {
         setSubmitting(false);
       }
@@ -96,6 +105,7 @@ export function StaffCheckInScanner() {
     await submitToken(manualToken.trim());
   }
 
+  const isOut = result?.mode === 'OUT';
   const isLate = result?.alreadyCheckedIn
     ? Boolean(result.record?.is_late)
     : Boolean(result?.isLate);
@@ -104,38 +114,41 @@ export function StaffCheckInScanner() {
     : Number(result?.minutesLate ?? 0);
 
   return (
-    <div className="max-w-xl space-y-6">
-      <section className="surface-card rounded-2xl p-6">
+    <div className="max-w-xl space-y-5">
+      <section className="surface-card rounded-[12px] p-5 sm:p-6">
         <p className="text-sm text-[var(--text-secondary)]">
-          Scan the rotating QR displayed on the Admin desk screen once per day. Your check-in is
-          recorded immediately (late arrival flagged if after cutoff) and opens your student batch
-          attendance roster.
+          Scan the Admin desk <strong>IN QR</strong> on arrival to record check-in, and the{' '}
+          <strong>OUT QR</strong> when leaving to calculate working hours.
         </p>
 
         {result && (
           <div
             className={`mt-5 flex items-start gap-3 rounded-xl border p-4 ${
-              isLate
-                ? 'border-[var(--brand-gold)]/45 bg-[var(--brand-gold-soft)]'
+              !isOut && isLate
+                ? 'border-[var(--status-warn)]/45 bg-[var(--status-warn-soft)]'
                 : 'border-[var(--status-ok)]/40 bg-[var(--status-ok-soft)]'
             }`}
           >
             <CheckCircle2
               className={`mt-0.5 h-5 w-5 shrink-0 ${
-                isLate ? 'text-[var(--brand-gold)]' : 'text-[var(--status-ok)]'
+                !isOut && isLate ? 'text-[var(--status-warn)]' : 'text-[var(--status-ok)]'
               }`}
               aria-hidden="true"
             />
             <div className="text-sm">
-              <p className="font-bold text-[var(--text-primary)]">
-                {result.alreadyCheckedIn
-                  ? `Already checked in today${isLate ? ` (LATE +${minutesLate} min)` : ' (ON TIME)'}`
-                  : isLate
-                    ? `Checked in — LATE (+${minutesLate} min)`
-                    : 'Checked in — ON TIME'}
+              <p className="font-semibold text-[var(--text-primary)]">
+                {isOut
+                  ? result.alreadyCheckedOut
+                    ? `Already checked out (${formatDuration(result.workMinutes ?? 0)} worked)`
+                    : `Checked out — total duration: ${formatDuration(result.workMinutes ?? 0)}`
+                  : result.alreadyCheckedIn
+                    ? `Already checked in today${isLate ? ` (LATE +${minutesLate}m)` : ' (ON TIME)'}`
+                    : isLate
+                      ? `Checked in — LATE (+${minutesLate}m)`
+                      : 'Checked in — ON TIME'}
               </p>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                Opening your student attendance roster…
+                {isOut ? 'Returning to Staff Overview…' : 'Opening your student attendance roster…'}
               </p>
             </div>
           </div>
@@ -153,7 +166,7 @@ export function StaffCheckInScanner() {
           <button
             type="button"
             onClick={() => void startCamera()}
-            className="btn-press mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
+            className="btn-press mt-5 inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-5 text-sm font-medium text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
             Open Camera Scanner
@@ -161,27 +174,27 @@ export function StaffCheckInScanner() {
         )}
       </section>
 
-      <form onSubmit={handleManualSubmit} className="surface-card space-y-3 rounded-2xl p-5">
+      <form onSubmit={handleManualSubmit} className="surface-card space-y-3 rounded-[12px] p-5">
         <label
           htmlFor="manual-qr-token"
-          className="block text-xs font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]"
+          className="block text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]"
         >
-          Manual Token (Desktop / Test Fallback)
+          Manual Token (IN or OUT Fallback)
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="manual-qr-token"
             value={manualToken}
             onChange={(e) => setManualToken(e.target.value)}
-            placeholder="Paste rotating token..."
+            placeholder="Paste rotating IN or OUT token..."
             className="input-field flex-1 font-mono-num text-xs"
           />
           <button
             type="submit"
             disabled={submitting}
-            className="btn-press inline-flex h-11 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold hover:bg-[var(--bg-subtle)]"
+            className="portal-btn h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
           >
-            Check In
+            Submit Scan
           </button>
         </div>
       </form>

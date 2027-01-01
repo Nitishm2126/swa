@@ -3,9 +3,18 @@
 import type { FormEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRightLeft, FileSpreadsheet, KeyRound, Search, UserPlus, Users } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  FileSpreadsheet,
+  KeyRound,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Modal } from '@/components/ui/modal';
@@ -64,6 +73,7 @@ export function AdminStudentsPanel() {
   const [resetTempPw, setResetTempPw] = useState('');
   const [transferTarget, setTransferTarget] = useState<StudentRow | null>(null);
   const [transferBatchId, setTransferBatchId] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
   const [modalBusy, setModalBusy] = useState(false);
 
   const filteredStudents = useMemo(() => {
@@ -255,6 +265,32 @@ export function AdminStudentsPanel() {
         `Transferred ${transferTarget.profiles?.full_name ?? 'student'} to new batch (historical enrollment preserved).`,
       );
       setTransferTarget(null);
+      await loadStudents();
+    } finally {
+      setModalBusy(false);
+    }
+  }
+
+  async function confirmDeleteStudent() {
+    if (!deleteTarget) return;
+    setModalBusy(true);
+    setImportMsg(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: deleteTarget.profile_id }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok) {
+        setError(data.error || 'Could not delete student account.');
+        return;
+      }
+      setImportMsg(
+        `Permanently deleted student account @${deleteTarget.profiles?.username ?? ''}.`,
+      );
+      setDeleteTarget(null);
       await loadStudents();
     } finally {
       setModalBusy(false);
@@ -621,6 +657,15 @@ export function AdminStudentsPanel() {
                           Reactivate
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(s)}
+                        aria-label={`Delete student ${s.profiles?.full_name ?? ''}`}
+                        className="btn-press inline-flex items-center gap-1 rounded-md border border-[var(--status-danger)]/45 px-2.5 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)]"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -712,6 +757,18 @@ export function AdminStudentsPanel() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete Student Account: ${deleteTarget?.profiles?.full_name ?? ''}?`}
+        description={`This will permanently delete the Student account @${deleteTarget?.profiles?.username ?? ''} (${deleteTarget?.admission_no ?? ''}). This action cannot be undone. Students with linked attendance, marks, quiz attempts, or fee/receipt history cannot be deleted — use Deactivate instead.`}
+        confirmLabel="Delete Permanently"
+        cancelLabel="Cancel"
+        tone="danger"
+        loading={modalBusy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDeleteStudent()}
+      />
     </div>
   );
 }

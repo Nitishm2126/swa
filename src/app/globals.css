@@ -121,54 +121,55 @@
 .dark {
   color-scheme: dark;
 
-  /* Portal Tonal Elevation — Deep Charcoal / Graphite (Zero AI Bright Blue) */
-  --bg-canvas: #0d0f12;
-  --bg-sidebar: #111317;
-  --bg-topbar: #111317;
-  --bg-surface: #16191f;
-  --bg-elevated: #1d2129;
-  --bg-input: #0d0f12;
-  --bg-hover: #21262f;
-  --bg-subtle: #1d2129;
-  --bg-muted: #262b35;
-  --bg-navy: #0d0f12;
-  --bg-navy-elevated: #16191f;
+  /* Portal Tonal Elevation — Rich Navy-Charcoal Multi-Accent Dark Theme */
+  --bg-canvas: #0b101a;
+  --bg-sidebar: #101724;
+  --bg-topbar: #101724;
+  --bg-surface: #141c2b;
+  --bg-elevated: #1b2538;
+  --bg-input: #0b101a;
+  --bg-hover: #1e293d;
+  --bg-subtle: #1b2538;
+  --bg-muted: #24324a;
+  --bg-navy: #0b101a;
+  --bg-navy-elevated: #141c2b;
 
   /* Borders */
-  --border-rule: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-rule: rgba(203, 213, 225, 0.1);
+  --border-strong: rgba(203, 213, 225, 0.18);
 
-  /* Text — WCAG AA+ verified on #0D0F12, #111317, #16191F, #1D2129 */
-  --text-primary: #eceef2;
-  --text-secondary: #a3aab6;
-  --text-tertiary: #8a92a0;
-  --text-muted: #8a92a0;
+  /* Text — WCAG AA+ verified */
+  --text-primary: #eef2f6;
+  --text-secondary: #a8b4c7;
+  --text-tertiary: #8c9bb0;
+  --text-muted: #8c9bb0;
 
-  /* Accent & Status — Restrained Graphite Surface + Muted Purposeful Status Hues */
-  --accent: #c8d0dc;
-  --accent-btn: #364152;
-  --accent-btn-fg: #f3f5f8;
-  --accent-btn-hover: #424f63;
-  --accent-soft: rgba(255, 255, 255, 0.08);
+  /* Complementary Accents: Primary Royal Blue + Secondary Teal + Purposeful Status Hues */
+  --accent: #38bdf8;
+  --accent-secondary: #2dd4bf;
+  --accent-btn: #2563eb;
+  --accent-btn-fg: #ffffff;
+  --accent-btn-hover: #1d4ed8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
 
-  --status-ok: #4fb286;
-  --status-ok-soft: rgba(79, 178, 134, 0.12);
-  --status-warn: #d9a441;
-  --status-warn-soft: rgba(217, 164, 65, 0.13);
-  --status-danger: #df6b5f;
-  --status-danger-soft: rgba(223, 107, 95, 0.13);
-  --status-info: #8fa3b8;
-  --status-info-soft: rgba(143, 163, 184, 0.13);
+  --status-ok: #34d399;
+  --status-ok-soft: rgba(52, 211, 153, 0.14);
+  --status-warn: #f5b942;
+  --status-warn-soft: rgba(245, 185, 66, 0.14);
+  --status-danger: #f06a6a;
+  --status-danger-soft: rgba(240, 106, 106, 0.14);
+  --status-info: #60a5fa;
+  --status-info-soft: rgba(96, 165, 250, 0.14);
 
   /* Role Badge Tokens */
-  --role-admin: #df6b5f;
-  --role-admin-soft: rgba(223, 107, 95, 0.13);
-  --role-staff: #b4bcc8;
-  --role-staff-soft: rgba(180, 188, 200, 0.12);
-  --role-student: #4fb286;
-  --role-student-soft: rgba(79, 178, 134, 0.12);
-  --role-buyer: #d9a441;
-  --role-buyer-soft: rgba(217, 164, 65, 0.13);
+  --role-admin: #f06a6a;
+  --role-admin-soft: rgba(240, 106, 106, 0.14);
+  --role-staff: #38bdf8;
+  --role-staff-soft: rgba(56, 189, 248, 0.14);
+  --role-student: #34d399;
+  --role-student-soft: rgba(52, 211, 153, 0.14);
+  --role-buyer: #f5b942;
+  --role-buyer-soft: rgba(245, 185, 66, 0.14);
 
   /* Compatibility aliases */
   --brand-blue: var(--accent);
@@ -176,7 +177,7 @@
   --brand-blue-soft: var(--accent-soft);
   --brand-blue-fg: var(--accent-btn-fg);
   --brand-crimson: var(--status-danger);
-  --brand-crimson-hover: #cc5c50;
+  --brand-crimson-hover: #dc5858;
   --brand-crimson-soft: var(--status-danger-soft);
   --brand-gold: var(--status-warn);
   --brand-gold-soft: var(--status-warn-soft);
@@ -186,10 +187,10 @@
   --nav-active-border: var(--border-rule);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-card-hover: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, 0.45);
   --shadow-header: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 16px 36px rgba(0, 0, 0, 0.55);
 }
 
 html {

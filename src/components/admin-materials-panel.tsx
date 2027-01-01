@@ -6,6 +6,7 @@ import { FolderLock, Upload } from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FormField } from '@/components/ui/form-field';
 import { formatINRFromPaise } from '@/lib/constants';
 
 interface MaterialRow {
@@ -191,118 +192,152 @@ export function AdminMaterialsPanel() {
       {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={handleCreateMaterial} className="surface-card space-y-3.5 rounded-2xl p-6">
-          <h2 className="font-display text-lg font-extrabold">Add E-Material</h2>
-          <input
-            required
-            placeholder="Title (e.g. 10th CBSE Maths Formula Sheet)"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (!slug) {
-                setSlug(
-                  e.target.value
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '-')
-                    .replace(/^-|-$/g, ''),
-                );
-              }
-            }}
-            className="input-field"
-          />
-          <input
-            required
-            placeholder="slug-name"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase())}
-            className="input-field font-mono-num text-xs"
-          />
+        <form
+          onSubmit={handleCreateMaterial}
+          className="surface-card space-y-4 rounded-[12px] p-5 sm:p-6"
+        >
+          <h2 className="text-[16px] font-semibold">Add E-Material</h2>
+          <FormField id="mat-title" label="Material Title" required>
+            <input
+              id="mat-title"
+              required
+              placeholder="Title (e.g. 10th CBSE Maths Formula Sheet)"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (!slug) {
+                  setSlug(
+                    e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-|-$/g, ''),
+                  );
+                }
+              }}
+              className="input-field"
+            />
+          </FormField>
+          <FormField id="mat-slug" label="URL Slug" required>
+            <input
+              id="mat-slug"
+              required
+              placeholder="slug-name"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase())}
+              className="input-field font-mono-num text-xs"
+            />
+          </FormField>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <select
-              value={grade}
-              onChange={(e) => setGrade(Number(e.target.value))}
-              className="input-field px-2"
-            >
-              {[7, 8, 9, 10, 11, 12].map((g) => (
-                <option key={g} value={g}>
-                  {g}th
-                </option>
-              ))}
-            </select>
-            <select
-              value={boardCode}
-              onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
-              className="input-field px-2"
-            >
-              <option value="CBSE">CBSE</option>
-              <option value="MATRIC">Matric</option>
-            </select>
-            <input
-              type="number"
-              min={0}
-              value={priceRupees}
-              onChange={(e) => setPriceRupees(Number(e.target.value))}
-              placeholder="₹ Price"
-              className="input-field font-mono-num"
-            />
-            <input
-              type="number"
-              min={1}
-              value={accessDays}
-              onChange={(e) => setAccessDays(Number(e.target.value))}
-              placeholder="Days"
-              className="input-field font-mono-num"
-            />
+            <FormField id="mat-grade" label="Class / Grade">
+              <select
+                id="mat-grade"
+                value={grade}
+                onChange={(e) => setGrade(Number(e.target.value))}
+                className="input-field px-2"
+              >
+                {[7, 8, 9, 10, 11, 12].map((g) => (
+                  <option key={g} value={g}>
+                    {g}th
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField id="mat-board" label="Education Board">
+              <select
+                id="mat-board"
+                value={boardCode}
+                onChange={(e) => setBoardCode(e.target.value as 'MATRIC' | 'CBSE')}
+                className="input-field px-2"
+              >
+                <option value="CBSE">CBSE</option>
+                <option value="MATRIC">Matric</option>
+              </select>
+            </FormField>
+            <FormField id="mat-price" label="Price (₹)">
+              <input
+                id="mat-price"
+                type="number"
+                min={0}
+                value={priceRupees}
+                onChange={(e) => setPriceRupees(Number(e.target.value))}
+                placeholder="149"
+                className="input-field font-mono-num"
+              />
+            </FormField>
+            <FormField id="mat-days" label="Validity (Days)">
+              <input
+                id="mat-days"
+                type="number"
+                min={1}
+                value={accessDays}
+                onChange={(e) => setAccessDays(Number(e.target.value))}
+                placeholder="90"
+                className="input-field font-mono-num"
+              />
+            </FormField>
           </div>
           <button
             type="submit"
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
+            className="btn-press inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-sm font-medium text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
           >
             Publish Material
           </button>
         </form>
 
-        <form onSubmit={handleGrant} className="surface-card space-y-3.5 rounded-2xl p-6">
-          <h2 className="font-display text-lg font-extrabold">Grant Access (WhatsApp Verified)</h2>
-          <input
-            required
-            placeholder="Account username (e.g. arjun.10a)"
-            value={grantUsername}
-            onChange={(e) => setGrantUsername(e.target.value.toLowerCase())}
-            className="input-field font-mono-num"
-          />
-          <select
-            required
-            value={grantMaterialId}
-            onChange={(e) => setGrantMaterialId(e.target.value)}
-            className="input-field"
-          >
-            {materials.length === 0 && <option value="">Add a material first</option>}
-            {materials.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title} ({formatINRFromPaise(m.price_paise)})
-              </option>
-            ))}
-          </select>
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleGrant} className="surface-card space-y-4 rounded-[12px] p-5 sm:p-6">
+          <h2 className="text-[16px] font-semibold">Grant Access (WhatsApp Verified)</h2>
+          <FormField id="grant-user" label="Account Username" required>
             <input
-              type="number"
-              min={1}
-              value={grantDays}
-              onChange={(e) => setGrantDays(Number(e.target.value))}
+              id="grant-user"
+              required
+              placeholder="Account username (e.g. arjun.10a)"
+              value={grantUsername}
+              onChange={(e) => setGrantUsername(e.target.value.toLowerCase())}
               className="input-field font-mono-num"
             />
-            <input
-              value={grantNotes}
-              onChange={(e) => setGrantNotes(e.target.value)}
-              placeholder="Verification note"
+          </FormField>
+          <FormField id="grant-material" label="E-Material" required>
+            <select
+              id="grant-material"
+              required
+              value={grantMaterialId}
+              onChange={(e) => setGrantMaterialId(e.target.value)}
               className="input-field"
-            />
+            >
+              {materials.length === 0 && <option value="">Add a material first</option>}
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.title} ({formatINRFromPaise(m.price_paise)})
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField id="grant-days" label="Access Validity (Days)">
+              <input
+                id="grant-days"
+                type="number"
+                min={1}
+                value={grantDays}
+                onChange={(e) => setGrantDays(Number(e.target.value))}
+                placeholder="90"
+                className="input-field font-mono-num"
+              />
+            </FormField>
+            <FormField id="grant-notes" label="Verification Note">
+              <input
+                id="grant-notes"
+                value={grantNotes}
+                onChange={(e) => setGrantNotes(e.target.value)}
+                placeholder="WhatsApp payment verified"
+                className="input-field"
+              />
+            </FormField>
           </div>
           <button
             type="submit"
             disabled={!grantMaterialId}
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-sm font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
+            className="btn-press inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-btn)] px-4 text-sm font-medium text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-50"
           >
             Grant Time-Limited Access
           </button>

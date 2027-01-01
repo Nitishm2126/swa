@@ -63,8 +63,10 @@ export async function verifyHmacHex(
   return constantTimeEqual(actualHex, expectedHex.toLowerCase());
 }
 
+export type QrScanMode = 'IN' | 'OUT';
+
 /**
- * Creates a short-lived rotating staff check-in QR token (`payload.sig`).
+ * Creates a short-lived rotating staff check-in/out QR token (`payload.sig`).
  * Uses Web Crypto API so it runs natively on Cloudflare Workers.
  */
 export async function issueRotatingQrToken(
@@ -72,20 +74,23 @@ export async function issueRotatingQrToken(
   secret: string,
   ttlSeconds = 30,
   nowMs = Date.now(),
-): Promise<{ token: string; expiresAt: number }> {
+  mode: QrScanMode = 'IN',
+): Promise<{ token: string; expiresAt: number; mode: QrScanMode }> {
   const exp = nowMs + ttlSeconds * 1000;
   const nonce = toBase64Url(crypto.getRandomValues(new Uint8Array(12)));
-  const payloadStr = JSON.stringify({ q: qrId, exp, n: nonce });
+  const payloadStr = JSON.stringify({ q: qrId, m: mode, exp, n: nonce });
   const encodedPayload = toBase64Url(encoder.encode(payloadStr));
   const sig = await signHmacHex(encodedPayload, secret);
-  return { token: `${encodedPayload}.${sig}`, expiresAt: exp };
+  return { token: `${encodedPayload}.${sig}`, expiresAt: exp, mode };
 }
 
 export async function verifyRotatingQrToken(
   token: string,
   secret: string,
   nowMs = Date.now(),
-): Promise<{ ok: true; qrId: string; expiresAt: number } | { ok: false; reason: string }> {
+): Promise<
+  { ok: true; qrId: string; mode: QrScanMode; expiresAt: number } | { ok: false; reason: string }
+> {
   const parts = token.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
     return { ok: false, reason: 'Malformed QR token.' };
@@ -98,6 +103,7 @@ export async function verifyRotatingQrToken(
   try {
     const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(encodedPayload))) as {
       q?: unknown;
+      m?: unknown;
       exp?: unknown;
     };
     if (typeof decoded.q !== 'string' || typeof decoded.exp !== 'number') {
@@ -106,7 +112,8 @@ export async function verifyRotatingQrToken(
     if (nowMs > decoded.exp) {
       return { ok: false, reason: 'QR code expired. Scan the latest code on the Admin screen.' };
     }
-    return { ok: true, qrId: decoded.q, expiresAt: decoded.exp };
+    const mode: QrScanMode = decoded.m === 'OUT' ? 'OUT' : 'IN';
+    return { ok: true, qrId: decoded.q, mode, expiresAt: decoded.exp };
   } catch {
     return { ok: false, reason: 'Unreadable QR payload.' };
   }

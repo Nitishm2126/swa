@@ -152,3 +152,202 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({ ok: true });
 }
+
+const deleteUserSchema = z.object({
+  profile_id: z.string().min(1),
+});
+
+/**
+ * Safely deletes a STAFF or STUDENT account when no immutable academic/financial
+ * history is attached. Refuses deletion of ADMIN accounts, self, or accounts
+ * with linked historical records (advising Deactivate to preserve audit/FY data).
+ */
+export async function DELETE(request: Request) {
+  const guard = await requireApiRole(['ADMIN']);
+  if (!guard.ok) return guard.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid JSON.' }, { status: 400 });
+  }
+
+  const parsed = deleteUserSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ ok: false, error: 'Missing profile_id.' }, { status: 400 });
+  }
+
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database not configured.' }, { status: 503 });
+  }
+
+  const target = await db
+    .prepare('SELECT id, username, full_name, role FROM profiles WHERE id = ?')
+    .bind(parsed.data.profile_id)
+    .first<{ id: string; username: string; full_name: string; role: string }>();
+
+  if (!target) {
+    return NextResponse.json({ ok: false, error: 'Account not found.' }, { status: 404 });
+  }
+  if (target.id === guard.session.userId) {
+    return NextResponse.json(
+      { ok: false, error: 'You cannot delete your own active admin account.' },
+      { status: 400 },
+    );
+  }
+  if (target.role !== 'STAFF' && target.role !== 'STUDENT') {
+    return NextResponse.json(
+      { ok: false, error: 'Permanent delete is supported only for STAFF and STUDENT accounts.' },
+      { status: 400 },
+    );
+  }
+
+  // Check linked historical/immutable records before deleting
+  const checks =
+    target.role === 'STUDENT'
+      ? [
+          {
+            label: 'attendance records',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM attendance_records WHERE student_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'marks records',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM student_marks WHERE student_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'quiz attempts',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM quiz_attempts WHERE student_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'fee records / receipts',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM fee_records WHERE student_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'payment orders',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM payment_orders WHERE profile_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+        ]
+      : [
+          {
+            label: 'staff attendance records',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM staff_attendance_records WHERE staff_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'scheduled sessions',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM sessions WHERE staff_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'attendance logs recorded',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM attendance_records WHERE recorded_by = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'marks entered',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM student_marks WHERE entered_by = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'progress logs',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM progress_updates WHERE staff_id = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'created quizzes',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM quizzes WHERE created_by = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+          {
+            label: 'published announcements',
+            row: await db
+              .prepare('SELECT COUNT(*) AS cnt FROM announcements WHERE published_by = ?')
+              .bind(target.id)
+              .first<{ cnt: number }>(),
+          },
+        ];
+
+  const blockers = checks.filter((c) => Number(c.row?.cnt ?? 0) > 0).map((c) => c.label);
+  if (blockers.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Cannot permanently delete @${target.username} because linked historical data exists (${blockers.join(', ')}). Use Deactivate instead to preserve records.`,
+      },
+      { status: 409 },
+    );
+  }
+
+  const statements =
+    target.role === 'STUDENT'
+      ? [
+          db.prepare('DELETE FROM auth_sessions WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM announcement_reads WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM consent_records WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM material_views WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM material_entitlements WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM batch_enrollments WHERE student_id = ?').bind(target.id),
+          db.prepare('DELETE FROM students WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM profiles WHERE id = ?').bind(target.id),
+        ]
+      : [
+          db.prepare('DELETE FROM auth_sessions WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM announcement_reads WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM material_views WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM material_entitlements WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM staff_assignments WHERE staff_id = ?').bind(target.id),
+          db.prepare('DELETE FROM staff WHERE profile_id = ?').bind(target.id),
+          db.prepare('DELETE FROM profiles WHERE id = ?').bind(target.id),
+        ];
+
+  try {
+    await db.batch(statements);
+  } catch {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Could not delete @${target.username} due to linked records. Use Deactivate instead.`,
+      },
+      { status: 409 },
+    );
+  }
+
+  await recordAuditLog({
+    actorId: guard.session.userId,
+    action: `DELETE_${target.role}`,
+    entityType: 'profiles',
+    entityId: target.id,
+    oldValues: { username: target.username, full_name: target.full_name, role: target.role },
+  });
+
+  return NextResponse.json({ ok: true, deleted: target.username });
+}

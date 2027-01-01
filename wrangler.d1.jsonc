@@ -1,0 +1,17 @@
+// Minimal Wrangler D1 configuration for running `wrangler d1 migrations list|apply`
+// and read-only D1 inspection against the existing production database.
+// Primary Worker configuration and `@vinext/cloudflare` deployment stay in `cloudflare.config.ts`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "skill-wings-academy",
+  "account_id": "c7b2091afa74bb770370d711a7463d69",
+  "compatibility_date": "2026-12-28",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "skill-wings-db",
+      "database_id": "76f02e2f-9ff8-4f96-828a-04c36c44effb",
+      "migrations_dir": "migrations",
+    },
+  ],
+}
