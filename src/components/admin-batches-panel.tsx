@@ -72,7 +72,7 @@ export function AdminBatchesPanel() {
 
       <form onSubmit={handleCreate} className="surface-card space-y-4 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <Plus className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Create Batch
           </h2>
@@ -166,7 +166,7 @@ export function AdminBatchesPanel() {
 
         <button
           type="submit"
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)]"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
         >
           Add Batch
         </button>

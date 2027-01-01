@@ -174,7 +174,7 @@ export function StaffVerifyPanel() {
                       {item.examinations?.exam_date ?? ''}
                     </span>
                   </p>
-                  <p className="font-mono-num text-sm font-semibold text-[var(--brand-blue)]">
+                  <p className="font-mono-num text-sm font-semibold text-[var(--accent)]">
                     Score: {item.obtained_marks ?? '—'} / {item.max_marks}
                     {item.proof_storage_key && (
                       <a
@@ -254,7 +254,7 @@ export function StaffVerifyPanel() {
                       {req.obtained_marks ?? '—'} / {req.max_marks}
                     </span>{' '}
                     &rarr; Requested:{' '}
-                    <span className="font-mono-num font-semibold text-[var(--brand-blue)]">
+                    <span className="font-mono-num font-semibold text-[var(--accent)]">
                       {req.requested_marks} / {req.max_marks}
                     </span>
                   </p>

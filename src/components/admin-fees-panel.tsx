@@ -245,10 +245,7 @@ export function AdminFeesPanel() {
 
       <form onSubmit={handleCreateFee} className="surface-card space-y-5 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus
-            className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
-            aria-hidden="true"
-          />
+          <Plus className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Create Fee Plan
           </h2>
@@ -331,7 +328,7 @@ export function AdminFeesPanel() {
         <button
           type="submit"
           disabled={!studentId}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-50"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-50"
         >
           Add Fee Record
         </button>
@@ -382,7 +379,7 @@ export function AdminFeesPanel() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
             >
               Save Payment &amp; Issue Receipt
             </button>
@@ -453,7 +450,7 @@ export function AdminFeesPanel() {
                             setActiveFee(f);
                             setPayAmount(bal);
                           }}
-                          className="btn-press rounded-lg bg-[var(--brand-blue)] px-3.5 py-2 text-xs font-bold text-white"
+                          className="btn-press rounded-lg bg-[var(--accent-btn)] px-3.5 py-2 text-xs font-bold text-[var(--accent-btn-fg)]"
                         >
                           Record Payment
                         </button>

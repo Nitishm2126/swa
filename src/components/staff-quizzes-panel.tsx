@@ -312,7 +312,7 @@ export function StaffQuizzesPanel() {
         <button
           type="submit"
           disabled={!batchId || !subjectId}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
         >
           Create Quiz
         </button>
@@ -363,7 +363,7 @@ export function StaffQuizzesPanel() {
                         setResultsQuiz(qz);
                         void loadResults(qz.id);
                       }}
-                      className="rounded border border-[var(--brand-blue)]/40 px-3 py-1 text-xs font-medium text-[var(--brand-blue)] hover:bg-[var(--brand-blue-soft)]"
+                      className="rounded border border-[var(--brand-blue)]/40 px-3 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--brand-blue-soft)]"
                     >
                       Results
                     </button>
@@ -451,7 +451,7 @@ export function StaffQuizzesPanel() {
 
             <button
               type="submit"
-              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
             >
               Add Question
             </button>

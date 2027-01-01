@@ -11,7 +11,7 @@ const STYLES = {
   success: 'border-[var(--status-ok)]/35 bg-[var(--status-ok-soft)] text-[var(--status-ok)]',
   error:
     'border-[var(--brand-crimson)]/35 bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]',
-  info: 'border-[var(--brand-blue)]/35 bg-[var(--brand-blue-soft)] text-[var(--brand-blue)]',
+  info: 'border-[var(--brand-blue)]/35 bg-[var(--brand-blue-soft)] text-[var(--accent)]',
 } as const;
 
 export function AlertBanner({ tone, children, className = '' }: AlertBannerProps) {

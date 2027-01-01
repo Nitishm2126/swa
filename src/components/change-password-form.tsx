@@ -136,7 +136,7 @@ export function ChangePasswordForm({ username }: { username: string }) {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-press mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
+              className="btn-press mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-btn)] px-4 text-sm font-bold text-[var(--accent-btn-fg)] shadow-sm hover:bg-[var(--accent-btn-hover)] disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {submitting ? 'Updating Password…' : 'Save Password & Continue'}

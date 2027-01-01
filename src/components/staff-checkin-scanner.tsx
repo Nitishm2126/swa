@@ -153,7 +153,7 @@ export function StaffCheckInScanner() {
           <button
             type="button"
             onClick={() => void startCamera()}
-            className="btn-press mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)]"
+            className="btn-press mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
             Open Camera Scanner

@@ -124,7 +124,7 @@ export default async function StaffStudentsPage() {
                       <div className="flex flex-col gap-1">
                         <a
                           href={`tel:${st.parent_phone.replace(/\s+/g, '')}`}
-                          className="inline-flex items-center gap-1 font-semibold text-[var(--brand-blue)] hover:underline"
+                          className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline"
                         >
                           <Phone className="h-3 w-3" aria-hidden="true" />
                           Parent: {st.parent_phone}

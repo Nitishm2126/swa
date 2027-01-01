@@ -241,7 +241,7 @@ export default async function StudentResultsPage() {
                       <td className="px-5 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
                         {r.batch_avg !== null ? `${r.batch_avg} / ${r.max_marks}` : '—'}
                       </td>
-                      <td className="px-5 py-3.5 font-mono-num text-xs font-bold text-[var(--brand-blue)] dark:text-[#93c5fd]">
+                      <td className="px-5 py-3.5 font-mono-num text-xs font-bold text-[var(--accent)]">
                         {!r.is_absent && r.anon_rank && r.peer_count
                           ? `#${r.anon_rank} of ${r.peer_count}`
                           : '—'}

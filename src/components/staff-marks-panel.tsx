@@ -321,7 +321,7 @@ export function StaffMarksPanel() {
         <button
           type="submit"
           disabled={!batchId || !subjectId}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
         >
           Create Test &amp; Enter Marks
         </button>
@@ -399,7 +399,7 @@ export function StaffMarksPanel() {
               type="button"
               disabled={savingMarks || entries.length === 0}
               onClick={() => void handleSaveMarks()}
-              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
+              className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
             >
               {savingMarks ? 'Saving…' : 'Save Marks Grid'}
             </button>

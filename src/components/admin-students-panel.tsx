@@ -271,10 +271,7 @@ export function AdminStudentsPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-rule)] px-6 py-4">
           <div className="flex items-center gap-2.5">
             {onboardTab === 'single' ? (
-              <UserPlus
-                className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
-                aria-hidden="true"
-              />
+              <UserPlus className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             ) : (
               <FileSpreadsheet className="h-4 w-4 text-[var(--brand-crimson)]" aria-hidden="true" />
             )}
@@ -445,7 +442,7 @@ export function AdminStudentsPanel() {
               <button
                 type="submit"
                 disabled={creatingSingle}
-                className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
+                className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-60"
               >
                 {creatingSingle ? 'Creating…' : 'Create Student Account'}
               </button>
@@ -571,7 +568,7 @@ export function AdminStudentsPanel() {
                     <td className="px-5 py-3.5">
                       <Link
                         href={`/admin/students/${s.profile_id}`}
-                        className="font-bold text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
+                        className="font-bold text-[var(--accent)] hover:underline"
                       >
                         {s.profiles?.full_name}
                       </Link>
@@ -665,7 +662,7 @@ export function AdminStudentsPanel() {
             <button
               type="submit"
               disabled={modalBusy}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+              className="btn-press h-10 rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
             >
               {modalBusy ? 'Saving…' : 'Set Temp Password'}
             </button>
@@ -708,7 +705,7 @@ export function AdminStudentsPanel() {
             <button
               type="submit"
               disabled={modalBusy || !transferBatchId}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
+              className="btn-press h-10 rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
             >
               {modalBusy ? 'Transferring…' : 'Confirm Transfer'}
             </button>

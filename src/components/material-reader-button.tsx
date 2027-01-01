@@ -26,7 +26,7 @@ export function MaterialReaderButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--brand-blue)] px-3.5 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
+        className="btn-press inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--accent-btn)] px-3.5 text-xs font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
       >
         <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
         Open Reader

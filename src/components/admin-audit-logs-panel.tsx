@@ -84,7 +84,7 @@ export function AdminAuditLogsPanel() {
         />
         <button
           type="submit"
-          className="btn-press inline-flex h-10 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+          className="btn-press inline-flex h-10 items-center justify-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
         >
           Apply Filters
         </button>

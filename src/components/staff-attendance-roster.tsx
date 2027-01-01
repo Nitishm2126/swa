@@ -125,7 +125,7 @@ export function StaffAttendanceRoster() {
           type="button"
           disabled={saving || roster.length === 0}
           onClick={() => void saveRoster()}
-          className="btn-press inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-50"
+          className="btn-press inline-flex h-11 items-center gap-2 rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-50"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {saving ? 'Saving…' : 'Save Attendance'}
@@ -172,7 +172,7 @@ export function StaffAttendanceRoster() {
                             : opt === 'LATE'
                               ? 'border-[var(--brand-gold)] bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]'
                               : opt === 'EXCUSED'
-                                ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] text-[var(--brand-blue)]'
+                                ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] text-[var(--accent)]'
                                 : 'border-[var(--status-ok)] bg-[var(--status-ok-soft)] text-[var(--status-ok)]'
                           : 'border-[var(--border-rule)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
                       }`}

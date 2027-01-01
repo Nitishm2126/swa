@@ -141,7 +141,7 @@ export default async function StaffDashboardPage() {
               </div>
               <Link
                 href="/staff/check-in"
-                className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-white hover:bg-[var(--accent-btn-hover)]"
+                className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
               >
                 Scan Desk QR
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

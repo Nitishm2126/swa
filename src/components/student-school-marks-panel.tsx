@@ -26,7 +26,7 @@ const STATUS_STYLE: Record<string, string> = {
   APPROVED: 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]',
   PENDING: 'bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]',
   REJECTED: 'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]',
-  CORRECTION_REQUESTED: 'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)]',
+  CORRECTION_REQUESTED: 'bg-[var(--brand-blue-soft)] text-[var(--accent)]',
 };
 
 export function StudentSchoolMarksPanel() {
@@ -225,7 +225,7 @@ export function StudentSchoolMarksPanel() {
           <button
             type="submit"
             disabled={saving || !subjectId}
-            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white disabled:opacity-50"
+            className="btn-press inline-flex h-11 items-center justify-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
           >
             {saving ? 'Submitting…' : 'Submit for Verification'}
           </button>
@@ -280,7 +280,7 @@ export function StudentSchoolMarksPanel() {
                         href={`/api/student/school-marks/${m.id}/proof`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded border border-[var(--brand-blue)]/40 px-2.5 py-1 text-xs font-medium text-[var(--brand-blue)] hover:bg-[var(--brand-blue-soft)]"
+                        className="rounded border border-[var(--brand-blue)]/40 px-2.5 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--brand-blue-soft)]"
                       >
                         View Proof
                       </a>
@@ -367,7 +367,7 @@ export function StudentSchoolMarksPanel() {
           <button
             type="submit"
             disabled={submittingCorrection}
-            className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
+            className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
           >
             {submittingCorrection ? 'Sending…' : 'Send Correction Request'}
           </button>

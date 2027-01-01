@@ -31,61 +31,62 @@
   --swa-border: #e4e7ec;
   --swa-border-strong: #d0d5dd;
 
-  /* Portal Tonal Elevation — Light Mode */
-  --bg-canvas: #f6f7f9;
+  /* Portal Tonal Elevation — Light Mode (Neutral Graphite) */
+  --bg-canvas: #f5f6f8;
   --bg-sidebar: #ffffff;
   --bg-topbar: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f9fafb;
+  --bg-elevated: #f8f9fb;
   --bg-input: #ffffff;
-  --bg-hover: #f2f4f7;
-  --bg-subtle: #f2f4f7;
-  --bg-muted: #eaecf0;
+  --bg-hover: #f1f3f5;
+  --bg-subtle: #f1f3f5;
+  --bg-muted: #e6e8ed;
   --bg-navy: var(--swa-navy);
   --bg-navy-elevated: var(--swa-navy-soft);
 
   /* Borders */
-  --border-rule: #e4e7ec;
-  --border-strong: #d0d5dd;
+  --border-rule: #e4e6eb;
+  --border-strong: #cfd4dc;
 
   /* Text — WCAG AA+ verified */
-  --text-primary: #101828;
-  --text-secondary: #475467;
-  --text-tertiary: #5d6a7c;
-  --text-muted: #5d6a7c;
+  --text-primary: #14171d;
+  --text-secondary: #4b5563;
+  --text-tertiary: #606977;
+  --text-muted: #606977;
 
-  /* Accent & Status — Light Mode */
-  --accent: #3657d6;
-  --accent-btn: #3657d6;
-  --accent-btn-hover: #2b47b8;
-  --accent-soft: rgba(54, 87, 214, 0.12);
+  /* Accent & Status — Restrained Monochrome Graphite + Muted Semantic Hues */
+  --accent: #181b22;
+  --accent-btn: #181b22;
+  --accent-btn-fg: #ffffff;
+  --accent-btn-hover: #2a2f3a;
+  --accent-soft: rgba(24, 27, 34, 0.07);
 
-  --status-ok: #137a4b;
-  --status-ok-soft: rgba(19, 122, 75, 0.12);
-  --status-warn: #945d05;
-  --status-warn-soft: rgba(217, 138, 14, 0.14);
-  --status-danger: #c0392b;
-  --status-danger-soft: rgba(192, 57, 43, 0.12);
-  --status-info: #1a6da8;
-  --status-info-soft: rgba(26, 109, 168, 0.12);
+  --status-ok: #166b45;
+  --status-ok-soft: rgba(22, 107, 69, 0.1);
+  --status-warn: #8f5a08;
+  --status-warn-soft: rgba(143, 90, 8, 0.1);
+  --status-danger: #b33a2e;
+  --status-danger-soft: rgba(179, 58, 46, 0.1);
+  --status-info: #475569;
+  --status-info-soft: rgba(71, 85, 105, 0.1);
 
   /* Role Badge Tokens */
-  --role-admin: #c0392b;
-  --role-admin-soft: rgba(192, 57, 43, 0.12);
-  --role-staff: #3657d6;
-  --role-staff-soft: rgba(54, 87, 214, 0.12);
-  --role-student: #137a4b;
-  --role-student-soft: rgba(19, 122, 75, 0.12);
-  --role-buyer: #945d05;
-  --role-buyer-soft: rgba(217, 138, 14, 0.14);
+  --role-admin: #b33a2e;
+  --role-admin-soft: rgba(179, 58, 46, 0.1);
+  --role-staff: #374151;
+  --role-staff-soft: rgba(55, 65, 81, 0.1);
+  --role-student: #166b45;
+  --role-student-soft: rgba(22, 107, 69, 0.1);
+  --role-buyer: #8f5a08;
+  --role-buyer-soft: rgba(143, 90, 8, 0.1);
 
   /* Compatibility aliases for existing portal & public components */
-  --brand-blue: var(--accent);
+  --brand-blue: var(--accent-btn);
   --brand-blue-hover: var(--accent-btn-hover);
   --brand-blue-soft: var(--accent-soft);
-  --brand-blue-fg: #ffffff;
+  --brand-blue-fg: var(--accent-btn-fg);
   --brand-crimson: var(--status-danger);
-  --brand-crimson-hover: #a63024;
+  --brand-crimson-hover: #962f25;
   --brand-crimson-soft: var(--status-danger-soft);
   --brand-gold: var(--status-warn);
   --brand-gold-soft: var(--status-warn-soft);
@@ -96,10 +97,10 @@
 
   /* Restrained Elevation */
   --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, 0.06);
-  --shadow-header: 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-modal: 0 12px 32px rgba(16, 24, 40, 0.16);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03);
+  --shadow-card-hover: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-header: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-modal: 0 12px 32px rgba(16, 24, 40, 0.14);
 
   /* Typography — Inter / Plus Jakarta Sans + Source Serif 4 (public display) */
   --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
@@ -120,61 +121,62 @@
 .dark {
   color-scheme: dark;
 
-  /* Portal Tonal Elevation — Dark Mode (Linear / Stripe / Vercel inspired) */
-  --bg-canvas: #0f1217;
-  --bg-sidebar: #12161c;
-  --bg-topbar: #12161c;
-  --bg-surface: #161b22;
-  --bg-elevated: #1c222b;
-  --bg-input: #0f1217;
-  --bg-hover: #1e242e;
-  --bg-subtle: #1c222b;
-  --bg-muted: #242b36;
-  --bg-navy: #0f1217;
-  --bg-navy-elevated: #161b22;
+  /* Portal Tonal Elevation — Deep Charcoal / Graphite (Zero AI Bright Blue) */
+  --bg-canvas: #0d0f12;
+  --bg-sidebar: #111317;
+  --bg-topbar: #111317;
+  --bg-surface: #16191f;
+  --bg-elevated: #1d2129;
+  --bg-input: #0d0f12;
+  --bg-hover: #21262f;
+  --bg-subtle: #1d2129;
+  --bg-muted: #262b35;
+  --bg-navy: #0d0f12;
+  --bg-navy-elevated: #16191f;
 
   /* Borders */
   --border-rule: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
 
-  /* Text — WCAG AA+ verified on #0F1217, #12161C, #161B22, #1C222B */
-  --text-primary: #e6eaf0;
-  --text-secondary: #a1abba;
-  --text-tertiary: #8793a6;
-  --text-muted: #8793a6;
+  /* Text — WCAG AA+ verified on #0D0F12, #111317, #16191F, #1D2129 */
+  --text-primary: #eceef2;
+  --text-secondary: #a3aab6;
+  --text-tertiary: #8a92a0;
+  --text-muted: #8a92a0;
 
-  /* Accent & Status — Desaturated Dark Tokens */
-  --accent: #6c8cff;
-  --accent-btn: #4361d6;
-  --accent-btn-hover: #3954c2;
-  --accent-soft: rgba(108, 140, 255, 0.14);
+  /* Accent & Status — Neutral Silver Accent + Muted Purposeful Status Hues */
+  --accent: #d1d5db;
+  --accent-btn: #e8eaee;
+  --accent-btn-fg: #111317;
+  --accent-btn-hover: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.07);
 
-  --status-ok: #3fb984;
-  --status-ok-soft: rgba(63, 185, 132, 0.14);
-  --status-warn: #e0a43a;
-  --status-warn-soft: rgba(224, 164, 58, 0.14);
-  --status-danger: #e5604f;
-  --status-danger-soft: rgba(229, 96, 79, 0.14);
-  --status-info: #5aa9e6;
-  --status-info-soft: rgba(90, 169, 230, 0.14);
+  --status-ok: #4fb286;
+  --status-ok-soft: rgba(79, 178, 134, 0.12);
+  --status-warn: #d9a441;
+  --status-warn-soft: rgba(217, 164, 65, 0.13);
+  --status-danger: #df6b5f;
+  --status-danger-soft: rgba(223, 107, 95, 0.13);
+  --status-info: #8fa3b8;
+  --status-info-soft: rgba(143, 163, 184, 0.13);
 
   /* Role Badge Tokens */
-  --role-admin: #e5604f;
-  --role-admin-soft: rgba(229, 96, 79, 0.14);
-  --role-staff: #6c8cff;
-  --role-staff-soft: rgba(108, 140, 255, 0.14);
-  --role-student: #3fb984;
-  --role-student-soft: rgba(63, 185, 132, 0.14);
-  --role-buyer: #e0a43a;
-  --role-buyer-soft: rgba(224, 164, 58, 0.14);
+  --role-admin: #df6b5f;
+  --role-admin-soft: rgba(223, 107, 95, 0.13);
+  --role-staff: #b4bcc8;
+  --role-staff-soft: rgba(180, 188, 200, 0.12);
+  --role-student: #4fb286;
+  --role-student-soft: rgba(79, 178, 134, 0.12);
+  --role-buyer: #d9a441;
+  --role-buyer-soft: rgba(217, 164, 65, 0.13);
 
   /* Compatibility aliases */
-  --brand-blue: var(--accent);
+  --brand-blue: var(--accent-btn);
   --brand-blue-hover: var(--accent-btn-hover);
   --brand-blue-soft: var(--accent-soft);
-  --brand-blue-fg: #ffffff;
+  --brand-blue-fg: var(--accent-btn-fg);
   --brand-crimson: var(--status-danger);
-  --brand-crimson-hover: #cf5242;
+  --brand-crimson-hover: #cc5c50;
   --brand-crimson-soft: var(--status-danger-soft);
   --brand-gold: var(--status-warn);
   --brand-gold-soft: var(--status-warn-soft);

@@ -148,7 +148,7 @@ export default async function BuyerLibraryPage() {
               action={
                 <Link
                   href="/materials"
-                  className="portal-btn h-10 bg-[var(--accent-btn)] px-4 text-white hover:bg-[var(--accent-btn-hover)]"
+                  className="portal-btn h-10 bg-[var(--accent-btn)] px-4 text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
                 >
                   Browse E-Material Store
                 </Link>

@@ -9,7 +9,7 @@ export type ButtonSize = 'compact' | 'default' | 'touch';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--accent-btn)] text-white border border-transparent hover:bg-[var(--accent-btn-hover)]',
+    'bg-[var(--accent-btn)] text-[var(--accent-btn-fg)] border border-transparent hover:bg-[var(--accent-btn-hover)]',
   secondary:
     'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)]',
   ghost:

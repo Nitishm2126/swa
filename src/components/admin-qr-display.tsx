@@ -118,13 +118,13 @@ export function AdminQrDisplay() {
 
         <div className="mt-5 flex items-center justify-between border-t border-[var(--border-rule)] pt-4 text-xs text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5 font-mono-num">
-            <Clock className="h-3.5 w-3.5 text-[var(--brand-blue)]" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
             Late after {cutoff} IST
           </span>
           <button
             type="button"
             onClick={() => void refreshToken()}
-            className="btn-press inline-flex items-center gap-1.5 rounded-md border border-[var(--border-rule)] px-2.5 py-1 font-mono-num font-semibold text-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
+            className="btn-press inline-flex items-center gap-1.5 rounded-md border border-[var(--border-rule)] px-2.5 py-1 font-mono-num font-semibold text-[var(--accent)] hover:bg-[var(--bg-subtle)]"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             {secondsLeft}s

@@ -101,7 +101,7 @@ export function AdminEnquiriesPanel() {
               onClick={() => setStatusFilter(tab)}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 statusFilter === tab
-                  ? 'bg-[var(--brand-blue)] text-white'
+                  ? 'bg-[var(--accent-btn)] text-[var(--accent-btn-fg)]'
                   : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -145,7 +145,7 @@ export function AdminEnquiriesPanel() {
                     </Badge>
                     <a
                       href={`tel:${e.phone.replace(/\s+/g, '')}`}
-                      className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-[var(--brand-blue)] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-[var(--accent)] hover:underline"
                     >
                       <Phone className="h-3 w-3" aria-hidden="true" />
                       {e.phone}

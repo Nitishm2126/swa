@@ -16,7 +16,7 @@ const BADGE_STYLE: Record<string, string> = {
   PRESENT: 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]',
   LATE: 'bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]',
   ABSENT: 'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)]',
-  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] dark:text-[#93c5fd]',
+  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--accent)]',
 };
 
 const CELL_STYLE: Record<string, string> = {
@@ -24,7 +24,7 @@ const CELL_STYLE: Record<string, string> = {
   LATE: 'bg-[var(--brand-gold-soft)] text-[var(--brand-gold)] border-[var(--brand-gold)]/30',
   ABSENT:
     'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)] border-[var(--brand-crimson)]/30',
-  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] border-[var(--brand-blue)]/30',
+  EXCUSED: 'bg-[var(--brand-blue-soft)] text-[var(--accent)] border-[var(--brand-blue)]/30',
 };
 
 function istDateKey(iso: string): string {
@@ -156,7 +156,7 @@ export default async function StudentAttendancePage() {
                 <span className="rounded bg-[var(--brand-crimson-soft)] px-2 py-0.5 text-[var(--brand-crimson)]">
                   A
                 </span>
-                <span className="rounded bg-[var(--brand-blue-soft)] px-2 py-0.5 text-[var(--brand-blue)]">
+                <span className="rounded bg-[var(--brand-blue-soft)] px-2 py-0.5 text-[var(--accent)]">
                   E
                 </span>
               </div>

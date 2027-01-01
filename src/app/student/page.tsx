@@ -364,7 +364,7 @@ export default async function StudentDashboardPage() {
                     </div>
                     <Link
                       href="/student/quizzes"
-                      className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-white hover:bg-[var(--accent-btn-hover)]"
+                      className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
                     >
                       Attempt
                     </Link>

@@ -219,10 +219,7 @@ export function AdminStaffPanel() {
 
       <form onSubmit={handleSubmit} className="surface-card space-y-5 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus
-            className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
-            aria-hidden="true"
-          />
+          <Plus className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
             Add Faculty Member
           </h2>
@@ -318,7 +315,7 @@ export function AdminStaffPanel() {
         <button
           type="submit"
           disabled={submitting}
-          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
+          className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-5 text-sm font-bold text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)] disabled:opacity-60"
         >
           {submitting ? 'Creating…' : 'Create Staff Account'}
         </button>
@@ -473,7 +470,7 @@ export function AdminStaffPanel() {
             <button
               type="submit"
               disabled={modalBusy}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+              className="btn-press h-10 rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
             >
               {modalBusy ? 'Saving…' : 'Set Temp Password'}
             </button>
@@ -530,7 +527,7 @@ export function AdminStaffPanel() {
             <button
               type="submit"
               disabled={modalBusy || !assignBatchId || !assignSubjectId}
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
+              className="btn-press h-10 rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
             >
               {modalBusy ? 'Assigning…' : 'Confirm Assignment'}
             </button>

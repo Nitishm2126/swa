@@ -159,7 +159,7 @@ export function AdminSessionsPanel() {
 
       <form onSubmit={handleCreate} className="surface-card space-y-4 rounded-2xl p-6">
         <div className="flex items-center gap-2 border-b border-[var(--border-rule)] pb-3">
-          <Plus className="h-4 w-4 text-[var(--brand-blue)]" aria-hidden="true" />
+          <Plus className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="font-display text-lg font-extrabold">Schedule Class Session</h2>
         </div>
 
@@ -372,7 +372,7 @@ export function AdminSessionsPanel() {
             </button>
             <button
               type="submit"
-              className="btn-press h-10 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white"
+              className="btn-press h-10 rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)]"
             >
               Confirm {statusModal?.status}
             </button>

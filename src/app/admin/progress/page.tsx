@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import { BookOpen } from 'lucide-react';
 import { ADMIN_NAV } from '@/components/admin-nav';
 import { PortalShell } from '@/components/portal-shell';
+import { Card, CardHeader } from '@/components/ui/card';
+import { MetricBar, TableShell } from '@/components/ui/data-viz';
+import { EmptyState } from '@/components/ui/empty-state';
 import { requireRole } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/d1';
 
@@ -66,7 +70,6 @@ export default async function AdminProgressPage({
     subjects = sRes.results ?? [];
   }
 
-  // Latest syllabus % per batch + subject
   const latestMap = new Map<string, { label: string; pct: number }>();
   for (const l of logs) {
     if (l.syllabus_percent === null) continue;
@@ -85,139 +88,149 @@ export default async function AdminProgressPage({
       role={profile.role}
       fullName={profile.full_name}
       username={profile.username}
-      title="Academic Progress Review"
+      title="Progress Review"
       subtitle="Review daily staff teaching logs and syllabus completion % across batches."
       navItems={ADMIN_NAV}
     >
-      <div className="space-y-6">
-        <form method="get" className="surface-card flex flex-wrap items-end gap-3 rounded-2xl p-5">
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase text-[var(--text-muted)]">
-              Batch
-            </label>
-            <select
-              name="batch"
-              defaultValue={batch}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
+      <div className="space-y-4">
+        <Card>
+          <form method="get" className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[180px] flex-1 sm:flex-none">
+              <label
+                htmlFor="progress-batch"
+                className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+              >
+                Batch
+              </label>
+              <select id="progress-batch" name="batch" defaultValue={batch} className="input-field">
+                <option value="">All Batches</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="min-w-[180px] flex-1 sm:flex-none">
+              <label
+                htmlFor="progress-subject"
+                className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]"
+              >
+                Subject
+              </label>
+              <select
+                id="progress-subject"
+                name="subject"
+                defaultValue={subject}
+                className="input-field"
+              >
+                <option value="">All Subjects</option>
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="submit"
+              className="portal-btn h-10 bg-[var(--accent-btn)] px-4 text-[var(--accent-btn-fg)] hover:bg-[var(--accent-btn-hover)]"
             >
-              <option value="">All Batches</option>
-              {batches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase text-[var(--text-muted)]">
-              Subject
-            </label>
-            <select
-              name="subject"
-              defaultValue={subject}
-              className="h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs"
-            >
-              <option value="">All Subjects</option>
-              {subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
-          >
-            Filter
-          </button>
-          {(batch || subject) && (
-            <Link
-              href="/admin/progress"
-              className="inline-flex h-10 items-center text-xs font-semibold text-[var(--brand-crimson)] hover:underline"
-            >
-              Clear
-            </Link>
-          )}
-        </form>
+              Apply Filters
+            </button>
+            {(batch || subject) && (
+              <Link
+                href="/admin/progress"
+                className="portal-btn h-10 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                Clear
+              </Link>
+            )}
+          </form>
+        </Card>
 
         {syllabusSummaries.length > 0 && (
-          <section className="surface-card rounded-2xl p-6">
-            <h2 className="mb-4 font-display text-base font-semibold">
-              Latest Syllabus Completion
-            </h2>
-            <ul className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader
+              title="Latest Syllabus Completion"
+              description="Derived from teaching logs"
+            />
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {syllabusSummaries.map((item) => (
-                <li key={item.label} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold">{item.label}</span>
-                    <span className="font-mono-num">{item.pct}%</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--status-ok)]"
-                      style={{ width: `${Math.min(100, item.pct)}%` }}
-                    />
-                  </div>
-                </li>
+                <MetricBar
+                  key={item.label}
+                  label={item.label}
+                  valueLabel={`${item.pct}%`}
+                  percentage={item.pct}
+                  tone="green"
+                />
               ))}
-            </ul>
-          </section>
+            </div>
+          </Card>
         )}
 
-        <section className="rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)]">
-          <div className="border-b border-[var(--border-rule)] px-5 py-3">
-            <h2 className="font-display text-base font-semibold">
-              Teaching Progress Logs ({logs.length})
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border-rule)] bg-[var(--bg-subtle)] text-xs uppercase text-[var(--text-muted)]">
-                <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Batch / Subject</th>
-                  <th className="px-5 py-3">Faculty</th>
-                  <th className="px-5 py-3">Topic &amp; Homework</th>
-                  <th className="px-5 py-3">Syllabus %</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-rule)]">
-                {logs.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-5 py-3 font-mono-num text-xs whitespace-nowrap">
-                      {l.taught_on}
-                    </td>
-                    <td className="px-5 py-3 text-xs">
-                      <div className="font-medium">{l.batch_name}</div>
-                      <div className="text-[var(--text-muted)]">{l.subject_name}</div>
-                    </td>
-                    <td className="px-5 py-3 text-xs">{l.staff_name}</td>
-                    <td className="px-5 py-3 text-xs">
-                      <div className="font-medium">{l.topic_covered}</div>
-                      {l.homework && (
-                        <div className="text-[var(--text-muted)]">HW: {l.homework}</div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 font-mono-num text-xs font-semibold">
-                      {l.syllabus_percent !== null ? `${Math.round(l.syllabus_percent)}%` : '—'}
-                    </td>
-                  </tr>
-                ))}
-                {logs.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-5 py-6 text-center text-sm text-[var(--text-muted)]"
-                    >
-                      No teaching logs recorded yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <Card>
+          <CardHeader
+            title={`Teaching Progress Logs (${logs.length})`}
+            description="Chronological daily entries submitted by faculty"
+          />
+          {logs.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState
+                icon={BookOpen}
+                title="No teaching logs recorded yet"
+                description="Once staff log daily topics and homework for their assigned batches, entries appear here."
+              />
+            </div>
+          ) : (
+            <div className="mt-4">
+              <TableShell>
+                <table className="portal-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Batch / Subject</th>
+                      <th>Faculty</th>
+                      <th>Topic &amp; Homework</th>
+                      <th className="text-right">Syllabus %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {logs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="font-mono-num text-[12px] whitespace-nowrap text-[var(--text-secondary)]">
+                          {l.taught_on}
+                        </td>
+                        <td className="text-[13px]">
+                          <div className="font-medium text-[var(--text-primary)]">
+                            {l.batch_name}
+                          </div>
+                          <div className="text-[12px] text-[var(--text-tertiary)]">
+                            {l.subject_name}
+                          </div>
+                        </td>
+                        <td className="text-[13px] text-[var(--text-secondary)]">{l.staff_name}</td>
+                        <td className="text-[13px]">
+                          <div className="font-medium text-[var(--text-primary)]">
+                            {l.topic_covered}
+                          </div>
+                          {l.homework && (
+                            <div className="text-[12px] text-[var(--text-tertiary)]">
+                              HW: {l.homework}
+                            </div>
+                          )}
+                        </td>
+                        <td className="text-right font-mono-num text-[13px] font-medium">
+                          {l.syllabus_percent !== null ? `${Math.round(l.syllabus_percent)}%` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableShell>
+            </div>
+          )}
+        </Card>
       </div>
     </PortalShell>
   );

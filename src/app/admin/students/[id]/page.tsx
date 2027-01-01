@@ -148,7 +148,7 @@ export default async function AdminStudent360Page({ params }: { params: Promise<
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/admin/students"
-            className="text-xs font-semibold text-[var(--brand-blue)] hover:underline"
+            className="text-xs font-semibold text-[var(--accent)] hover:underline"
           >
             &larr; Back to Students
           </Link>

@@ -270,7 +270,7 @@ export function StudentQuizzesPanel() {
                           aria-pressed={selected}
                           className={`btn-press min-h-11 rounded-lg border px-3.5 py-2 text-left text-sm ${
                             selected
-                              ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] font-bold text-[var(--brand-blue)]'
+                              ? 'border-[var(--brand-blue)] bg-[var(--brand-blue-soft)] font-bold text-[var(--accent)]'
                               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
                           }`}
                         >
@@ -292,7 +292,7 @@ export function StudentQuizzesPanel() {
             type="button"
             disabled={busy}
             onClick={() => void submitAttempt(activeQuiz.id, activeAttempt.id)}
-            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--brand-blue)] px-6 text-sm font-bold text-white disabled:opacity-50"
+            className="btn-press inline-flex h-11 items-center rounded-lg bg-[var(--accent-btn)] px-6 text-sm font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
           >
             {busy ? 'Submitting…' : 'Submit Quiz'}
           </button>
@@ -427,7 +427,7 @@ export function StudentQuizzesPanel() {
                       type="button"
                       disabled={busy}
                       onClick={() => void startQuiz(qz)}
-                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white disabled:opacity-50"
+                      className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--accent-btn)] px-4 text-xs font-bold text-[var(--accent-btn-fg)] disabled:opacity-50"
                     >
                       {attempt ? 'Resume Quiz' : 'Start Quiz'}
                     </button>
