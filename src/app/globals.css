@@ -13,7 +13,9 @@
    ============================================================================ */
 
 :root {
-  /* Primitive Tokens */
+  color-scheme: light;
+
+  /* Primitive Brand Tokens (Public + Shared) */
   --swa-navy: #0b1f3a;
   --swa-navy-soft: #142f55;
   --swa-blue: #1e4db7;
@@ -25,111 +27,167 @@
   --swa-whatsapp: #25d366;
   --swa-whatsapp-hover: #1eb958;
   --swa-white: #ffffff;
-  --swa-bg: #f6f8fb;
-  --swa-border: #e3e8f0;
-  --swa-border-strong: #cbd5e1;
+  --swa-bg: #f6f7f9;
+  --swa-border: #e4e7ec;
+  --swa-border-strong: #d0d5dd;
 
-  /* Semantic Surface & Text Tokens */
-  --bg-canvas: var(--swa-bg);
-  --bg-surface: var(--swa-white);
-  --bg-elevated: var(--swa-white);
-  --bg-subtle: #eef2f7;
-  --bg-muted: #e5ebf3;
+  /* Portal Tonal Elevation — Light Mode */
+  --bg-canvas: #f6f7f9;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f9fafb;
+  --bg-input: #ffffff;
+  --bg-hover: #f2f4f7;
+  --bg-subtle: #f2f4f7;
+  --bg-muted: #eaecf0;
   --bg-navy: var(--swa-navy);
   --bg-navy-elevated: var(--swa-navy-soft);
 
-  --border-rule: var(--swa-border);
-  --border-strong: var(--swa-border-strong);
+  /* Borders */
+  --border-rule: #e4e7ec;
+  --border-strong: #d0d5dd;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  /* Text — WCAG AA+ verified */
+  --text-primary: #101828;
+  --text-secondary: #475467;
+  --text-tertiary: #5d6a7c;
+  --text-muted: #5d6a7c;
 
-  /* Compatibility aliases for existing portal components */
-  --brand-blue: var(--swa-blue);
-  --brand-blue-hover: var(--swa-blue-hover);
-  --brand-blue-soft: var(--swa-blue-soft);
+  /* Accent & Status — Light Mode */
+  --accent: #3657d6;
+  --accent-btn: #3657d6;
+  --accent-btn-hover: #2b47b8;
+  --accent-soft: rgba(54, 87, 214, 0.12);
+
+  --status-ok: #137a4b;
+  --status-ok-soft: rgba(19, 122, 75, 0.12);
+  --status-warn: #945d05;
+  --status-warn-soft: rgba(217, 138, 14, 0.14);
+  --status-danger: #c0392b;
+  --status-danger-soft: rgba(192, 57, 43, 0.12);
+  --status-info: #1a6da8;
+  --status-info-soft: rgba(26, 109, 168, 0.12);
+
+  /* Role Badge Tokens */
+  --role-admin: #c0392b;
+  --role-admin-soft: rgba(192, 57, 43, 0.12);
+  --role-staff: #3657d6;
+  --role-staff-soft: rgba(54, 87, 214, 0.12);
+  --role-student: #137a4b;
+  --role-student-soft: rgba(19, 122, 75, 0.12);
+  --role-buyer: #945d05;
+  --role-buyer-soft: rgba(217, 138, 14, 0.14);
+
+  /* Compatibility aliases for existing portal & public components */
+  --brand-blue: var(--accent);
+  --brand-blue-hover: var(--accent-btn-hover);
+  --brand-blue-soft: var(--accent-soft);
   --brand-blue-fg: #ffffff;
-  --brand-crimson: var(--swa-blue);
-  --brand-crimson-hover: var(--swa-blue-hover);
-  --brand-crimson-soft: var(--swa-blue-soft);
-  --brand-gold: var(--swa-saffron-ink);
-  --brand-gold-soft: var(--swa-saffron-soft);
+  --brand-crimson: var(--status-danger);
+  --brand-crimson-hover: #a63024;
+  --brand-crimson-soft: var(--status-danger-soft);
+  --brand-gold: var(--status-warn);
+  --brand-gold-soft: var(--status-warn-soft);
 
-  --nav-active-bg: var(--swa-blue-soft);
-  --nav-active-text: var(--swa-blue);
-  --nav-active-border: #c5d6f7;
-
-  /* Semantic Status */
-  --status-ok: #157347;
-  --status-ok-soft: #eaf6ef;
-  --status-warn: #9a5b00;
-  --status-warn-soft: #fff6e5;
-  --status-danger: #b42318;
-  --status-danger-soft: #fef3f2;
+  --nav-active-bg: var(--bg-elevated);
+  --nav-active-text: var(--text-primary);
+  --nav-active-border: var(--border-rule);
 
   /* Restrained Elevation */
-  --shadow-xs: 0 1px 2px rgba(11, 31, 58, 0.05);
-  --shadow-card: 0 1px 3px rgba(11, 31, 58, 0.05);
-  --shadow-card-hover: 0 8px 20px -10px rgba(11, 31, 58, 0.14);
-  --shadow-header: 0 2px 12px -4px rgba(11, 31, 58, 0.1);
-  --shadow-modal: 0 20px 44px -12px rgba(11, 31, 58, 0.24);
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, 0.06);
+  --shadow-header: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-modal: 0 12px 32px rgba(16, 24, 40, 0.16);
 
-  /* Typography — strictly 2 font families */
+  /* Typography — Inter / Plus Jakarta Sans + Source Serif 4 (public display) */
   --font-display: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans:
+    'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Motion Tokens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-fast: 150ms;
-  --duration-base: 220ms;
+  --duration-press: 80ms;
+  --duration-base: 200ms;
   --duration-reveal: 420ms;
 }
 
 .dark {
-  --bg-canvas: #08111f;
-  --bg-surface: #0f1b2e;
-  --bg-elevated: #14233a;
-  --bg-subtle: #16263f;
-  --bg-muted: #1e3150;
-  --bg-navy: #060e1a;
-  --bg-navy-elevated: #0d1d33;
+  color-scheme: dark;
 
-  --border-rule: #1e304c;
-  --border-strong: #2e4569;
+  /* Portal Tonal Elevation — Dark Mode (Linear / Stripe / Vercel inspired) */
+  --bg-canvas: #0f1217;
+  --bg-sidebar: #12161c;
+  --bg-topbar: #12161c;
+  --bg-surface: #161b22;
+  --bg-elevated: #1c222b;
+  --bg-input: #0f1217;
+  --bg-hover: #1e242e;
+  --bg-subtle: #1c222b;
+  --bg-muted: #242b36;
+  --bg-navy: #0f1217;
+  --bg-navy-elevated: #161b22;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  /* Borders */
+  --border-rule: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  --brand-blue: #3b6fd8;
-  --brand-blue-hover: #2d5ec2;
-  --brand-blue-soft: rgba(59, 111, 216, 0.18);
-  --brand-crimson: #3b6fd8;
-  --brand-crimson-hover: #2d5ec2;
-  --brand-crimson-soft: rgba(59, 111, 216, 0.18);
-  --brand-gold: #f5a524;
-  --brand-gold-soft: rgba(245, 165, 36, 0.14);
+  /* Text — WCAG AA+ verified on #0F1217, #12161C, #161B22, #1C222B */
+  --text-primary: #e6eaf0;
+  --text-secondary: #a1abba;
+  --text-tertiary: #8793a6;
+  --text-muted: #8793a6;
 
-  --nav-active-bg: rgba(59, 111, 216, 0.22);
-  --nav-active-text: #a9c7ff;
-  --nav-active-border: rgba(96, 145, 235, 0.42);
+  /* Accent & Status — Desaturated Dark Tokens */
+  --accent: #6c8cff;
+  --accent-btn: #4361d6;
+  --accent-btn-hover: #3954c2;
+  --accent-soft: rgba(108, 140, 255, 0.14);
 
-  --status-ok: #34d399;
-  --status-ok-soft: rgba(52, 211, 153, 0.14);
-  --status-warn: #f5a524;
-  --status-warn-soft: rgba(245, 165, 36, 0.14);
-  --status-danger: #f87171;
-  --status-danger-soft: rgba(248, 113, 113, 0.14);
+  --status-ok: #3fb984;
+  --status-ok-soft: rgba(63, 185, 132, 0.14);
+  --status-warn: #e0a43a;
+  --status-warn-soft: rgba(224, 164, 58, 0.14);
+  --status-danger: #e5604f;
+  --status-danger-soft: rgba(229, 96, 79, 0.14);
+  --status-info: #5aa9e6;
+  --status-info-soft: rgba(90, 169, 230, 0.14);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.32);
-  --shadow-card-hover: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
-  --shadow-header: 0 2px 14px -4px rgba(0, 0, 0, 0.55);
-  --shadow-modal: 0 24px 50px -12px rgba(0, 0, 0, 0.72);
+  /* Role Badge Tokens */
+  --role-admin: #e5604f;
+  --role-admin-soft: rgba(229, 96, 79, 0.14);
+  --role-staff: #6c8cff;
+  --role-staff-soft: rgba(108, 140, 255, 0.14);
+  --role-student: #3fb984;
+  --role-student-soft: rgba(63, 185, 132, 0.14);
+  --role-buyer: #e0a43a;
+  --role-buyer-soft: rgba(224, 164, 58, 0.14);
+
+  /* Compatibility aliases */
+  --brand-blue: var(--accent);
+  --brand-blue-hover: var(--accent-btn-hover);
+  --brand-blue-soft: var(--accent-soft);
+  --brand-blue-fg: #ffffff;
+  --brand-crimson: var(--status-danger);
+  --brand-crimson-hover: #cf5242;
+  --brand-crimson-soft: var(--status-danger-soft);
+  --brand-gold: var(--status-warn);
+  --brand-gold-soft: var(--status-warn-soft);
+
+  --nav-active-bg: var(--bg-elevated);
+  --nav-active-text: var(--text-primary);
+  --nav-active-border: var(--border-rule);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card-hover: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-header: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 html {
@@ -194,20 +252,18 @@ h4 {
   border: 1px solid var(--border-rule);
   box-shadow: var(--shadow-card);
   transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .surface-card-interactive:hover {
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
+    background-color: var(--bg-hover);
   }
 }
 
-/* Subtle underline hover link for navbar */
+/* Subtle underline hover link for public navbar */
 .nav-underline {
   position: relative;
 }
@@ -220,7 +276,7 @@ h4 {
   bottom: 0.35rem;
   height: 2px;
   border-radius: 1px;
-  background-color: var(--brand-blue);
+  background-color: var(--swa-blue);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 200ms var(--ease-out);
@@ -236,9 +292,43 @@ h4 {
   transform: scaleX(1);
 }
 
+/* Portal button primitives (sans-serif, 14px medium, 8px radius, 80ms active scale) */
+.portal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.portal-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.portal-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.portal-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .btn-press {
   transition:
-    transform var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
@@ -246,60 +336,125 @@ h4 {
 }
 
 .btn-press:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.98);
+}
+
+.btn-press:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .input-field {
-  height: 2.75rem;
+  height: 2.5rem;
   width: 100%;
   min-width: 0;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
-  padding-inline: 0.875rem;
-  font-size: 0.9375rem;
+  background-color: var(--bg-input);
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
   color: var(--text-primary);
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .input-field::placeholder {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   opacity: 0.85;
 }
 
 .input-field:hover:not(:disabled):not(:focus) {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
 }
 
 .input-field:focus {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
+  border-width: 1px;
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 16%, transparent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.input-field[aria-invalid='true'] {
+  border-color: var(--status-danger);
+}
+
+.input-field[aria-invalid='true']:focus {
+  box-shadow:
+    0 0 0 1px var(--status-danger),
+    0 0 0 4px color-mix(in srgb, var(--status-danger) 20%, transparent);
 }
 
 .textarea-field {
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
-  padding: 0.65rem 0.875rem;
-  font-size: 0.9375rem;
+  background-color: var(--bg-input);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
   color: var(--text-primary);
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    box-shadow var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .textarea-field:focus {
-  border-color: var(--brand-blue);
+  border-color: var(--accent);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 16%, transparent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* Portal table baseline (48px rows, sticky header, hover row bg only) */
+.portal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.portal-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-rule);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.portal-table tbody tr {
+  height: 48px;
+  border-bottom: 1px solid var(--border-rule);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.portal-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.portal-table tbody tr:hover {
+  background-color: var(--bg-hover);
+}
+
+.portal-table tbody td {
+  padding: 0.75rem 1rem;
+  vertical-align: middle;
+  color: var(--text-primary);
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
   CalendarDays,
   CheckSquare,
-  ChevronRight,
+  ChevronDown,
   ClipboardCheck,
   ExternalLink,
   FileSpreadsheet,
@@ -57,34 +57,31 @@ interface PortalShellProps {
 
 const ROLE_META: Record<
   UserRole,
-  { label: string; badge: string; avatarBg: string; accentDot: string }
+  { shortLabel: string; label: string; badge: string; avatarBg: string }
 > = {
   ADMIN: {
+    shortLabel: 'Admin',
     label: 'Admin Console',
-    badge:
-      'bg-[var(--brand-crimson-soft)] text-[var(--brand-crimson)] border border-[var(--brand-crimson)]/25',
-    avatarBg: 'bg-[var(--brand-crimson)] text-white',
-    accentDot: 'bg-[var(--brand-crimson)]',
+    badge: 'bg-[var(--role-admin-soft)] text-[var(--role-admin)]',
+    avatarBg: 'bg-[var(--role-admin-soft)] text-[var(--role-admin)]',
   },
   STAFF: {
+    shortLabel: 'Staff',
     label: 'Staff Portal',
-    badge:
-      'bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] dark:text-[#93c5fd] border border-[var(--brand-blue)]/25',
-    avatarBg: 'bg-[var(--brand-blue)] text-white',
-    accentDot: 'bg-[var(--brand-blue)]',
+    badge: 'bg-[var(--role-staff-soft)] text-[var(--role-staff)]',
+    avatarBg: 'bg-[var(--role-staff-soft)] text-[var(--role-staff)]',
   },
   STUDENT: {
+    shortLabel: 'Student',
     label: 'Student Portal',
-    badge: 'bg-[var(--status-ok-soft)] text-[var(--status-ok)] border border-[var(--status-ok)]/25',
-    avatarBg: 'bg-[var(--status-ok)] text-white',
-    accentDot: 'bg-[var(--status-ok)]',
+    badge: 'bg-[var(--role-student-soft)] text-[var(--role-student)]',
+    avatarBg: 'bg-[var(--role-student-soft)] text-[var(--role-student)]',
   },
   BUYER: {
+    shortLabel: 'Library',
     label: 'Study Library',
-    badge:
-      'bg-[var(--brand-gold-soft)] text-[var(--brand-gold)] border border-[var(--brand-gold)]/25',
-    avatarBg: 'bg-[var(--brand-gold)] text-white',
-    accentDot: 'bg-[var(--brand-gold)]',
+    badge: 'bg-[var(--role-buyer-soft)] text-[var(--role-buyer)]',
+    avatarBg: 'bg-[var(--role-buyer-soft)] text-[var(--role-buyer)]',
   },
 };
 
@@ -132,11 +129,14 @@ export function PortalShell({
 }: PortalShellProps) {
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const meta = ROLE_META[role];
   const initials = getInitials(fullName);
 
   useEffect(() => {
     setMobileNavOpen(false);
+    setUserMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -152,6 +152,24 @@ export function PortalShell({
       window.removeEventListener('keydown', onKey);
     };
   }, [mobileNavOpen]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setUserMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [userMenuOpen]);
 
   const groupedNav = useMemo(() => {
     const groups: Array<{ name: string | null; items: PortalNavItem[] }> = [];
@@ -174,13 +192,18 @@ export function PortalShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  function renderNavLinks(onItemClick?: () => void) {
+  function renderNavLinks(options?: { iconOnlyOnLg?: boolean; onItemClick?: () => void }) {
+    const iconOnlyOnLg = options?.iconOnlyOnLg ?? false;
     return (
-      <div className="space-y-2.5">
+      <div className="space-y-4">
         {groupedNav.map((group) => (
           <div key={group.name ?? 'default'}>
             {group.name && (
-              <p className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+              <p
+                className={`mb-1 px-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-tertiary)] ${
+                  iconOnlyOnLg ? 'lg:hidden xl:block' : ''
+                }`}
+              >
                 {group.name}
               </p>
             )}
@@ -193,13 +216,22 @@ export function PortalShell({
                   return (
                     <div
                       key={item.href}
-                      className="flex min-h-8 items-center justify-between rounded-lg px-3 py-1.5 text-sm text-[var(--text-muted)] opacity-70"
+                      title={item.label}
+                      className={`flex h-9 items-center rounded-[8px] px-2.5 text-[14px] text-[var(--text-tertiary)] opacity-60 ${
+                        iconOnlyOnLg
+                          ? 'justify-between lg:justify-center xl:justify-between'
+                          : 'justify-between'
+                      }`}
                     >
                       <span className="flex items-center gap-2.5">
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
+                        <span className={iconOnlyOnLg ? 'lg:hidden xl:inline' : ''}>
+                          {item.label}
+                        </span>
                       </span>
-                      <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono-num text-[10px] uppercase">
+                      <span
+                        className={`text-[11px] font-medium ${iconOnlyOnLg ? 'lg:hidden xl:inline' : ''}`}
+                      >
                         Soon
                       </span>
                     </div>
@@ -210,27 +242,32 @@ export function PortalShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={onItemClick}
+                    onClick={options?.onItemClick}
+                    title={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`btn-press relative flex min-h-8 items-center gap-2.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold ${
+                    className={`relative flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] font-medium transition-colors duration-150 ${
+                      iconOnlyOnLg ? 'lg:justify-center lg:px-0 xl:justify-start xl:px-2.5' : ''
+                    } ${
                       active
-                        ? 'border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] shadow-xs'
-                        : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-current opacity-85"
+                        className="absolute bottom-2 left-0 top-2 w-[2px] rounded-r-full bg-[var(--accent)]"
                       />
                     )}
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-current' : 'text-[var(--text-muted)]'
+                        active ? 'text-[var(--accent)]' : 'text-[var(--text-tertiary)]'
                       }`}
                       aria-hidden="true"
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className={`truncate ${iconOnlyOnLg ? 'lg:hidden xl:inline' : ''}`}>
+                      {item.label}
+                    </span>
                   </Link>
                 );
               })}
@@ -242,80 +279,84 @@ export function PortalShell({
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-canvas)] lg:grid lg:grid-cols-[264px_1fr]">
-      {/* Desktop Sticky Workspace Rail */}
-      <aside className="hidden border-r border-[var(--border-rule)] bg-[var(--bg-surface)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-rule)] px-4">
-          <Link href="/" className="min-w-0">
+    <div className="min-h-dvh bg-[var(--bg-canvas)] lg:grid lg:grid-cols-[64px_1fr] xl:grid-cols-[232px_1fr]">
+      {/* Desktop Flush Sidebar (64px icon rail at 1024px, 232px full at 1280px+) */}
+      <aside className="hidden border-r border-[var(--border-rule)] bg-[var(--bg-sidebar)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+        <div className="flex h-14 shrink-0 items-center border-b border-[var(--border-rule)] px-3 xl:px-4">
+          <Link href="/" className="min-w-0 lg:hidden xl:block">
             <BrandSeal size="sm" />
+          </Link>
+          <Link
+            href="/"
+            className="mx-auto hidden lg:block xl:hidden"
+            aria-label="Skill Wings Academy Home"
+          >
+            <BrandSeal size="sm" showWordmark={false} />
           </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-4">
-          <nav aria-label={`${meta.label} navigation`}>{renderNavLinks()}</nav>
-          {sidebarFooter && <div className="mt-5">{sidebarFooter}</div>}
+        <div className="flex-1 overflow-y-auto px-2 py-4 xl:px-3">
+          <nav aria-label={`${meta.label} navigation`}>
+            {renderNavLinks({ iconOnlyOnLg: true })}
+          </nav>
+          {sidebarFooter && <div className="mt-5 lg:hidden xl:block">{sidebarFooter}</div>}
         </div>
 
-        {/* User Profile & Public Switcher Footer */}
-        <div className="shrink-0 space-y-2.5 border-t border-[var(--border-rule)] bg-[var(--bg-subtle)]/45 p-3">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-surface)] px-3 py-2">
+        <div className="shrink-0 space-y-2 border-t border-[var(--border-rule)] p-2 xl:p-3">
+          <div className="flex items-center gap-2.5 rounded-[8px] border border-[var(--border-rule)] bg-[var(--bg-surface)] px-2.5 py-2 lg:justify-center lg:px-0 xl:justify-start xl:px-2.5">
             <span
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold ${meta.avatarBg}`}
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${meta.avatarBg}`}
             >
               {initials}
             </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-xs font-bold text-[var(--text-primary)]">{fullName}</p>
-              <p className="truncate font-mono-num text-[11px] text-[var(--text-muted)]">
+            <div className="min-w-0 flex-1 leading-tight lg:hidden xl:block">
+              <p className="truncate font-mono-num text-[12px] font-medium text-[var(--text-primary)]">
                 @{username}
               </p>
+              <p className="truncate text-[11px] text-[var(--text-tertiary)]">{meta.shortLabel}</p>
             </div>
           </div>
           <Link
             href="/"
-            className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+            title="Public Academy Site"
+            className="flex h-8 items-center justify-between rounded-[8px] px-2 text-[12px] font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] lg:justify-center xl:justify-between"
           >
-            <span>Public Academy Site</span>
-            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <span className="lg:hidden xl:inline">Public Site</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-col">
-        {/* Top Command Header */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border-rule)] bg-[var(--bg-surface)]">
-          <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* 56px Flush Top Bar */}
+        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border-rule)] bg-[var(--bg-topbar)]">
+          <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Open portal navigation"
                 aria-expanded={mobileNavOpen}
-                className="btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden"
+                className="portal-btn h-9 w-9 p-0 border border-[var(--border-rule)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-hover)] lg:hidden"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <Link href="/" className="shrink-0 lg:hidden">
+              <Link href="/" className="shrink-0 lg:hidden" aria-label="Skill Wings Academy Home">
                 <BrandSeal size="sm" showWordmark={false} />
               </Link>
 
-              <div className="flex min-w-0 items-center gap-2 text-xs">
+              <div className="flex min-w-0 items-center gap-2 text-[13px]">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${meta.badge}`}
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-medium leading-4 whitespace-nowrap ${meta.badge}`}
                 >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${meta.accentDot}`}
-                    aria-hidden="true"
-                  />
-                  {meta.label}
+                  {meta.shortLabel}
                 </span>
-                <ChevronRight
-                  className="hidden h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] sm:block"
-                  aria-hidden="true"
-                />
-                <span className="hidden truncate font-semibold text-[var(--text-primary)] sm:block">
+                <span className="hidden text-[var(--text-tertiary)] sm:inline" aria-hidden="true">
+                  /
+                </span>
+                <span className="hidden truncate font-medium text-[var(--text-primary)] sm:inline">
                   {title}
                 </span>
               </div>
@@ -323,28 +364,55 @@ export function PortalShell({
 
             <div className="flex shrink-0 items-center gap-2">
               {headerActions}
-              <div className="hidden items-center gap-2 rounded-full border border-[var(--border-rule)] bg-[var(--bg-subtle)]/70 py-1 pl-1.5 pr-3 md:flex lg:hidden">
-                <span
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-display text-[10px] font-bold ${meta.avatarBg}`}
-                >
-                  {initials}
-                </span>
-                <span className="max-w-[140px] truncate text-xs font-semibold text-[var(--text-primary)]">
-                  {fullName}
-                </span>
-              </div>
-
               <ThemeToggle />
 
-              <form action="/api/auth/logout" method="POST">
+              {/* Initials Avatar Menu */}
+              <div className="relative" ref={menuRef}>
                 <button
-                  type="submit"
-                  className="btn-press inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  aria-label="Account menu"
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
+                  className="portal-btn h-9 gap-1.5 rounded-full border border-[var(--border-rule)] bg-[var(--bg-surface)] pl-1 pr-2 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
-                  <LogOut className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-                  <span className="hidden sm:inline">Sign Out</span>
+                  <span
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold ${meta.avatarBg}`}
+                  >
+                    {initials}
+                  </span>
+                  <ChevronDown
+                    className="h-3.5 w-3.5 text-[var(--text-tertiary)]"
+                    aria-hidden="true"
+                  />
                 </button>
-              </form>
+
+                {userMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-11 z-50 w-56 rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-[var(--shadow-modal)]"
+                  >
+                    <div className="border-b border-[var(--border-rule)] px-2.5 py-2">
+                      <p className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
+                        {fullName}
+                      </p>
+                      <p className="truncate font-mono-num text-[12px] text-[var(--text-tertiary)]">
+                        @{username} &middot; {meta.shortLabel}
+                      </p>
+                    </div>
+                    <form action="/api/auth/logout" method="POST" className="pt-1">
+                      <button
+                        type="submit"
+                        role="menuitem"
+                        className="flex h-9 w-full items-center gap-2 rounded-[8px] px-2.5 text-[14px] font-medium text-[var(--status-danger)] transition-colors hover:bg-[var(--status-danger-soft)]"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        Sign Out
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </header>
@@ -358,46 +426,46 @@ export function PortalShell({
             aria-label={`${meta.label} menu`}
           >
             <div
-              className="fixed inset-0 bg-[#050911]/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#06090f]/65"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className="animate-drawer-in relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[var(--border-rule)] bg-[var(--bg-surface)] shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[var(--border-rule)] px-4 py-3.5">
+            <aside className="animate-drawer-in relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[var(--border-rule)] bg-[var(--bg-sidebar)] shadow-[var(--shadow-modal)]">
+              <div className="flex h-14 items-center justify-between border-b border-[var(--border-rule)] px-4">
                 <BrandSeal size="sm" />
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-rule)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                  className="portal-btn h-8 w-8 p-0 border border-[var(--border-rule)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-3">
                 <nav aria-label={`${meta.label} mobile navigation`}>
-                  {renderNavLinks(() => setMobileNavOpen(false))}
+                  {renderNavLinks({ onItemClick: () => setMobileNavOpen(false) })}
                 </nav>
                 {sidebarFooter && <div className="mt-4">{sidebarFooter}</div>}
               </div>
-              <div className="border-t border-[var(--border-rule)] bg-[var(--bg-subtle)]/50 p-3 text-xs text-[var(--text-muted)]">
-                Signed in as <strong className="text-[var(--text-primary)]">{fullName}</strong> (@
-                {username})
+              <div className="border-t border-[var(--border-rule)] p-3 text-[12px] text-[var(--text-secondary)]">
+                Signed in as <strong className="text-[var(--text-primary)]">{fullName}</strong> (
+                <span className="font-mono-num">@{username}</span>)
               </div>
             </aside>
           </div>
         )}
 
-        {/* Main Page Content */}
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="border-b border-[var(--border-rule)] pb-5">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
+        {/* Main Content (max 1280px, 24px padding) */}
+        <main className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
+          <div className="mb-6">
+            <h1 className="font-sans text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-[var(--text-primary)]">
               {title}
             </h1>
-            <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="mt-1 max-w-3xl text-[14px] leading-5 text-[var(--text-secondary)]">
               {subtitle}
             </p>
           </div>
-          <div className="mt-6">{children}</div>
+          {children}
         </main>
       </div>
     </div>

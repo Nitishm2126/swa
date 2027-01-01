@@ -16,6 +16,7 @@ export function ThemeToggle() {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
+    document.documentElement.style.colorScheme = next ? 'dark' : 'light';
     try {
       localStorage.setItem('swa-theme', next ? 'dark' : 'light');
     } catch {
@@ -28,10 +29,11 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={mounted && dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+      title={mounted && dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="portal-btn h-9 w-9 p-0 border border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
     >
       {mounted && dark ? (
-        <Sun className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
+        <Sun className="h-4 w-4 text-[var(--status-warn)]" aria-hidden="true" />
       ) : (
         <Moon className="h-4 w-4" aria-hidden="true" />
       )}

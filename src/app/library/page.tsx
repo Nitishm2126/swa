@@ -4,6 +4,7 @@ import { ContentGuard } from '@/components/content-guard';
 import { MaterialReaderButton } from '@/components/material-reader-button';
 import { PortalShell, type PortalNavItem } from '@/components/portal-shell';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
 import { requireRole } from '@/lib/auth/session';
@@ -66,18 +67,18 @@ export default async function BuyerLibraryPage() {
   );
 
   const sidebarFooter = (
-    <div className="space-y-3 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/75 p-3.5 text-xs">
-      <div className="flex items-center gap-2 font-bold text-[var(--text-primary)]">
-        <LockKeyhole className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
+    <div className="space-y-2.5 rounded-[8px] border border-[var(--border-rule)] bg-[var(--bg-surface)] p-3 text-[12px]">
+      <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+        <LockKeyhole className="h-3.5 w-3.5 text-[var(--status-warn)]" aria-hidden="true" />
         DRM Session Active
       </div>
-      <p className="leading-relaxed text-[var(--text-secondary)]">
+      <p className="leading-4 text-[var(--text-secondary)]">
         Single-device lock &amp; session watermarking protect all E-materials.
       </p>
       <div className="flex flex-col gap-1.5 pt-1">
         <Link
           href="/materials"
-          className="inline-flex h-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="portal-btn h-8 border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         >
           Browse Storefront
         </Link>
@@ -85,7 +86,7 @@ export default async function BuyerLibraryPage() {
           href={supportWa}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--status-ok)] font-bold text-white hover:opacity-95"
+          className="portal-btn h-8 bg-[var(--status-ok)] text-white hover:opacity-90"
         >
           <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
           WhatsApp Support
@@ -99,12 +100,12 @@ export default async function BuyerLibraryPage() {
       role={profile.role}
       fullName={profile.full_name}
       username={profile.username}
-      title="Protected Study Library"
+      title="Study Library"
       subtitle="View-only, watermarked study materials assigned to your account. Downloads are disabled."
       navItems={LIBRARY_NAV}
       sidebarFooter={sidebarFooter}
     >
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Active Entitlements"
           value={String(activeItems.length)}
@@ -124,17 +125,17 @@ export default async function BuyerLibraryPage() {
           value="Single-Device"
           note="Watermarked view-only protection"
           icon={ShieldCheck}
-          tone="blue"
+          tone="info"
         />
       </div>
 
       <ContentGuard watermarkText={watermark}>
-        <div className="space-y-6 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-3.5">
-            <Badge tone="gold" dot mono>
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-3">
+            <Badge tone="warning" dot>
               Protected Viewer Active
             </Badge>
-            <span className="font-mono-num text-xs text-[var(--text-muted)]">
+            <span className="font-mono-num text-[12px] text-[var(--text-tertiary)]">
               {activeItems.length} active &middot; {pastItems.length} expired/revoked
             </span>
           </div>
@@ -142,53 +143,50 @@ export default async function BuyerLibraryPage() {
           {activeItems.length === 0 ? (
             <EmptyState
               icon={FolderLock}
-              title="No active materials assigned yet"
+              title="More materials coming"
               description="Once administration activates an E-material entitlement for your account, it will open inside this watermarked view-only reader until its configured expiry date."
               action={
                 <Link
                   href="/materials"
-                  className="btn-press inline-flex h-10 items-center rounded-lg bg-[var(--brand-crimson)] px-4 text-xs font-bold text-white"
+                  className="portal-btn h-10 bg-[var(--accent-btn)] px-4 text-white hover:bg-[var(--accent-btn-hover)]"
                 >
                   Browse E-Material Store
                 </Link>
               }
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {activeItems.map((ent) => (
-                <article
-                  key={ent.id}
-                  className="surface-card surface-card-interactive flex flex-col rounded-2xl p-6"
-                >
+                <Card key={ent.id} className="flex flex-col">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-num text-[11px] font-bold uppercase tracking-wide text-[var(--brand-gold)]">
+                    <span className="truncate text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
                       {ent.category_name ?? 'Study Material'} &middot;{' '}
                       {ent.subject_name ?? 'General'}
                     </span>
-                    <Badge tone="green" dot mono>
-                      ACTIVE
+                    <Badge tone="success" dot>
+                      Active
                     </Badge>
                   </div>
 
-                  <h2 className="mt-2 font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  <h2 className="mt-2 text-[16px] font-semibold text-[var(--text-primary)]">
                     {ent.title}
                   </h2>
                   {ent.description && (
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    <p className="mt-1.5 flex-1 text-[13px] leading-5 text-[var(--text-secondary)]">
                       {ent.description}
                     </p>
                   )}
                   {ent.preview_note && (
-                    <p className="mt-3 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
+                    <p className="mt-3 rounded-[8px] border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-2.5 text-[12px] text-[var(--text-secondary)]">
                       {ent.preview_note}
                     </p>
                   )}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-rule)] pt-4">
-                    <div className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-rule)] pt-3">
+                    <div className="font-mono-num text-[11px] text-[var(--text-tertiary)]">
                       <span>{ent.page_count ? `${ent.page_count} pages` : 'View-only'}</span>
                       <span className="mx-1.5">&middot;</span>
                       <span>
-                        Valid until{' '}
+                        Until{' '}
                         {new Date(ent.expires_at).toLocaleDateString('en-IN', {
                           timeZone: 'Asia/Kolkata',
                           day: '2-digit',
@@ -207,32 +205,32 @@ export default async function BuyerLibraryPage() {
                       <Badge tone="neutral">PDF pending upload</Badge>
                     )}
                   </div>
-                </article>
+                </Card>
               ))}
             </div>
           )}
 
           {pastItems.length > 0 && (
-            <section className="space-y-3 border-t border-[var(--border-rule)] pt-5">
-              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <section className="space-y-2.5 border-t border-[var(--border-rule)] pt-4">
+              <h2 className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
                 Expired &amp; Revoked Purchases ({pastItems.length})
               </h2>
-              <div className="divide-y divide-[var(--border-rule)] rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]">
+              <div className="divide-y divide-[var(--border-rule)] rounded-[12px] border border-[var(--border-rule)] bg-[var(--bg-canvas)]">
                 {pastItems.map((ent) => (
                   <div
                     key={ent.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
                   >
-                    <span className="font-semibold text-[var(--text-primary)]">{ent.title}</span>
+                    <span className="font-medium text-[var(--text-primary)]">{ent.title}</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono-num text-[var(--text-muted)]">
+                      <span className="font-mono-num text-[12px] text-[var(--text-tertiary)]">
                         Ended{' '}
                         {new Date(ent.expires_at).toLocaleDateString('en-IN', {
                           timeZone: 'Asia/Kolkata',
                         })}
                       </span>
-                      <Badge tone="crimson" mono>
-                        {ent.status === 'ACTIVE' ? 'EXPIRED' : ent.status}
+                      <Badge tone="danger" dot>
+                        {ent.status === 'ACTIVE' ? 'Expired' : ent.status}
                       </Badge>
                     </div>
                   </div>
@@ -241,7 +239,7 @@ export default async function BuyerLibraryPage() {
             </section>
           )}
 
-          <p className="border-t border-[var(--border-rule)] pt-3 text-[11px] text-[var(--text-muted)]">
+          <p className="border-t border-[var(--border-rule)] pt-3 text-[11px] text-[var(--text-tertiary)]">
             Downloads and printing are disabled and your watermark is stamped across every session.
             Web browsers cannot guarantee blocking OS-level screenshots or a second phone camera.
           </p>

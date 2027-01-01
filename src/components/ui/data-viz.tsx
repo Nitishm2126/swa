@@ -8,7 +8,7 @@ interface TableShellProps {
 export function TableShell({ children, className = '' }: TableShellProps) {
   return (
     <div
-      className={`overflow-x-auto rounded-xl border border-[var(--border-rule)] bg-[var(--bg-surface)] ${className}`}
+      className={`overflow-x-auto rounded-[12px] border border-[var(--border-rule)] bg-[var(--bg-surface)] ${className}`}
     >
       {children}
     </div>
@@ -41,8 +41,8 @@ export function AttendanceRing({
       : safePct >= 85
         ? 'var(--status-ok)'
         : safePct >= 70
-          ? 'var(--brand-gold)'
-          : 'var(--brand-crimson)';
+          ? 'var(--status-warn)'
+          : 'var(--status-danger)';
 
   return (
     <div
@@ -75,7 +75,7 @@ export function AttendanceRing({
           strokeLinecap="round"
         />
       </svg>
-      <span className="absolute font-mono-num text-sm font-bold text-[var(--text-primary)]">
+      <span className="absolute font-mono-num text-sm font-semibold text-[var(--text-primary)]">
         {safePct !== null ? `${safePct}%` : '—'}
       </span>
     </div>
@@ -86,27 +86,30 @@ interface MetricBarProps {
   label: string;
   valueLabel: string;
   percentage: number;
-  tone?: 'blue' | 'green' | 'gold' | 'crimson';
+  tone?: 'blue' | 'green' | 'gold' | 'crimson' | 'info';
 }
 
 const BAR_COLORS = {
-  blue: 'bg-[var(--brand-blue)]',
+  blue: 'bg-[var(--accent)]',
+  info: 'bg-[var(--status-info)]',
   green: 'bg-[var(--status-ok)]',
-  gold: 'bg-[var(--brand-gold)]',
-  crimson: 'bg-[var(--brand-crimson)]',
+  gold: 'bg-[var(--status-warn)]',
+  crimson: 'bg-[var(--status-danger)]',
 } as const;
 
 export function MetricBar({ label, valueLabel, percentage, tone = 'blue' }: MetricBarProps) {
   const clamped = Math.max(0, Math.min(100, percentage));
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-[var(--text-secondary)]">{label}</span>
-        <span className="font-mono-num font-bold text-[var(--text-primary)]">{valueLabel}</span>
+      <div className="flex items-center justify-between gap-2 text-[12px]">
+        <span className="truncate font-medium text-[var(--text-secondary)]">{label}</span>
+        <span className="shrink-0 font-mono-num font-medium text-[var(--text-primary)]">
+          {valueLabel}
+        </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
         <div
-          className={`h-full rounded-full ${BAR_COLORS[tone]}`}
+          className={`h-full rounded-full transition-[width] duration-300 ease-out ${BAR_COLORS[tone]}`}
           style={{ width: `${clamped}%` }}
         />
       </div>

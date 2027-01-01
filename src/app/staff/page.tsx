@@ -11,6 +11,7 @@ import {
 import { PortalShell } from '@/components/portal-shell';
 import { STAFF_NAV } from '@/components/staff-nav';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
 import { getIstDateAndTime } from '@/lib/attendance/late';
@@ -116,219 +117,204 @@ export default async function StaffDashboardPage() {
       role={profile.role}
       fullName={profile.full_name}
       username={profile.username}
-      title="Staff Workspace"
+      title="Overview"
       subtitle="Check in via Admin QR once daily, manage assigned batch rosters, marks, progress logs, and quizzes."
       navItems={STAFF_NAV}
     >
-      {!isCheckedIn && (
-        <div className="surface-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-l-4 border-l-[var(--brand-gold)] p-5">
-          <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]">
-              <QrCode className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="font-display text-base font-extrabold text-[var(--text-primary)]">
-                Daily QR Check-In Pending ({todayIst})
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Scan the Admin desk QR once when you arrive to log attendance before opening batch
-                rosters.
-              </p>
+      <div className="grid grid-cols-12 gap-4">
+        {!isCheckedIn && (
+          <div className="col-span-12">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--status-warn)]/30 bg-[var(--status-warn-soft)] p-4">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--bg-surface)] text-[var(--status-warn)]">
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold text-[var(--text-primary)]">
+                    Daily QR Check-In Pending ({todayIst})
+                  </p>
+                  <p className="text-[12px] text-[var(--text-secondary)]">
+                    Scan the Admin desk QR once when you arrive to log attendance before opening
+                    batch rosters.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/staff/check-in"
+                className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-white hover:bg-[var(--accent-btn-hover)]"
+              >
+                Scan Desk QR
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
           </div>
-          <Link
+        )}
+
+        <div className="col-span-6 lg:col-span-3">
+          <StatCard
+            label="Today's Check-In"
+            value={checkedInLabel}
+            note={checkedInNote}
+            icon={QrCode}
+            tone={checkedInTone}
             href="/staff/check-in"
-            className="btn-press inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
-          >
-            Scan Desk QR
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          />
         </div>
-      )}
+        <div className="col-span-6 lg:col-span-3">
+          <StatCard
+            label="Assigned Batches"
+            value={String(assignedBatchCount)}
+            note="Active teaching cohorts"
+            icon={Layers}
+            tone="info"
+            href="/staff/students"
+          />
+        </div>
+        <div className="col-span-6 lg:col-span-3">
+          <StatCard
+            label="Today's Classes"
+            value={String(todaySessions.length)}
+            note="Scheduled in IST"
+            icon={CalendarClock}
+            tone="info"
+            href="/staff/attendance"
+          />
+        </div>
+        <div className="col-span-6 lg:col-span-3">
+          <StatCard
+            label="Pending School Marks"
+            value={String(pendingVerifications)}
+            note="Awaiting verification"
+            icon={ClipboardCheck}
+            tone={pendingVerifications > 0 ? 'gold' : 'green'}
+            href="/staff/verify"
+          />
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Today's Check-In"
-          value={checkedInLabel}
-          note={checkedInNote}
-          icon={QrCode}
-          tone={checkedInTone}
-          href="/staff/check-in"
-        />
-        <StatCard
-          label="Assigned Batches"
-          value={String(assignedBatchCount)}
-          note="Active teaching cohorts"
-          icon={Layers}
-          tone="blue"
-          href="/staff/students"
-        />
-        <StatCard
-          label="Today's Classes"
-          value={String(todaySessions.length)}
-          note="Scheduled in IST"
-          icon={CalendarClock}
-          tone="blue"
-          href="/staff/attendance"
-        />
-        <StatCard
-          label="Pending School Marks"
-          value={String(pendingVerifications)}
-          note="Awaiting verification"
-          icon={ClipboardCheck}
-          tone={pendingVerifications > 0 ? 'gold' : 'green'}
-          href="/staff/verify"
-        />
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="surface-card rounded-2xl p-6">
-          <div className="border-b border-[var(--border-rule)] pb-3.5">
-            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-              Daily Classroom Flow
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Recommended daily sequence for assigned cohorts
-            </p>
-          </div>
-          <div className="mt-4 space-y-3">
-            <Link
-              href="/staff/check-in"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
-            >
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-blue-soft)] text-[var(--brand-blue)] dark:text-[#93c5fd]">
-                  <QrCode className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <Badge tone="gold" mono>
-                    Step 1
-                  </Badge>
-                  <h3 className="mt-1.5 font-display text-base font-bold text-[var(--text-primary)]">
-                    Scan Desk QR Check-In
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    Records your daily check-in and opens your student batch attendance roster.
-                  </p>
-                </div>
+        <div className="col-span-12 xl:col-span-7">
+          <Card className="h-full">
+            <CardHeader
+              title="Today's Scheduled Sessions"
+              description={`Your teaching roster for ${todayIst} IST`}
+              action={
+                <Badge tone="neutral" mono>
+                  {todaySessions.length}
+                </Badge>
+              }
+            />
+            {todaySessions.length === 0 ? (
+              <div className="mt-4">
+                <EmptyState
+                  icon={CalendarClock}
+                  title="No classes scheduled today"
+                  description="Your upcoming teaching sessions appear here automatically once scheduled by administration."
+                  action={
+                    <Link
+                      href="/staff/attendance"
+                      className="portal-btn h-9 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      Open Attendance Module
+                    </Link>
+                  }
+                />
               </div>
-              <ArrowRight
-                className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
+            ) : (
+              <ul className="mt-2 divide-y divide-[var(--border-rule)]">
+                {todaySessions.map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                        {s.batch_name} &middot; {s.subject_name}
+                      </p>
+                      <p className="font-mono-num text-[12px] text-[var(--text-tertiary)]">
+                        {new Date(s.starts_at).toLocaleTimeString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}{' '}
+                        &ndash;{' '}
+                        {new Date(s.ends_at).toLocaleTimeString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                        {s.room ? ` · ${s.room}` : ''}
+                      </p>
+                    </div>
+                    <Link
+                      href="/staff/attendance"
+                      className="portal-btn h-9 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      Open Roster
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-            <Link
-              href="/staff/attendance"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
-            >
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--status-ok-soft)] text-[var(--status-ok)]">
-                  <CheckSquare className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <Badge tone="blue" mono>
-                    Step 2
-                  </Badge>
-                  <h3 className="mt-1.5 font-display text-base font-bold text-[var(--text-primary)]">
-                    Mark Student Attendance
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    One-tap Present / Absent / Late / Excused marking — audited in real time.
-                  </p>
-                </div>
-              </div>
-              <ArrowRight
-                className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-
-            <Link
-              href="/staff/students"
-              className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 p-4 transition-colors hover:border-[var(--brand-blue)] hover:bg-[var(--bg-subtle)]"
-            >
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]">
-                  <Users className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    Assigned Student Directory
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    View student &amp; parent contact numbers for your assigned batches only.
-                  </p>
-                </div>
-              </div>
-              <ArrowRight
-                className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-        </section>
-
-        <section className="surface-card rounded-2xl p-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3.5">
-            <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-              Today&apos;s Scheduled Sessions
-            </h2>
-            <Badge tone="neutral" mono>
-              {todayIst}
-            </Badge>
-          </div>
-
-          {todaySessions.length === 0 ? (
-            <div className="mt-4">
-              <EmptyState
-                icon={CalendarClock}
-                title="No classes scheduled today"
-                description="Your upcoming teaching sessions appear here automatically once scheduled by administration."
-                action={
-                  <Link
-                    href="/staff/attendance"
-                    className="btn-press inline-flex h-9 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                  >
-                    Open Attendance Module
-                  </Link>
-                }
-              />
-            </div>
-          ) : (
-            <ul className="mt-4 divide-y divide-[var(--border-rule)]">
-              {todaySessions.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">
-                      {s.batch_name} &middot; {s.subject_name}
-                    </p>
-                    <p className="font-mono-num text-xs text-[var(--text-muted)]">
-                      {new Date(s.starts_at).toLocaleTimeString('en-IN', {
-                        timeZone: 'Asia/Kolkata',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}{' '}
-                      –{' '}
-                      {new Date(s.ends_at).toLocaleTimeString('en-IN', {
-                        timeZone: 'Asia/Kolkata',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {s.room ? ` · ${s.room}` : ''}
-                    </p>
+        <div className="col-span-12 xl:col-span-5">
+          <Card className="h-full">
+            <CardHeader
+              title="Daily Classroom Flow"
+              description="Recommended sequence for assigned cohorts"
+            />
+            <div className="mt-4 space-y-2.5">
+              {[
+                {
+                  href: '/staff/check-in',
+                  icon: QrCode,
+                  step: 'Step 1',
+                  title: 'Scan Desk QR Check-In',
+                  desc: 'Log your daily arrival against the rotating desk QR.',
+                  iconTone: 'bg-[var(--accent-soft)] text-[var(--accent)]',
+                },
+                {
+                  href: '/staff/attendance',
+                  icon: CheckSquare,
+                  step: 'Step 2',
+                  title: 'Mark Student Attendance',
+                  desc: 'Record Present / Absent / Late / Excused status.',
+                  iconTone: 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]',
+                },
+                {
+                  href: '/staff/students',
+                  icon: Users,
+                  step: 'Directory',
+                  title: 'Assigned Student Directory',
+                  desc: 'View student and parent contacts for your batches.',
+                  iconTone: 'bg-[var(--status-warn-soft)] text-[var(--status-warn)]',
+                },
+              ].map(({ href, icon: Icon, step, title, desc, iconTone }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex items-start justify-between gap-3 rounded-[8px] border border-[var(--border-rule)] bg-[var(--bg-canvas)] p-3.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] ${iconTone}`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-tertiary)]">
+                        {step}
+                      </p>
+                      <p className="text-[14px] font-medium text-[var(--text-primary)]">{title}</p>
+                      <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">{desc}</p>
+                    </div>
                   </div>
-                  <Link
-                    href="/staff/attendance"
-                    className="btn-press rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-bold text-[var(--brand-blue)] hover:bg-[var(--bg-subtle)] dark:text-[#93c5fd]"
-                  >
-                    Open Roster
-                  </Link>
-                </li>
+                  <ArrowRight
+                    className="mt-1 h-4 w-4 shrink-0 text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
+                    aria-hidden="true"
+                  />
+                </Link>
               ))}
-            </ul>
-          )}
-        </section>
+            </div>
+          </Card>
+        </div>
       </div>
     </PortalShell>
   );

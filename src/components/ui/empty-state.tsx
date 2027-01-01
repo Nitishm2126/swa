@@ -6,21 +6,35 @@ interface EmptyStateProps {
   title: string;
   description: string;
   action?: ReactNode;
+  tone?: 'neutral' | 'success';
 }
 
-export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  tone = 'neutral',
+}: EmptyStateProps) {
+  const iconWrap =
+    tone === 'success'
+      ? 'bg-[var(--status-ok-soft)] text-[var(--status-ok)]'
+      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]';
+
   return (
-    <div className="bg-dot-grid flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 px-6 py-11 text-center">
+    <div className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/60 px-6 py-10 text-center">
       {Icon && (
-        <span className="mb-3.5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-rule)] bg-[var(--bg-surface)] text-[var(--text-muted)] shadow-xs">
+        <span
+          className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full ${iconWrap}`}
+        >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
       )}
-      <p className="font-display text-base font-extrabold text-[var(--text-primary)]">{title}</p>
-      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
+      <p className="text-[14px] font-semibold text-[var(--text-primary)]">{title}</p>
+      <p className="mt-1 max-w-sm text-[12px] leading-5 text-[var(--text-secondary)]">
         {description}
       </p>
-      {action && <div className="mt-5">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

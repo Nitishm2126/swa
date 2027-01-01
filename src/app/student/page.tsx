@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   CalendarClock,
-  CheckSquare,
   ClipboardCheck,
   FolderLock,
   HelpCircle,
@@ -14,6 +14,7 @@ import {
 import { PortalShell } from '@/components/portal-shell';
 import { STUDENT_NAV } from '@/components/student-nav';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader } from '@/components/ui/card';
 import { AttendanceRing } from '@/components/ui/data-viz';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCard } from '@/components/ui/stat-card';
@@ -30,6 +31,13 @@ export default async function StudentDashboardPage() {
   let pendingSchoolMarks = 0;
   let feeDueTotal = 0;
   let enrollmentLabel: string | null = null;
+  let latestResult: {
+    exam_title: string;
+    obtained_marks: number | null;
+    max_marks: number;
+    is_absent: number;
+    exam_date: string;
+  } | null = null;
   let upcomingClasses: Array<{
     id: string;
     starts_at: string;
@@ -48,7 +56,7 @@ export default async function StudentDashboardPage() {
   let unreadAnnouncements = 0;
 
   if (db) {
-    const [attRes, matRow, schRow, feeRow, enrollRow, classRes, quizRes, annRow] =
+    const [attRes, matRow, schRow, feeRow, enrollRow, classRes, quizRes, annRow, latestMarkRow] =
       await Promise.all([
         db
           .prepare('SELECT status FROM attendance_records WHERE student_id = ? LIMIT 200')
@@ -147,6 +155,23 @@ export default async function StudentDashboardPage() {
           )
           .bind(userId, userId)
           .first<{ cnt: number }>(),
+        db
+          .prepare(
+            `SELECT e.title AS exam_title, m.obtained_marks, m.max_marks, m.is_absent, e.exam_date
+             FROM student_marks m
+             JOIN examinations e ON e.id = m.examination_id
+             WHERE m.student_id = ? AND m.verification_status = 'APPROVED'
+             ORDER BY e.exam_date DESC, m.created_at DESC
+             LIMIT 1`,
+          )
+          .bind(userId)
+          .first<{
+            exam_title: string;
+            obtained_marks: number | null;
+            max_marks: number;
+            is_absent: number;
+            exam_date: string;
+          }>(),
       ]);
 
     const att = attRes.results ?? [];
@@ -163,14 +188,17 @@ export default async function StudentDashboardPage() {
     upcomingClasses = classRes.results ?? [];
     activeQuizzes = quizRes.results ?? [];
     unreadAnnouncements = annRow?.cnt ?? 0;
+    latestResult = latestMarkRow ?? null;
   }
+
+  const nextClass = upcomingClasses[0] ?? null;
 
   return (
     <PortalShell
       role={profile.role}
       fullName={profile.full_name}
       username={profile.username}
-      title={`Welcome, ${profile.full_name}`}
+      title="Overview"
       subtitle={
         enrollmentLabel
           ? `${enrollmentLabel} — attendance, classes, marks, quizzes, and protected study materials.`
@@ -178,220 +206,231 @@ export default async function StudentDashboardPage() {
       }
       navItems={STUDENT_NAV}
     >
-      {/* Student Cohort Snapshot + Radial Attendance Ring */}
-      <section className="surface-card mb-6 flex flex-wrap items-center justify-between gap-6 rounded-2xl p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <AttendanceRing percentage={attendancePct} label="Overall attendance" size={78} />
-          <div>
-            <Badge tone="green" dot mono>
-              Active Learner
-            </Badge>
-            <h2 className="mt-1.5 font-display text-lg font-extrabold text-[var(--text-primary)]">
-              {enrollmentLabel ?? profile.full_name}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Consistent attendance &amp; weekly assessments keep you exam-ready.
-            </p>
-          </div>
+      <div className="grid grid-cols-12 gap-4">
+        {/* Top Row: Attendance Ring + Next Class + Latest Test Result + Fee Balance */}
+        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+          <Card className="flex h-full items-center gap-4">
+            <AttendanceRing percentage={attendancePct} label="Overall attendance" size={76} />
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-[var(--text-secondary)]">Attendance</p>
+              <p className="mt-0.5 font-mono-num text-[22px] font-semibold text-[var(--text-primary)]">
+                {attendancePct !== null ? `${attendancePct}%` : '—'}
+              </p>
+              <Link
+                href="/student/attendance"
+                className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+              >
+                View history
+              </Link>
+            </div>
+          </Card>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Link
+        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+          <StatCard
+            label="Next Class"
+            value={nextClass ? nextClass.subject_name : 'None scheduled'}
+            note={
+              nextClass
+                ? `${new Date(nextClass.starts_at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    weekday: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}${nextClass.room ? ` · ${nextClass.room}` : ''}`
+                : 'Check timetable for updates'
+            }
+            icon={CalendarClock}
+            tone="info"
+            href="/student/timetable"
+          />
+        </div>
+
+        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+          <StatCard
+            label="Latest Test Result"
+            value={
+              latestResult
+                ? latestResult.is_absent
+                  ? 'Absent'
+                  : `${latestResult.obtained_marks ?? 0} / ${latestResult.max_marks}`
+                : 'No results yet'
+            }
+            note={latestResult ? latestResult.exam_title : 'Approved marks appear here'}
+            icon={Award}
+            tone={latestResult ? 'green' : 'default'}
             href="/student/results"
-            className="btn-press inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--brand-blue)] px-4 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
-          >
-            View Analytics &amp; Rank
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/student/school-marks"
-            className="btn-press inline-flex h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-          >
-            Submit School Marks
-          </Link>
+          />
         </div>
-      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Attendance"
-          value={attendancePct !== null ? `${attendancePct}%` : '—'}
-          note="Read-only classroom log"
-          icon={CheckSquare}
-          tone="green"
-          href="/student/attendance"
-          progressPct={attendancePct}
-        />
-        <StatCard
-          label="Active Materials"
-          value={String(activeMaterials)}
-          note="Protected view-only library"
-          icon={FolderLock}
-          tone="blue"
-          href="/student/materials"
-        />
-        <StatCard
-          label="Pending Marks"
-          value={String(pendingSchoolMarks)}
-          note="School marks awaiting check"
-          icon={ClipboardCheck}
-          tone={pendingSchoolMarks > 0 ? 'gold' : 'green'}
-          href="/student/school-marks"
-        />
-        <StatCard
-          label="Fee Balance"
-          value={`₹${feeDueTotal.toLocaleString('en-IN')}`}
-          note="View ledger & non-GST receipts"
-          icon={IndianRupee}
-          tone={feeDueTotal > 0 ? 'crimson' : 'green'}
-          href="/student/fees"
-        />
-      </div>
+        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+          <StatCard
+            label="Fee Balance"
+            value={`₹${feeDueTotal.toLocaleString('en-IN')}`}
+            note="View ledger & receipts"
+            icon={IndianRupee}
+            tone={feeDueTotal > 0 ? 'crimson' : 'green'}
+            href="/student/fees"
+          />
+        </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {/* Upcoming Classes */}
-        <section className="surface-card rounded-2xl p-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3.5">
-            <div className="flex items-center gap-2">
-              <CalendarClock
-                className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
-                aria-hidden="true"
-              />
-              <h2 className="font-display text-lg font-extrabold">Upcoming Classes</h2>
-            </div>
-            <Link
-              href="/student/timetable"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
-            >
-              Full timetable <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          </div>
+        {/* Upcoming Classes (6) + Active Quizzes (6) */}
+        <div className="col-span-12 xl:col-span-6">
+          <Card className="h-full">
+            <CardHeader
+              title="Upcoming Classes"
+              description="Next scheduled sessions for your batch"
+              action={
+                <Link
+                  href="/student/timetable"
+                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:underline"
+                >
+                  Full timetable <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              }
+            />
+            {upcomingClasses.length === 0 ? (
+              <div className="mt-4">
+                <EmptyState
+                  icon={CalendarClock}
+                  title="No upcoming classes yet"
+                  description="Scheduled classes for your enrolled batch will appear here with IST timings and room details."
+                />
+              </div>
+            ) : (
+              <ul className="mt-2 divide-y divide-[var(--border-rule)]">
+                {upcomingClasses.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="text-[14px] font-medium text-[var(--text-primary)]">
+                        {c.subject_name}
+                      </p>
+                      <p className="font-mono-num text-[12px] text-[var(--text-tertiary)]">
+                        {new Date(c.starts_at).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                        {c.room ? ` · ${c.room}` : ''}
+                      </p>
+                    </div>
+                    <Badge tone={c.status === 'CANCELLED' ? 'danger' : 'info'} dot>
+                      {c.status === 'CANCELLED' ? 'Cancelled' : 'Scheduled'}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-          {upcomingClasses.length === 0 ? (
-            <div className="mt-4">
-              <EmptyState
-                icon={CalendarClock}
-                title="No upcoming classes yet"
-                description="Scheduled classes for your enrolled batch will appear here with IST timings and room details."
-              />
-            </div>
-          ) : (
-            <ul className="mt-3 divide-y divide-[var(--border-rule)]">
-              {upcomingClasses.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">{c.subject_name}</p>
-                    <p className="font-mono-num text-xs text-[var(--text-muted)]">
-                      {new Date(c.starts_at).toLocaleString('en-IN', {
-                        timeZone: 'Asia/Kolkata',
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {c.room ? ` · ${c.room}` : ''}
-                    </p>
-                  </div>
-                  <Badge tone={c.status === 'CANCELLED' ? 'crimson' : 'blue'} mono>
-                    {c.status}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="col-span-12 xl:col-span-6">
+          <Card className="h-full">
+            <CardHeader
+              title="Active Quizzes"
+              description="Open timed MCQ assessments"
+              action={
+                <Link
+                  href="/student/quizzes"
+                  className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:underline"
+                >
+                  Open quizzes <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              }
+            />
+            {activeQuizzes.length === 0 ? (
+              <div className="mt-4">
+                <EmptyState
+                  icon={HelpCircle}
+                  title="No active quizzes open"
+                  description="When teachers publish a timed MCQ quiz for your cohort, you can attempt it directly here."
+                />
+              </div>
+            ) : (
+              <ul className="mt-2 divide-y divide-[var(--border-rule)]">
+                {activeQuizzes.map((q) => (
+                  <li key={q.id} className="flex items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="text-[14px] font-medium text-[var(--text-primary)]">
+                        {q.title}
+                      </p>
+                      <p className="text-[12px] text-[var(--text-tertiary)]">
+                        {q.subject_name} &middot;{' '}
+                        <span className="font-mono-num">{q.duration_minutes} mins</span>
+                      </p>
+                    </div>
+                    <Link
+                      href="/student/quizzes"
+                      className="portal-btn h-9 bg-[var(--accent-btn)] px-3.5 text-white hover:bg-[var(--accent-btn-hover)]"
+                    >
+                      Attempt
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-        {/* Active Quizzes + Quick Links */}
-        <section className="surface-card rounded-2xl p-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-rule)] pb-3.5">
-            <div className="flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-[var(--brand-crimson)]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-extrabold">Active Quizzes</h2>
-            </div>
-            <Link
-              href="/student/quizzes"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-blue)] hover:underline dark:text-[#93c5fd]"
-            >
-              Open quizzes <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          </div>
+        {/* Bottom quick access row */}
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <StatCard
+            label="Active Materials"
+            value={String(activeMaterials)}
+            note="Protected view-only library"
+            icon={FolderLock}
+            tone="info"
+            href="/student/materials"
+          />
+        </div>
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <StatCard
+            label="Pending School Marks"
+            value={String(pendingSchoolMarks)}
+            note="Awaiting verification"
+            icon={ClipboardCheck}
+            tone={pendingSchoolMarks > 0 ? 'gold' : 'green'}
+            href="/student/school-marks"
+          />
+        </div>
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <StatCard
+            label="Announcements"
+            value={String(unreadAnnouncements)}
+            note="Unread notices"
+            icon={Megaphone}
+            tone={unreadAnnouncements > 0 ? 'gold' : 'default'}
+            href="/student/announcements"
+          />
+        </div>
+        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+          <StatCard
+            label="Session Protection"
+            value="Single-Device"
+            note="Active on this browser"
+            icon={ShieldCheck}
+            tone="green"
+            href="/student/results"
+          />
+        </div>
 
-          {activeQuizzes.length === 0 ? (
-            <div className="mt-4">
-              <EmptyState
-                icon={HelpCircle}
-                title="No active quizzes open"
-                description="When teachers publish a timed MCQ quiz for your cohort, you can attempt it directly here."
-              />
-            </div>
-          ) : (
-            <ul className="mt-3 divide-y divide-[var(--border-rule)]">
-              {activeQuizzes.map((q) => (
-                <li key={q.id} className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">{q.title}</p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {q.subject_name} &middot;{' '}
-                      <span className="font-mono-num">{q.duration_minutes} mins</span>
-                    </p>
-                  </div>
-                  <Link
-                    href="/student/quizzes"
-                    className="btn-press rounded-lg bg-[var(--brand-blue)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-blue-hover)]"
-                  >
-                    Attempt
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-[var(--border-rule)] pt-4">
-            <Link
-              href="/student/announcements"
-              className="flex items-center justify-between rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 px-3.5 py-2.5 text-xs font-bold transition-colors hover:border-[var(--border-strong)]"
-            >
-              <span className="flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-[var(--brand-gold)]" aria-hidden="true" />
-                Announcements
-              </span>
-              {unreadAnnouncements > 0 && (
-                <Badge tone="crimson" mono>
-                  {unreadAnnouncements}
-                </Badge>
-              )}
-            </Link>
+        <div className="col-span-12">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--border-rule)] bg-[var(--bg-surface)] px-5 py-3.5 text-[12px] text-[var(--text-secondary)]">
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+              Signing in on another device automatically signs out this session to protect your
+              account, quizzes, and materials.
+            </span>
             <Link
               href="/student/results"
-              className="flex items-center justify-between rounded-xl border border-[var(--border-rule)] bg-[var(--bg-canvas)]/70 px-3.5 py-2.5 text-xs font-bold transition-colors hover:border-[var(--border-strong)]"
+              className="font-medium text-[var(--accent)] hover:underline"
             >
-              <span className="flex items-center gap-2">
-                <BookOpen
-                  className="h-4 w-4 text-[var(--brand-blue)] dark:text-[#93c5fd]"
-                  aria-hidden="true"
-                />
-                Analytics &amp; Rank
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+              View analytics &amp; rank
             </Link>
           </div>
-        </section>
-      </div>
-
-      <div className="surface-card mt-6 flex items-start gap-3 rounded-2xl border-l-4 border-l-[var(--status-ok)] p-5">
-        <ShieldCheck
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-ok)]"
-          aria-hidden="true"
-        />
-        <div>
-          <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
-            Single-device session protection active
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Signing in on another device automatically signs out this session to protect your
-            account, quiz attempts, and assigned study materials.
-          </p>
         </div>
       </div>
     </PortalShell>
