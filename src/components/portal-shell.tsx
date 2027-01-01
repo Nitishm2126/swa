@@ -455,13 +455,13 @@ export function PortalShell({
           </div>
         )}
 
-        {/* Main Content (max 1280px, 24px padding) */}
-        <main className="mx-auto w-full max-w-[1280px] flex-1 p-4 sm:p-6">
-          <div className="mb-6">
-            <h1 className="font-sans text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-[var(--text-primary)]">
+        {/* Main Content (max 1280px, compact mobile gutters) */}
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-3.5 py-4 sm:p-6">
+          <div className="mb-4 sm:mb-6">
+            <h1 className="font-sans text-[22px] font-semibold leading-[28px] tracking-[-0.02em] text-[var(--text-primary)] sm:text-[28px] sm:leading-[34px]">
               {title}
             </h1>
-            <p className="mt-1 max-w-3xl text-[14px] leading-5 text-[var(--text-secondary)]">
+            <p className="mt-1 max-w-3xl text-[13px] leading-[19px] text-[var(--text-secondary)] sm:text-[14px] sm:leading-5">
               {subtitle}
             </p>
           </div>

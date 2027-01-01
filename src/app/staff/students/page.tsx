@@ -68,9 +68,9 @@ export default async function StaffStudentsPage() {
       subtitle="Read-only directory for your assigned batches only, including student & parent follow-up numbers."
       navItems={STAFF_NAV}
     >
-      <section className="surface-card overflow-hidden rounded-2xl">
-        <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-extrabold">
+      <section className="surface-card overflow-hidden rounded-[12px]">
+        <div className="border-b border-[var(--border-rule)] px-4 py-3 sm:px-6 sm:py-4">
+          <h2 className="text-[15px] font-semibold sm:text-[16px]">
             Enrolled Students ({students.length})
           </h2>
         </div>

@@ -107,8 +107,8 @@ export default async function StudentAttendancePage() {
       subtitle="Read-only calendar, subject-wise attendance %, and complete session log."
       navItems={STUDENT_NAV}
     >
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-4">
+      <div className="space-y-4 sm:space-y-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           <div className="surface-card rounded-2xl p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Attendance %
@@ -141,9 +141,9 @@ export default async function StudentAttendancePage() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Monthly Calendar View */}
-          <section className="surface-card rounded-2xl p-6">
+          <section className="surface-card rounded-[12px] p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold">{monthLabel}</h2>
               <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
@@ -193,7 +193,7 @@ export default async function StudentAttendancePage() {
           </section>
 
           {/* Subject-Wise Breakdown */}
-          <section className="surface-card rounded-2xl p-6">
+          <section className="surface-card rounded-[12px] p-4 sm:p-6">
             <h2 className="mb-4 font-display text-base font-semibold">Subject-Wise Attendance</h2>
             {subjectBreakdown.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">

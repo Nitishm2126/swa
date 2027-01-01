@@ -403,7 +403,7 @@ export default async function AdminDashboardPage() {
       subtitle={`Live operational snapshot for ${todayIst} IST across sessions, attendance, fees, enquiries, and system activity.`}
       navItems={ADMIN_NAV}
     >
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-3 sm:gap-4">
         {/* Row 1: KPI Strip (4 cards, 2x2 at 390px, 4-col at lg+) */}
         <div className="col-span-6 lg:col-span-3">
           <StatCard

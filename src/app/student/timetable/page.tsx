@@ -56,9 +56,9 @@ export default async function StudentTimetablePage() {
       subtitle="Upcoming, rescheduled, and cancelled classes for your enrolled batch (IST)."
       navItems={STUDENT_NAV}
     >
-      <section className="surface-card overflow-hidden rounded-2xl">
-        <div className="border-b border-[var(--border-rule)] px-6 py-4">
-          <h2 className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+      <section className="surface-card overflow-hidden rounded-[12px]">
+        <div className="border-b border-[var(--border-rule)] px-4 py-3 sm:px-6 sm:py-4">
+          <h2 className="text-[15px] font-semibold text-[var(--text-primary)] sm:text-[16px]">
             Cohort Schedule ({sessions.length})
           </h2>
         </div>

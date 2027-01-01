@@ -100,7 +100,7 @@ export default async function StudentFeesPage() {
             const balance = Math.max(0, net - paid);
             const pct = net > 0 ? Math.min(100, Math.round((paid / net) * 100)) : 100;
             return (
-              <article key={f.id} className="surface-card rounded-2xl p-6">
+              <article key={f.id} className="surface-card rounded-[12px] p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-rule)] pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

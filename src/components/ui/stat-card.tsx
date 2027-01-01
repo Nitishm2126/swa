@@ -50,28 +50,30 @@ export function StatCard({
   const barTone = progressTone ?? tone;
 
   const inner = (
-    <div className="flex h-full flex-col justify-between gap-3">
-      <div className="flex items-start justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-2.5 sm:gap-3">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</p>
+          <p className="text-[11px] font-medium leading-tight text-[var(--text-secondary)] sm:text-[12px]">
+            {label}
+          </p>
           <p
-            className={`mt-1.5 break-words font-mono-num font-semibold leading-tight text-[var(--text-primary)] ${
-              compactValue ? 'text-lg sm:text-xl' : 'text-2xl sm:text-[26px]'
+            className={`mt-1 break-words font-mono-num font-semibold leading-tight text-[var(--text-primary)] sm:mt-1.5 ${
+              compactValue ? 'text-[15px] sm:text-xl' : 'text-[20px] sm:text-[26px]'
             }`}
           >
             {value}
           </p>
           {comparison && (
-            <p className="mt-1 font-mono-num text-[12px] font-medium text-[var(--status-ok)]">
+            <p className="mt-1 font-mono-num text-[11px] font-medium text-[var(--status-ok)] sm:text-[12px]">
               {comparison}
             </p>
           )}
         </div>
         {Icon && (
           <span
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] ${ICON_BG[tone]}`}
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] sm:h-9 sm:w-9 ${ICON_BG[tone]}`}
           >
-            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
           </span>
         )}
       </div>
@@ -86,8 +88,10 @@ export function StatCard({
       )}
 
       {(note || href) && (
-        <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--text-tertiary)]">
-          <span className="truncate leading-4">{note ?? 'Open module'}</span>
+        <div className="flex items-center justify-between gap-1.5 text-[11px] text-[var(--text-tertiary)] sm:gap-2 sm:text-[12px]">
+          <span className="line-clamp-2 leading-tight sm:truncate sm:leading-4">
+            {note ?? 'Open module'}
+          </span>
           {href && (
             <ArrowUpRight
               className="h-3.5 w-3.5 shrink-0 text-[var(--text-tertiary)] transition-colors group-hover:text-[var(--text-primary)]"
@@ -103,12 +107,12 @@ export function StatCard({
     return (
       <Link
         href={href}
-        className="group surface-card surface-card-interactive block h-full rounded-[12px] p-5 focus-visible:outline-2"
+        className="group surface-card surface-card-interactive block h-full rounded-[12px] p-3.5 focus-visible:outline-2 sm:p-5"
       >
         {inner}
       </Link>
     );
   }
 
-  return <div className="surface-card h-full rounded-[12px] p-5">{inner}</div>;
+  return <div className="surface-card h-full rounded-[12px] p-3.5 sm:p-5">{inner}</div>;
 }

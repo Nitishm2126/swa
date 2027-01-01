@@ -206,19 +206,21 @@ export default async function StudentDashboardPage() {
       }
       navItems={STUDENT_NAV}
     >
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-3 sm:gap-4">
         {/* Top Row: Attendance Ring + Next Class + Latest Test Result + Fee Balance */}
-        <div className="col-span-12 md:col-span-6 xl:col-span-3">
-          <Card className="flex h-full items-center gap-4">
-            <AttendanceRing percentage={attendancePct} label="Overall attendance" size={76} />
+        <div className="col-span-6 xl:col-span-3">
+          <Card className="flex h-full flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+            <AttendanceRing percentage={attendancePct} label="Overall attendance" size={64} />
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-[var(--text-secondary)]">Attendance</p>
-              <p className="mt-0.5 font-mono-num text-[22px] font-semibold text-[var(--text-primary)]">
+              <p className="text-[11px] font-medium text-[var(--text-secondary)] sm:text-[12px]">
+                Attendance
+              </p>
+              <p className="mt-0.5 font-mono-num text-[20px] font-semibold text-[var(--text-primary)] sm:text-[22px]">
                 {attendancePct !== null ? `${attendancePct}%` : '—'}
               </p>
               <Link
                 href="/student/attendance"
-                className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+                className="text-[11px] font-medium text-[var(--accent)] hover:underline sm:text-[12px]"
               >
                 View history
               </Link>
@@ -226,7 +228,7 @@ export default async function StudentDashboardPage() {
           </Card>
         </div>
 
-        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+        <div className="col-span-6 xl:col-span-3">
           <StatCard
             label="Next Class"
             value={nextClass ? nextClass.subject_name : 'None scheduled'}
@@ -246,7 +248,7 @@ export default async function StudentDashboardPage() {
           />
         </div>
 
-        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+        <div className="col-span-6 xl:col-span-3">
           <StatCard
             label="Latest Test Result"
             value={
@@ -263,7 +265,7 @@ export default async function StudentDashboardPage() {
           />
         </div>
 
-        <div className="col-span-12 md:col-span-6 xl:col-span-3">
+        <div className="col-span-6 xl:col-span-3">
           <StatCard
             label="Fee Balance"
             value={`₹${feeDueTotal.toLocaleString('en-IN')}`}
@@ -376,7 +378,7 @@ export default async function StudentDashboardPage() {
         </div>
 
         {/* Bottom quick access row */}
-        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+        <div className="col-span-6 lg:col-span-3">
           <StatCard
             label="Active Materials"
             value={String(activeMaterials)}
@@ -386,7 +388,7 @@ export default async function StudentDashboardPage() {
             href="/student/materials"
           />
         </div>
-        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+        <div className="col-span-6 lg:col-span-3">
           <StatCard
             label="Pending School Marks"
             value={String(pendingSchoolMarks)}
@@ -396,7 +398,7 @@ export default async function StudentDashboardPage() {
             href="/student/school-marks"
           />
         </div>
-        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+        <div className="col-span-6 lg:col-span-3">
           <StatCard
             label="Announcements"
             value={String(unreadAnnouncements)}
@@ -406,7 +408,7 @@ export default async function StudentDashboardPage() {
             href="/student/announcements"
           />
         </div>
-        <div className="col-span-12 sm:col-span-6 lg:col-span-3">
+        <div className="col-span-6 lg:col-span-3">
           <StatCard
             label="Session Protection"
             value="Single-Device"

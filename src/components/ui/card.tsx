@@ -8,7 +8,7 @@ interface CardProps {
 export function Card({ children, className = '' }: CardProps) {
   return (
     <section
-      className={`rounded-[12px] border border-[var(--border-rule)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] ${className}`}
+      className={`rounded-[12px] border border-[var(--border-rule)] bg-[var(--bg-surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 ${className}`}
     >
       {children}
     </section>

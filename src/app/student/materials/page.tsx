@@ -56,7 +56,7 @@ export default async function StudentMaterialsPage() {
       navItems={STUDENT_NAV}
     >
       <ContentGuard watermarkText={watermark}>
-        <div className="space-y-5 p-6 sm:p-8">
+        <div className="space-y-4 p-4 sm:space-y-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-rule)] pb-3.5">
             <Badge tone="gold" dot mono>
               Protected Viewer Active
@@ -77,7 +77,7 @@ export default async function StudentMaterialsPage() {
               {entitlements.map((ent) => (
                 <article
                   key={ent.id}
-                  className="surface-card surface-card-interactive flex flex-col rounded-2xl p-6"
+                  className="surface-card surface-card-interactive flex flex-col rounded-[12px] p-4 sm:p-6"
                 >
                   <p className="font-mono-num text-[11px] font-bold uppercase tracking-wide text-[var(--brand-gold)]">
                     {ent.category_name ?? 'Study Material'} &middot; {ent.subject_name ?? 'General'}

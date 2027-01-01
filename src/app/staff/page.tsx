@@ -121,7 +121,7 @@ export default async function StaffDashboardPage() {
       subtitle="Check in via Admin QR once daily, manage assigned batch rosters, marks, progress logs, and quizzes."
       navItems={STAFF_NAV}
     >
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-3 sm:gap-4">
         {!isCheckedIn && (
           <div className="col-span-12">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--status-warn)]/30 bg-[var(--status-warn-soft)] p-4">
