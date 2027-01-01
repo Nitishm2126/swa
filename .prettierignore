@@ -14,3 +14,9 @@ FEATURES.txt
 1st setup with agent.txt
 public/
 supabase/
+.agents/
+.skills/
+.claude/
+.cursor/
+.gemini/
+.unslop-anything/

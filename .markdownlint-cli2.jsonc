@@ -4,6 +4,10 @@
     "!node_modules/**",
     "!.agents/**",
     "!.skills/**",
+    "!.claude/**",
+    "!.cursor/**",
+    "!.gemini/**",
+    "!.unslop-anything/**",
     "!1st setup with agent.txt",
   ],
   "config": {

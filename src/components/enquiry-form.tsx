@@ -257,7 +257,7 @@ export function EnquiryForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-crimson)] px-5 text-sm font-bold text-white shadow-xs hover:bg-[var(--brand-crimson-hover)] disabled:opacity-60"
+          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-blue)] px-5 text-sm font-semibold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitting ? 'Submitting…' : 'Submit Enquiry'}
@@ -266,9 +266,9 @@ export function EnquiryForm() {
           href={waFallback}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="btn-press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--swa-whatsapp)] px-4 text-sm font-bold text-[#0b1f3a] hover:bg-[var(--swa-whatsapp-hover)]"
         >
-          <MessageCircle className="h-4 w-4 text-[var(--status-ok)]" aria-hidden="true" />
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
           WhatsApp Chat
         </a>
       </div>

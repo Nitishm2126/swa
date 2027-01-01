@@ -141,11 +141,16 @@ export function PortalShell({
 
   useEffect(() => {
     if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setMobileNavOpen(false);
     }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [mobileNavOpen]);
 
   const groupedNav = useMemo(() => {
@@ -279,8 +284,8 @@ export function PortalShell({
       {/* Main Column */}
       <div className="flex min-w-0 flex-col">
         {/* Top Command Header */}
-        <header className="sticky top-0 z-30 border-b border-[var(--border-rule)] bg-[var(--bg-surface)]/88 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-[var(--border-rule)] bg-[var(--bg-surface)]">
+          <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
@@ -383,7 +388,7 @@ export function PortalShell({
         )}
 
         {/* Main Page Content */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="border-b border-[var(--border-rule)] pb-5">
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
               {title}

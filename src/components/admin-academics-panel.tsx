@@ -117,6 +117,7 @@ export function AdminAcademicsPanel() {
         >
           <input
             required
+            aria-label="Academic year label"
             placeholder="Label (e.g., 2027-28)"
             value={yearLabel}
             onChange={(e) => setYearLabel(e.target.value)}
@@ -125,6 +126,7 @@ export function AdminAcademicsPanel() {
           <input
             type="date"
             required
+            aria-label="Academic year start date"
             value={yearStart}
             onChange={(e) => setYearStart(e.target.value)}
             className="input-field font-mono-num text-xs"
@@ -132,6 +134,7 @@ export function AdminAcademicsPanel() {
           <input
             type="date"
             required
+            aria-label="Academic year end date"
             value={yearEnd}
             onChange={(e) => setYearEnd(e.target.value)}
             className="input-field font-mono-num text-xs"
@@ -194,6 +197,7 @@ export function AdminAcademicsPanel() {
           >
             <input
               required
+              aria-label="Board code"
               placeholder="Code (ICSE)"
               value={boardCode}
               onChange={(e) => setBoardCode(e.target.value.toUpperCase())}
@@ -201,6 +205,7 @@ export function AdminAcademicsPanel() {
             />
             <input
               required
+              aria-label="Full board name"
               placeholder="Full board name"
               value={boardName}
               onChange={(e) => setBoardName(e.target.value)}
@@ -243,6 +248,7 @@ export function AdminAcademicsPanel() {
           >
             <input
               required
+              aria-label="Subject code"
               placeholder="Code (CS)"
               value={subjectCode}
               onChange={(e) => setSubjectCode(e.target.value.toUpperCase())}
@@ -250,6 +256,7 @@ export function AdminAcademicsPanel() {
             />
             <input
               required
+              aria-label="Subject name"
               placeholder="Subject name"
               value={subjectName}
               onChange={(e) => setSubjectName(e.target.value)}

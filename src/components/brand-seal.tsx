@@ -13,13 +13,13 @@ const SIZE_MAP = {
 } as const;
 
 export function BrandSeal({ size = 'md', showWordmark = true, tone = 'default' }: BrandSealProps) {
-  const titleColor = tone === 'inverse' ? 'text-white' : 'text-[var(--text-primary)]';
-  const subColor = tone === 'inverse' ? 'text-[#f3cf7a]' : 'text-[var(--brand-gold)]';
+  const titleColor = tone === 'inverse' ? 'text-white' : 'text-[var(--swa-navy)] dark:text-white';
+  const subColor = tone === 'inverse' ? 'text-[var(--swa-saffron)]' : 'text-[var(--text-muted)]';
 
   return (
-    <span className="inline-flex items-center gap-3">
+    <span className="inline-flex items-center gap-2.5">
       <span
-        className={`${SIZE_MAP[size]} relative shrink-0 overflow-hidden rounded-full border border-[var(--brand-gold)]/45 bg-white shadow-xs ring-2 ring-[var(--brand-gold)]/20`}
+        className={`${SIZE_MAP[size]} relative shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)] bg-white`}
       >
         <img
           src="/logo.png"
@@ -31,12 +31,12 @@ export function BrandSeal({ size = 'md', showWordmark = true, tone = 'default' }
       {showWordmark && (
         <span className="flex flex-col leading-tight">
           <span
-            className={`font-display text-[15px] font-extrabold tracking-tight whitespace-nowrap ${titleColor}`}
+            className={`font-display text-[15px] font-bold tracking-tight whitespace-nowrap ${titleColor}`}
           >
             {ACADEMY.name}
           </span>
           <span
-            className={`text-[10px] font-bold uppercase tracking-[0.14em] whitespace-nowrap ${subColor}`}
+            className={`text-[10px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap ${subColor}`}
           >
             Ambattur &middot; Chennai
           </span>

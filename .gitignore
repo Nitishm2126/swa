@@ -61,4 +61,8 @@ ehthumbs.db
 
 # Local AI agents and skills
 .agents/
-.skills
+.skills/
+.claude/
+.cursor/
+.gemini/
+.unslop-anything/
