@@ -91,14 +91,16 @@ export default async function HomePage() {
             </dl>
           </div>
 
-          <aside className="rounded-2xl border border-white/15 bg-[var(--bg-surface)] p-6 text-[var(--text-primary)] shadow-xl sm:p-7">
-            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-              Admissions Enquiry
-            </h2>
-            <p className="mt-1 mb-5 text-sm text-[var(--text-secondary)]">
-              Ask about batch availability, evening timings, or fees.
-            </p>
-            <EnquiryForm />
+          <aside className="depth-stage">
+            <div className="depth-card rounded-2xl border border-white/15 bg-[var(--bg-surface)] p-6 text-[var(--text-primary)] shadow-xl sm:p-7">
+              <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
+                Admissions Enquiry
+              </h2>
+              <p className="mt-1 mb-5 text-sm text-[var(--text-secondary)]">
+                Ask about batch availability, evening timings, or fees.
+              </p>
+              <EnquiryForm />
+            </div>
           </aside>
         </div>
       </section>

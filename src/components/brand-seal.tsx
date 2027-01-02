@@ -24,8 +24,11 @@ export function BrandSeal({ size = 'md', showWordmark = true, tone = 'default' }
         <img
           src="/logo.png"
           alt={`${ACADEMY.name} crest`}
+          width={44}
+          height={44}
+          decoding="sync"
+          loading="eager"
           className="h-full w-full scale-[1.06] object-cover object-top"
-          loading={size === 'lg' ? 'eager' : 'lazy'}
         />
       </span>
       {showWordmark && (
